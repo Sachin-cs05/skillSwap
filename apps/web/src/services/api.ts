@@ -48,7 +48,7 @@ import type {
   SearchEntityType,
   UserPreferencesDto,
   UpdateUserPreferencesInput,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
@@ -951,7 +951,7 @@ export const apiService = {
       const a = document.createElement('a');
       a.href = downloadUrl;
       const safeTitle = (sessionTitle || 'session').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-      a.download = `peerlearn_${safeTitle}.ics`;
+      a.download = `skillswap_${safeTitle}.ics`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -969,7 +969,7 @@ export const apiService = {
       const downloadUrl = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = downloadUrl;
-      a.download = 'peerlearn_schedule.ics';
+      a.download = 'skillswap_schedule.ics';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

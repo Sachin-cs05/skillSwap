@@ -2,7 +2,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { AppError } from '../middleware/errorHandler.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
 import type {

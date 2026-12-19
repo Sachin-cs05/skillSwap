@@ -1,12 +1,12 @@
 import { prisma } from '../config/prisma.js';
 import { logger } from '../utils/logger.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import type {
   WhiteboardElement,
   WhiteboardRevisionDto,
   StudyRoomRole,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 
 interface ActiveBoardState {
   roomId: string;

@@ -1,8 +1,8 @@
 import * as Y from 'yjs';
 import { Awareness, encodeAwarenessUpdate, applyAwarenessUpdate } from 'y-protocols/awareness';
 import type { Socket } from 'socket.io-client';
-import { SOCKET_EVENTS } from '@peerlume/shared';
-import type { WorkspaceRole } from '@peerlume/shared';
+import { SOCKET_EVENTS } from '@skillswap/shared';
+import type { WorkspaceRole } from '@skillswap/shared';
 
 const PEER_COLORS = [
   '#6366f1', // Indigo

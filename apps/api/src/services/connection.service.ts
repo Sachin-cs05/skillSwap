@@ -1,6 +1,6 @@
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import { createNotification } from './notification.service.js';
 
 import type {
@@ -14,7 +14,7 @@ import type {
   ProfileVisibility,
   SkillProficiency,
   GoalPriority,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 
 export function getCanonicalPair(idA: string, idB: string): [string, string] {
   return idA < idB ? [idA, idB] : [idB, idA];

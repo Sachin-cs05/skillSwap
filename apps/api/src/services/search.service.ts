@@ -3,7 +3,7 @@ import type {
   GlobalSearchResponse,
   SearchResultItem,
   SearchEntityType,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 
 export async function performGlobalSearch(
   userId: string,

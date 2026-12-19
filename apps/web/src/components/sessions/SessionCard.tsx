@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import type { LearningSessionDto } from '@peerlume/shared';
+import type { LearningSessionDto } from '@skillswap/shared';
 import { SessionStatusBadge } from './SessionStatusBadge.js';
 import {
   Calendar,

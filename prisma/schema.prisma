@@ -1,5 +1,5 @@
-// PeerLearn Prisma Schema - Phase 3: Friends, Connections & Smart Learning Partner Matching
-// "Learn Together. Grow Together."
+// SkillSwap Prisma Schema - Phase 3: Friends, Connections & Smart Learning Partner Matching
+// "Learn Together, Grow Together"
 
 generator client {
   provider = "prisma-client-js"
@@ -12,7 +12,7 @@ datasource db {
 
 // -----------------------------------------------------------------------------
 // Core User Model
-// Note: PeerLearn has NO Admin role or Admin dashboard; all users are peer students.
+// Note: SkillSwap has NO Admin role or Admin dashboard; all users are peer students.
 // -----------------------------------------------------------------------------
 
 model User {

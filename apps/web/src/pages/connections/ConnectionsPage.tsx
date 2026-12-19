@@ -7,7 +7,7 @@ import type {
   SavedPartnerDto,
   UserBlockDto,
   StudentSearchItem,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 import {
   Users,
   UserPlus,

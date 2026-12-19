@@ -116,7 +116,7 @@ describe('Phase 1.1: Authentication Cookie Security & Lifecycle Tests', () => {
     it('POST /api/auth/refresh sets fresh access and refresh cookies with consistent security options', async () => {
       const mockUser = {
         id: 'user-refresh-1',
-        email: 'refresh.student@peerlearn.edu',
+        email: 'refresh.student@skillswap.edu',
         fullName: 'Refresh Student',
         isEmailVerified: true,
         avatarUrl: null,
@@ -166,7 +166,7 @@ describe('Phase 1.1: Authentication Cookie Security & Lifecycle Tests', () => {
     it('silent token rotation in requireAuth middleware refreshes access cookie using centralized options', async () => {
       const mockUser = {
         id: 'user-silent-1',
-        email: 'silent.student@peerlearn.edu',
+        email: 'silent.student@skillswap.edu',
         fullName: 'Silent Student',
         isEmailVerified: true,
         avatarUrl: null,
@@ -226,7 +226,7 @@ describe('Phase 1.1: Authentication Cookie Security & Lifecycle Tests', () => {
         hashedToken: hashedToken,
         isRevoked: false,
         expiresAt: new Date(Date.now() - 1000 * 60), // Expired 1 minute ago!
-        user: { id: 'user-expired-1', email: 'expired@peerlearn.edu' },
+        user: { id: 'user-expired-1', email: 'expired@skillswap.edu' },
       } as any);
 
       const res = await request(app)
@@ -251,7 +251,7 @@ describe('Phase 1.1: Authentication Cookie Security & Lifecycle Tests', () => {
         hashedToken: hashedToken,
         isRevoked: false,
         expiresAt: new Date(Date.now() - 1000 * 60), // Expired!
-        user: { id: 'user-expired-2', email: 'expired2@peerlearn.edu' },
+        user: { id: 'user-expired-2', email: 'expired2@skillswap.edu' },
       } as any);
 
       const res = await request(app)
@@ -299,7 +299,7 @@ describe('Phase 1.1: Authentication Cookie Security & Lifecycle Tests', () => {
       const mockHash = await hashPassword('StudentPassword123!');
       const mockUser = {
         id: 'user-consistent-1',
-        email: 'consistent@peerlearn.edu',
+        email: 'consistent@skillswap.edu',
         passwordHash: mockHash,
         fullName: 'Consistent Student',
         isEmailVerified: true,

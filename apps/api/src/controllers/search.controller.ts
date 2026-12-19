@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { sendSuccess } from '../utils/apiResponse.js';
-import { HTTP_STATUS } from '@peerlume/shared';
-import type { SearchEntityType } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
+import type { SearchEntityType } from '@skillswap/shared';
 import * as searchService from '../services/search.service.js';
 
 export async function handleGlobalSearch(req: Request, res: Response, next: NextFunction): Promise<void> {

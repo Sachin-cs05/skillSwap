@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import type { LearningResourceDto } from '@peerlume/shared';
+import type { LearningResourceDto } from '@skillswap/shared';
 import { apiService } from '../../services/api.js';
 import { ResourceCard } from '../../components/workspace/ResourceCard.js';
 import { NoteEditor } from '../../components/workspace/NoteEditor.js';

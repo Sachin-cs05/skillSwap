@@ -1,5 +1,5 @@
 import rateLimit from 'express-rate-limit';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 
 // Strict rate limit for login attempts (5 requests per 15 mins)
 export const loginRateLimiter = rateLimit({

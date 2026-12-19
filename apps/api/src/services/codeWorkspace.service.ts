@@ -1,6 +1,6 @@
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { HTTP_STATUS, STARTER_TEMPLATES, SUPPORTED_LANGUAGES } from '@peerlume/shared';
+import { HTTP_STATUS, STARTER_TEMPLATES, SUPPORTED_LANGUAGES } from '@skillswap/shared';
 import type {
   CodeWorkspaceDto,
   CodeWorkspaceParticipantDto,
@@ -12,7 +12,7 @@ import type {
   CreateCodeDocumentInput,
   UpdateCodeDocumentInput,
   WorkspaceRole,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 import { checkBlockBetween } from './chat.service.js';
 import { codeSyncService } from './codeSync.service.js';
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { History, RotateCcw, X, Clock, User, Loader2 } from 'lucide-react';
-import type { DocumentRevisionDto } from '@peerlume/shared';
+import type { DocumentRevisionDto } from '@skillswap/shared';
 import { api } from '../../services/api';
 
 interface RevisionHistoryModalProps {

@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
 import {
   getOwnProfile,

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSocket } from '../context/SocketContext.js';
-import { SOCKET_EVENTS } from '@peerlume/shared';
-import type { CallSessionDto, WebRtcSignalPayload, IceServerConfig } from '@peerlume/shared';
+import { SOCKET_EVENTS } from '@skillswap/shared';
+import type { CallSessionDto, WebRtcSignalPayload, IceServerConfig } from '@skillswap/shared';
 import { apiService } from '../services/api.js';
 
 interface UseWebRTCOptions {

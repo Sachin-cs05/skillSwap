@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { FileCode, Plus, X } from 'lucide-react';
-import type { CodeDocumentDto, WorkspaceRole } from '@peerlume/shared';
-import { SUPPORTED_LANGUAGES } from '@peerlume/shared';
+import type { CodeDocumentDto, WorkspaceRole } from '@skillswap/shared';
+import { SUPPORTED_LANGUAGES } from '@skillswap/shared';
 
 interface DocumentTabsProps {
   documents: CodeDocumentDto[];

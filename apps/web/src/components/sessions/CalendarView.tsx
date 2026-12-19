@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { LearningSessionDto } from '@peerlume/shared';
+import type { LearningSessionDto } from '@skillswap/shared';
 import { ChevronLeft, ChevronRight, Video, MapPin, Calendar as CalendarIcon } from 'lucide-react';
 import { Button } from '../ui/Button.js';
 import { SessionCard } from './SessionCard.js';

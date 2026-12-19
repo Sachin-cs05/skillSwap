@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Users, UserPlus, X } from 'lucide-react';
-import type { CodeWorkspaceParticipantDto, WorkspaceRole, FriendConnectionDto } from '@peerlume/shared';
+import type { CodeWorkspaceParticipantDto, WorkspaceRole, FriendConnectionDto } from '@skillswap/shared';
 import { api } from '../../services/api';
 import type { Awareness } from 'y-protocols/awareness';
 

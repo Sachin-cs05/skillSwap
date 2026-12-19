@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiService } from '../../services/api.js';
 import { EmptyState } from '../../components/ui/EmptyState.js';
-import type { StudyRoomDto, LearningSessionDto, FriendConnectionDto } from '@peerlume/shared';
+import type { StudyRoomDto, LearningSessionDto, FriendConnectionDto } from '@skillswap/shared';
 import {
   Presentation,
   Plus,

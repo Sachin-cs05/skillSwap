@@ -1,4 +1,4 @@
-import { APP_NAME, APP_TAGLINE, APP_VERSION, type HealthCheckData } from '@peerlume/shared';
+import { APP_NAME, APP_TAGLINE, APP_VERSION, type HealthCheckData } from '@skillswap/shared';
 import { env } from '../config/env.js';
 import { checkDatabaseConnection } from '../config/prisma.js';
 

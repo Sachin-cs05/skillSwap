@@ -16,7 +16,7 @@ import { MAX_FILE_SIZE_BYTES } from '../src/services/storage/storage.types.js';
 vi.mock('@aws-sdk/s3-request-presigner', () => ({
   getSignedUrl: (_client: any, command: any, options: any) =>
     Promise.resolve(
-      `https://${command?.input?.Bucket || 'peerlearn-secured-bucket'}.r2.cloudflarestorage.com/${command?.input?.Key}?X-Amz-Expires=${options?.expiresIn ?? 300}`
+      `https://${command?.input?.Bucket || 'skillswap-secured-bucket'}.r2.cloudflarestorage.com/${command?.input?.Key}?X-Amz-Expires=${options?.expiresIn ?? 300}`
     ),
 }));
 
@@ -52,7 +52,7 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
         accountId: 'test-cf-account-id',
         accessKeyId: 'test-r2-access-key',
         secretAccessKey: 'test-r2-secret-key',
-        bucketName: 'peerlearn-secured-bucket',
+        bucketName: 'skillswap-secured-bucket',
       },
       mockS3Client as any
     );
@@ -314,7 +314,7 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
       } as any);
 
       const presignedSpy = vi.spyOn(storageService, 'getDownloadUrl').mockResolvedValue(
-        'https://peerlearn-secured-bucket.r2.cloudflarestorage.com/33333333-4444-5555-6666-777777777777.pdf?X-Amz-Expires=300'
+        'https://skillswap-secured-bucket.r2.cloudflarestorage.com/33333333-4444-5555-6666-777777777777.pdf?X-Amz-Expires=300'
       );
 
       const res = await request(app)
@@ -344,7 +344,7 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
       } as any);
 
       vi.spyOn(storageService, 'getDownloadUrl').mockResolvedValue(
-        'https://peerlearn-secured-bucket.r2.cloudflarestorage.com/33333333-4444-5555-6666-777777777777.pdf?signed=mock'
+        'https://skillswap-secured-bucket.r2.cloudflarestorage.com/33333333-4444-5555-6666-777777777777.pdf?signed=mock'
       );
 
       const res = await request(app)
@@ -353,7 +353,7 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
-      expect(res.body.data.downloadUrl).toContain('https://peerlearn-secured-bucket');
+      expect(res.body.data.downloadUrl).toContain('https://skillswap-secured-bucket');
       expect(res.body.data.expiresInSeconds).toBe(300);
     });
   });
@@ -683,7 +683,7 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
     it('18e. PERSISTENT DISK CONFIGURATION: Only persists to disk in production when persistent disk is explicitly configured', async () => {
       const originalEnv = process.env.NODE_ENV;
       process.env.NODE_ENV = 'production';
-      const testDiskDir = path.join(os.tmpdir(), `peerlearn-disk-test-${Date.now()}`);
+      const testDiskDir = path.join(os.tmpdir(), `skillswap-disk-test-${Date.now()}`);
 
       try {
         const diskService = new StorageReconciliationService({ persistentDiskDir: testDiskDir });
@@ -775,11 +775,11 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
 
       // Request with 3600 seconds (1 hour)
       const url = await storageService.getDownloadUrl(testKey, 3600);
-      expect(url).toContain('https://peerlearn-secured-bucket');
+      expect(url).toContain('https://skillswap-secured-bucket');
 
       // Request with 0 seconds -> clamped to valid range <= 300
       const urlMin = await storageService.getDownloadUrl(testKey, 0);
-      expect(urlMin).toContain('https://peerlearn-secured-bucket');
+      expect(urlMin).toContain('https://skillswap-secured-bucket');
     });
 
     it('20. confirms presigned GET URLs have time-limited (not single-use) semantics', async () => {
@@ -980,7 +980,7 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
       } as any);
 
       vi.spyOn(storageService, 'getDownloadUrl').mockResolvedValue(
-        'https://peerlearn-secured-bucket.r2.cloudflarestorage.com/download-url?expires=300'
+        'https://skillswap-secured-bucket.r2.cloudflarestorage.com/download-url?expires=300'
       );
 
       const res = await request(app)
@@ -988,7 +988,7 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
         .set('Cookie', [`${COOKIE_ACCESS_NAME}=${tokenBob}`]);
 
       expect(res.status).toBe(200);
-      expect(res.body.data.downloadUrl).toContain('https://peerlearn-secured-bucket');
+      expect(res.body.data.downloadUrl).toContain('https://skillswap-secured-bucket');
     });
 
     it('27. unauthorized workspace file deletion by non-author returns 403 FORBIDDEN', async () => {

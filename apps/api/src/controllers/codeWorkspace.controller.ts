@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import { sendSuccess } from '../utils/apiResponse.js';
 import * as codeWorkspaceService from '../services/codeWorkspace.service.js';
 import { codeSyncService } from '../services/codeSync.service.js';

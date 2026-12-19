@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import type { AuthUser, LoginInput, RegisterInput } from '@peerlume/shared';
+import type { AuthUser, LoginInput, RegisterInput } from '@skillswap/shared';
 import { apiService } from '../services/api.js';
 
 interface AuthContextType {

@@ -15,13 +15,13 @@ import { AppError } from '../src/middleware/errorHandler.js';
 describe('Phase 2.1: Cloudflare R2 Storage Integration & Provider Abstraction', () => {
   const studentAlice = {
     id: 'student-storage-alice',
-    email: 'alice.storage@peerlearn.edu',
+    email: 'alice.storage@skillswap.edu',
     fullName: 'Alice Storage',
   };
 
   const studentBob = {
     id: 'student-storage-bob',
-    email: 'bob.storage@peerlearn.edu',
+    email: 'bob.storage@skillswap.edu',
     fullName: 'Bob Storage',
   };
 
@@ -41,7 +41,7 @@ describe('Phase 2.1: Cloudflare R2 Storage Integration & Provider Abstraction', 
         accountId: 'test-cf-account-id-12345',
         accessKeyId: 'test-r2-access-key-id',
         secretAccessKey: 'test-r2-secret-key-mock',
-        bucketName: 'peerlearn-student-bucket',
+        bucketName: 'skillswap-student-bucket',
       },
       mockS3Client as any
     );
@@ -79,7 +79,7 @@ describe('Phase 2.1: Cloudflare R2 Storage Integration & Provider Abstraction', 
       const commandArg = mockS3Client.send.mock.calls[0][0];
       expect(commandArg.input).toEqual(
         expect.objectContaining({
-          Bucket: 'peerlearn-student-bucket',
+          Bucket: 'skillswap-student-bucket',
           Key: 'file-1234.pdf',
           Body: testBuffer,
           ContentType: 'application/pdf',
@@ -105,7 +105,7 @@ describe('Phase 2.1: Cloudflare R2 Storage Integration & Provider Abstraction', 
       const commandArg = mockS3Client.send.mock.calls[0][0];
       expect(commandArg.input).toEqual(
         expect.objectContaining({
-          Bucket: 'peerlearn-student-bucket',
+          Bucket: 'skillswap-student-bucket',
           Key: 'file-to-delete.pdf',
         })
       );

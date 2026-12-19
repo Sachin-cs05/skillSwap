@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import type { WhiteboardElement, WhiteboardTool, WhiteboardPoint } from '@peerlume/shared';
+import type { WhiteboardElement, WhiteboardTool, WhiteboardPoint } from '@skillswap/shared';
 import { useSocket } from '../../context/SocketContext.js';
-import { SOCKET_EVENTS } from '@peerlume/shared';
+import { SOCKET_EVENTS } from '@skillswap/shared';
 
 interface WhiteboardCanvasProps {
   roomId: string;

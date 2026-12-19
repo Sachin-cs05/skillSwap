@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { HealthCheckData } from '@peerlume/shared';
+import type { HealthCheckData } from '@skillswap/shared';
 import { apiService } from '../services/api.js';
 
 export function useHealth() {

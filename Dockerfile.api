@@ -1,4 +1,4 @@
-# Production Dockerfile for PeerLearn Backend API
+# Production Dockerfile for SkillSwap Backend API
 FROM node:20-alpine AS builder
 
 WORKDIR /app

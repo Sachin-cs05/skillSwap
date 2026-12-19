@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Code2, Link as LinkIcon, X } from 'lucide-react';
-import type { MessageType, MessageMetadata } from '@peerlume/shared';
+import type { MessageType, MessageMetadata } from '@skillswap/shared';
 
 interface MessageComposerProps {
   onSendMessage: (content: string, type: MessageType, metadata?: MessageMetadata) => Promise<void>;

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { WhiteboardElement } from '@peerlume/shared';
+import type { WhiteboardElement } from '@skillswap/shared';
 import { X, Type, Square, Circle, Minus, MoveRight, Pen } from 'lucide-react';
 
 interface AccessibleBoardObjectsProps {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { StudentSearchItem } from '@peerlume/shared';
+import type { StudentSearchItem } from '@skillswap/shared';
 import {
   X,
   GraduationCap,

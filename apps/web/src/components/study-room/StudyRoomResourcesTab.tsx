@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Code2, ExternalLink, FileText } from 'lucide-react';
 import { apiService } from '../../services/api.js';
-import type { LearningResourceDto, CodeWorkspaceDto } from '@peerlume/shared';
+import type { LearningResourceDto, CodeWorkspaceDto } from '@skillswap/shared';
 
 interface StudyRoomResourcesTabProps {
   sessionId?: string | null;

@@ -1,5 +1,5 @@
 {
-  "name": "@peerlume/api",
+  "name": "@skillswap/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -15,7 +15,7 @@
     "@aws-sdk/client-s3": "^3.1163.0",
     "@aws-sdk/s3-request-presigner": "^3.1163.0",
     "@node-rs/argon2": "^2.2.2",
-    "@peerlume/shared": "*",
+    "@skillswap/shared": "*",
     "@prisma/client": "^6.4.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",

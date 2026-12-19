@@ -44,7 +44,7 @@ describe('Phase 2.4 — Tasks 3, 4, 5, 9: Upload Security, Download Authorizatio
         accountId: 'test-cf-account-id',
         accessKeyId: 'test-r2-access-key',
         secretAccessKey: 'test-r2-secret-key',
-        bucketName: 'peerlearn-qa-bucket',
+        bucketName: 'skillswap-qa-bucket',
       },
       mockS3Client
     );
@@ -437,7 +437,7 @@ describe('Phase 2.4 — Tasks 3, 4, 5, 9: Upload Security, Download Authorizatio
 
       storageService.setProvider(r2Provider);
       vi.spyOn(r2Provider, 'getDownloadUrl').mockResolvedValue(
-        'https://peerlearn-qa-bucket.r2.cloudflarestorage.com/11111111-2222-3333-4444-555555555555.pdf?X-Amz-Expires=300'
+        'https://skillswap-qa-bucket.r2.cloudflarestorage.com/11111111-2222-3333-4444-555555555555.pdf?X-Amz-Expires=300'
       );
 
       const res = await request(app)

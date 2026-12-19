@@ -1,8 +1,8 @@
 {
-  "name": "peerlume-monorepo",
+  "name": "skillswap-monorepo",
   "version": "0.1.0",
   "private": true,
-  "description": "PeerLearn — A production-minded, scalable peer-to-peer learning platform for students. Learn Together. Grow Together.",
+  "description": "SkillSwap — A production-minded, scalable peer-to-peer learning platform for students. Learn Together, Grow Together",
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=10.0.0"
@@ -13,19 +13,19 @@
   ],
   "scripts": {
     "dev": "concurrently -n \"API,WEB\" -c \"blue,green\" \"npm run dev:api\" \"npm run dev:web\"",
-    "dev:api": "npm run dev --workspace=@peerlume/api",
-    "dev:web": "npm run dev --workspace=@peerlume/web",
+    "dev:api": "npm run dev --workspace=@skillswap/api",
+    "dev:web": "npm run dev --workspace=@skillswap/web",
     "build": "npm run build:shared && npm run build:api && npm run build:web",
-    "build:shared": "npm run build --workspace=@peerlume/shared",
-    "build:api": "npm run build --workspace=@peerlume/api",
-    "build:web": "npm run build --workspace=@peerlume/web",
-    "typecheck": "npm run build:shared && npm run typecheck --workspace=@peerlume/shared && npm run typecheck --workspace=@peerlume/api && npm run typecheck --workspace=@peerlume/web",
+    "build:shared": "npm run build --workspace=@skillswap/shared",
+    "build:api": "npm run build --workspace=@skillswap/api",
+    "build:web": "npm run build --workspace=@skillswap/web",
+    "typecheck": "npm run build:shared && npm run typecheck --workspace=@skillswap/shared && npm run typecheck --workspace=@skillswap/api && npm run typecheck --workspace=@skillswap/web",
     "lint": "eslint .",
-    "test": "npm run test --workspace=@peerlume/api",
+    "test": "npm run test --workspace=@skillswap/api",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate dev",
-    "storage:migrate:dry-run": "npm --workspace=@peerlume/api run storage:migrate:dry-run"
+    "storage:migrate:dry-run": "npm --workspace=@skillswap/api run storage:migrate:dry-run"
   },
   "devDependencies": {
     "@eslint/js": "^9.20.0",

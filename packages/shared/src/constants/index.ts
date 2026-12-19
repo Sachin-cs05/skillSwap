@@ -1,5 +1,5 @@
-export const APP_NAME = 'PeerLearn';
-export const APP_TAGLINE = 'Learn Together. Grow Together.';
+export const APP_NAME = 'SkillSwap';
+export const APP_TAGLINE = 'Learn Together, Grow Together';
 export const APP_VERSION = '0.1.0';
 
 export const API_ENDPOINTS = {
@@ -187,8 +187,8 @@ export const SUPPORTED_LANGUAGES = [
 ] as const;
 
 export const STARTER_TEMPLATES: Record<string, string> = {
-  typescript: `// PeerLearn Collaborative TypeScript Workspace
-// Learn Together. Grow Together.
+  typescript: `// SkillSwap Collaborative TypeScript Workspace
+// Learn Together, Grow Together
 
 interface Student {
   name: string;
@@ -197,7 +197,7 @@ interface Student {
 }
 
 function greetStudent(student: Student): string {
-  return \`Welcome to PeerLearn, \${student.name}! Ready to master \${student.goals.join(', ')}?\`;
+  return \`Welcome to SkillSwap, \${student.name}! Ready to master \${student.goals.join(', ')}?\`;
 }
 
 const learner: Student = {
@@ -208,8 +208,8 @@ const learner: Student = {
 
 console.log(greetStudent(learner));
 `,
-  javascript: `// PeerLearn Collaborative JavaScript Workspace
-// Learn Together. Grow Together.
+  javascript: `// SkillSwap Collaborative JavaScript Workspace
+// Learn Together, Grow Together
 
 function calculatePeerSynergy(peerA, peerB) {
   const commonSkills = peerA.skills.filter(s => peerB.skills.includes(s));
@@ -224,8 +224,8 @@ const bob = { name: "Bob", skills: ["Python", "JavaScript", "React"] };
 
 console.log("Synergy:", calculatePeerSynergy(alice, bob));
 `,
-  python: `# PeerLearn Collaborative Python Workspace
-# Learn Together. Grow Together.
+  python: `# SkillSwap Collaborative Python Workspace
+# Learn Together, Grow Together
 
 class LearningSession:
     def __init__(self, topic: str, duration_mins: int):
@@ -241,27 +241,27 @@ session = LearningSession("Algorithms & Data Structures", 60)
 session.add_peer("Alex")
 session.add_peer("Sam")
 `,
-  java: `// PeerLearn Collaborative Java Workspace
-// Learn Together. Grow Together.
+  java: `// SkillSwap Collaborative Java Workspace
+// Learn Together, Grow Together
 
 public class Main {
     public static void main(String[] args) {
-        String greeting = "Welcome to PeerLearn!";
+        String greeting = "Welcome to SkillSwap!";
         System.out.println(greeting);
-        System.out.println("Learn Together. Grow Together.");
+        System.out.println("Learn Together, Grow Together");
     }
 }
 `,
-  cpp: `// PeerLearn Collaborative C++ Workspace
-// Learn Together. Grow Together.
+  cpp: `// SkillSwap Collaborative C++ Workspace
+// Learn Together, Grow Together
 
 #include <iostream>
 #include <vector>
 #include <string>
 
 int main() {
-    std::cout << "PeerLearn C++ Collaborative Workspace" << std::endl;
-    std::cout << "Learn Together. Grow Together." << std::endl;
+    std::cout << "SkillSwap C++ Collaborative Workspace" << std::endl;
+    std::cout << "Learn Together, Grow Together" << std::endl;
     return 0;
 }
 `,
@@ -269,19 +269,19 @@ int main() {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>PeerLearn Collaborative Page</title>
+  <title>SkillSwap Collaborative Page</title>
   <style>
     body { font-family: sans-serif; background: #0f172a; color: #f8fafc; padding: 2rem; }
     h1 { color: #6366f1; }
   </style>
 </head>
 <body>
-  <h1>PeerLearn</h1>
-  <p>Learn Together. Grow Together.</p>
+  <h1>SkillSwap</h1>
+  <p>Learn Together, Grow Together</p>
 </body>
 </html>
 `,
-  css: `/* PeerLearn Collaborative CSS Workspace */
+  css: `/* SkillSwap Collaborative CSS Workspace */
 
 :root {
   --primary-color: #6366f1;
@@ -298,8 +298,8 @@ body {
 }
 `,
   json: `{
-  "platform": "PeerLearn",
-  "tagline": "Learn Together. Grow Together.",
+  "platform": "SkillSwap",
+  "tagline": "Learn Together, Grow Together",
   "module": "Phase 6: Real-Time Collaborative Code Editor",
   "features": [
     "Monaco Editor",
@@ -310,8 +310,8 @@ body {
   ]
 }
 `,
-  sql: `-- PeerLearn Collaborative SQL Workspace
--- Learn Together. Grow Together.
+  sql: `-- SkillSwap Collaborative SQL Workspace
+-- Learn Together, Grow Together
 
 SELECT 
     p.user_id,

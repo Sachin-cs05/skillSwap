@@ -13,7 +13,7 @@ describe('Phase 2.3: Existing File Migration to Cloudflare R2 (Inventory & Dry-R
 
   beforeEach(() => {
     vi.restoreAllMocks();
-    testUploadsDir = path.join(os.tmpdir(), `peerlearn-test-uploads-${Date.now()}`);
+    testUploadsDir = path.join(os.tmpdir(), `skillswap-test-uploads-${Date.now()}`);
     fs.mkdirSync(testUploadsDir, { recursive: true });
 
     inventoryService = new StorageInventoryService();

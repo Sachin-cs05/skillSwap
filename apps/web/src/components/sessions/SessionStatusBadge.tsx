@@ -1,5 +1,5 @@
 import React from 'react';
-import type { SessionStatus } from '@peerlume/shared';
+import type { SessionStatus } from '@skillswap/shared';
 import { Clock, CheckCircle2, XCircle, RefreshCw, Ban, Award } from 'lucide-react';
 
 interface SessionStatusBadgeProps {

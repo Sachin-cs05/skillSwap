@@ -1,5 +1,5 @@
 {
-  "name": "@peerlume/web",
+  "name": "@skillswap/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
-    "@peerlume/shared": "*",
+    "@skillswap/shared": "*",
     "lucide-react": "^1.16.0",
     "monaco-editor": "^0.57.0",
     "react": "^18.3.1",

@@ -1,6 +1,6 @@
 import type { Response } from 'express';
-import type { ApiResponse, ApiErrorResponse, ApiErrorDetail } from '@peerlume/shared';
-import { HTTP_STATUS } from '@peerlume/shared';
+import type { ApiResponse, ApiErrorResponse, ApiErrorDetail } from '@skillswap/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 
 export function sendSuccess<T>(
   res: Response,

@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import { getSystemHealth } from '../services/health.service.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 

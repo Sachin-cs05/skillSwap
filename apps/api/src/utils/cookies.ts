@@ -1,8 +1,8 @@
 import type { CookieOptions, Response } from 'express';
 import { env } from '../config/env.js';
 
-export const COOKIE_ACCESS_NAME = 'peerlume_access_token';
-export const COOKIE_REFRESH_NAME = 'peerlume_refresh_token';
+export const COOKIE_ACCESS_NAME = 'skillswap_access_token';
+export const COOKIE_REFRESH_NAME = 'skillswap_refresh_token';
 
 // Expiration Durations
 export const ACCESS_TOKEN_MAX_AGE_MS = 15 * 60 * 1000; // 15 minutes

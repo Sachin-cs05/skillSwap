@@ -167,7 +167,7 @@ describe('Phase 2.4 — Task 2: Storage Unit Testing', () => {
     let localProvider: LocalStorageProvider;
 
     beforeEach(() => {
-      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'peerlearn-unit-local-'));
+      tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skillswap-unit-local-'));
       localProvider = new LocalStorageProvider(tempDir);
     });
 

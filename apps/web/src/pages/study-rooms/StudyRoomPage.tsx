@@ -8,8 +8,8 @@ import type {
   WhiteboardElement,
   WhiteboardTool,
   StudyRoomRole,
-} from '@peerlume/shared';
-import { SOCKET_EVENTS } from '@peerlume/shared';
+} from '@skillswap/shared';
+import { SOCKET_EVENTS } from '@skillswap/shared';
 import { WhiteboardToolbar } from '../../components/whiteboard/WhiteboardToolbar.js';
 import { WhiteboardCanvas } from '../../components/whiteboard/WhiteboardCanvas.js';
 import { WhiteboardHistoryModal } from '../../components/whiteboard/WhiteboardHistoryModal.js';

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { WhiteboardTool } from '@peerlume/shared';
+import type { WhiteboardTool } from '@skillswap/shared';
 import {
   Pen,
   Eraser,

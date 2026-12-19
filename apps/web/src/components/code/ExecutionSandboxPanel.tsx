@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ShieldCheck, RotateCcw, X, BookOpen } from 'lucide-react';
-import { STARTER_TEMPLATES, SUPPORTED_LANGUAGES } from '@peerlume/shared';
+import { STARTER_TEMPLATES, SUPPORTED_LANGUAGES } from '@skillswap/shared';
 
 interface ExecutionSandboxPanelProps {
   currentLanguage: string;

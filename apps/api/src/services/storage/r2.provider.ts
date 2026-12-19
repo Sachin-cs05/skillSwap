@@ -9,7 +9,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { Readable } from 'node:stream';
 import type { StorageProvider, R2Config, FileMetadata } from './storage.types.js';
 import { AppError } from '../../middleware/errorHandler.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import { logger } from '../../utils/logger.js';
 
 export class R2StorageProvider implements StorageProvider {

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useSocket } from '../../context/SocketContext.js';
 import { apiService } from '../../services/api.js';
 import { EmptyState } from '../ui/EmptyState.js';
-import type { NotificationDto } from '@peerlume/shared';
+import type { NotificationDto } from '@skillswap/shared';
 
 export const NotificationDropdown: React.FC = () => {
   const { unreadNotificationsCount, setUnreadNotificationsCount } = useSocket();

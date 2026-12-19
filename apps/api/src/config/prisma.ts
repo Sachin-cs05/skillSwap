@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import type { HealthDatabaseStatus } from '@peerlume/shared';
+import type { HealthDatabaseStatus } from '@skillswap/shared';
 
 // Create a singleton PrismaClient instance
 export const prisma = new PrismaClient({

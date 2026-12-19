@@ -5,7 +5,7 @@ import { hashPassword, verifyPassword, hashToken } from '../src/utils/security.j
 import { generateAccessToken, verifyAccessToken } from '../src/utils/jwt.js';
 import { whiteboardSyncService } from '../src/services/whiteboardSync.service.js';
 import { prisma } from '../src/config/prisma.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 
 describe('Phase 8: Production Security Audit & Reliability Tests', () => {
   beforeEach(() => {
@@ -45,7 +45,7 @@ describe('Phase 8: Production Security Audit & Reliability Tests', () => {
     });
 
     it('JWT signing and verification enforces expiration and tamper detection', () => {
-      const user = { userId: 'user-audit-123', email: 'audit@peerlume.edu' };
+      const user = { userId: 'user-audit-123', email: 'audit@skillswap.edu' };
       const token = generateAccessToken(user);
 
       // Valid token
@@ -92,8 +92,8 @@ describe('Phase 8: Production Security Audit & Reliability Tests', () => {
   });
 
   describe('4. Broken Access Control & IDOR Protection', () => {
-    const studentA = { userId: 'student-a-id', email: 'student.a@peerlume.edu' };
-    const studentB = { userId: 'student-b-id', email: 'student.b@peerlume.edu' };
+    const studentA = { userId: 'student-a-id', email: 'student.a@skillswap.edu' };
+    const studentB = { userId: 'student-b-id', email: 'student.b@skillswap.edu' };
     const tokenA = generateAccessToken(studentA);
     const tokenB = generateAccessToken(studentB);
 

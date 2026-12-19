@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import type { CreateSessionInput, FriendConnectionDto } from '@peerlume/shared';
+import type { CreateSessionInput, FriendConnectionDto } from '@skillswap/shared';
 import { apiService } from '../../services/api.js';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';

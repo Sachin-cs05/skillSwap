@@ -1,5 +1,5 @@
 import React from 'react';
-import type { MatchExplanation } from '@peerlume/shared';
+import type { MatchExplanation } from '@skillswap/shared';
 import { BookOpen, ArrowLeftRight, Target, Globe, GraduationCap } from 'lucide-react';
 
 interface MatchExplanationPillProps {

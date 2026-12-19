@@ -77,7 +77,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
         workspaceId: 'workspace-123',
         title: 'main.ts',
         language: 'typescript',
-        content: 'console.log("Hello, PeerLearn!");',
+        content: 'console.log("Hello, SkillSwap!");',
         version: 1,
         yjsState: null,
         createdAt: new Date(),
@@ -105,7 +105,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .post('/api/code-workspaces')
-        .set('Cookie', [`peerlume_access_token=${aliceToken}`])
+        .set('Cookie', [`skillswap_access_token=${aliceToken}`])
         .send({
           title: 'Algorithms & Data Structures',
           description: 'Practicing graph traversal',
@@ -133,7 +133,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .post('/api/code-workspaces')
-        .set('Cookie', [`peerlume_access_token=${aliceToken}`])
+        .set('Cookie', [`skillswap_access_token=${aliceToken}`])
         .send({
           title: '   ',
         });
@@ -150,7 +150,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .get('/api/code-workspaces/workspace-123')
-        .set('Cookie', [`peerlume_access_token=${bobToken}`]);
+        .set('Cookie', [`skillswap_access_token=${bobToken}`]);
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -163,7 +163,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .get('/api/code-workspaces/workspace-123')
-        .set('Cookie', [`peerlume_access_token=${charlieToken}`]);
+        .set('Cookie', [`skillswap_access_token=${charlieToken}`]);
 
       expect(res.status).toBe(403);
       const errMsg = res.body.error?.message || res.body.error;
@@ -180,7 +180,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .patch('/api/code-workspaces/workspace-123')
-        .set('Cookie', [`peerlume_access_token=${aliceToken}`])
+        .set('Cookie', [`skillswap_access_token=${aliceToken}`])
         .send({ title: 'Advanced Graph Algorithms' });
 
       expect(res.status).toBe(200);
@@ -193,7 +193,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .patch('/api/code-workspaces/workspace-123')
-        .set('Cookie', [`peerlume_access_token=${bobToken}`])
+        .set('Cookie', [`skillswap_access_token=${bobToken}`])
         .send({ title: 'Hacked Title' });
 
       expect(res.status).toBe(403);
@@ -207,7 +207,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .delete('/api/code-workspaces/workspace-123')
-        .set('Cookie', [`peerlume_access_token=${bobToken}`]);
+        .set('Cookie', [`skillswap_access_token=${bobToken}`]);
 
       expect(res.status).toBe(403);
       const errMsg = res.body.error?.message || res.body.error;
@@ -231,7 +231,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .post('/api/code-workspaces/workspace-123/participants')
-        .set('Cookie', [`peerlume_access_token=${aliceToken}`])
+        .set('Cookie', [`skillswap_access_token=${aliceToken}`])
         .send({ userId: charlie.id, role: 'EDITOR' });
 
       expect(res.status).toBe(201);
@@ -252,7 +252,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .post('/api/code-workspaces/workspace-123/participants')
-        .set('Cookie', [`peerlume_access_token=${aliceToken}`])
+        .set('Cookie', [`skillswap_access_token=${aliceToken}`])
         .send({ userId: charlie.id });
 
       expect(res.status).toBe(403);
@@ -274,7 +274,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .patch('/api/code-workspaces/workspace-123/participants/user-bob-uuid')
-        .set('Cookie', [`peerlume_access_token=${aliceToken}`])
+        .set('Cookie', [`skillswap_access_token=${aliceToken}`])
         .send({ role: 'VIEWER' });
 
       expect(res.status).toBe(200);
@@ -301,7 +301,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .post('/api/code-workspaces/workspace-123/documents')
-        .set('Cookie', [`peerlume_access_token=${aliceToken}`])
+        .set('Cookie', [`skillswap_access_token=${aliceToken}`])
         .send({ title: 'helper.ts', language: 'typescript' });
 
       expect(res.status).toBe(201);
@@ -321,7 +321,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .post('/api/code-workspaces/workspace-123/documents')
-        .set('Cookie', [`peerlume_access_token=${bobToken}`])
+        .set('Cookie', [`skillswap_access_token=${bobToken}`])
         .send({ title: 'unauthorized.ts', language: 'typescript' });
 
       expect(res.status).toBe(403);
@@ -335,7 +335,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .delete('/api/code-workspaces/workspace-123/documents/doc-1')
-        .set('Cookie', [`peerlume_access_token=${aliceToken}`]);
+        .set('Cookie', [`skillswap_access_token=${aliceToken}`]);
 
       expect(res.status).toBe(400);
       const errMsg = res.body.error?.message || res.body.error;
@@ -354,7 +354,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
       const res = await request(app)
         .post('/api/code-workspaces/workspace-123/documents/doc-1/save')
-        .set('Cookie', [`peerlume_access_token=${aliceToken}`])
+        .set('Cookie', [`skillswap_access_token=${aliceToken}`])
         .send({ description: 'Solved BFS algorithm' });
 
       expect(res.status).toBe(200);

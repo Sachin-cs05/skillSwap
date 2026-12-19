@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import type { LearningSessionDto, ProposeRescheduleInput } from '@peerlume/shared';
+import type { LearningSessionDto, ProposeRescheduleInput } from '@skillswap/shared';
 import { apiService } from '../../services/api.js';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';

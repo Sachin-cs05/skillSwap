@@ -3,7 +3,7 @@ import { app } from './app.js';
 import { env } from './config/env.js';
 import { prisma, checkDatabaseConnection } from './config/prisma.js';
 import { logger } from './utils/logger.js';
-import { APP_NAME, APP_TAGLINE } from '@peerlume/shared';
+import { APP_NAME, APP_TAGLINE } from '@skillswap/shared';
 import { initSocketIO } from './socket/index.js';
 import { startReminderScheduler, stopReminderScheduler } from './services/reminder.service.js';
 import { startReconciliationScheduler, stopReconciliationScheduler } from './services/storage/reconciliationScheduler.service.js';

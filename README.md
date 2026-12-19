@@ -1,6 +1,6 @@
-# PeerLearn
+# SkillSwap
 
-PeerLearn is an autonomous peer-to-peer learning platform designed for students. It enables learners to connect with classmates, find study partners tailored to their academic goals and skills, and collaborate in real time. Built with student privacy and focus in mind, PeerLearn provides an all-in-one virtual study space without bureaucratic overhead or administrative clutter.
+SkillSwap is an autonomous peer-to-peer learning platform designed for students. It enables learners to connect with classmates, find study partners tailored to their academic goals and skills, and collaborate in real time. Built with student privacy and focus in mind, SkillSwap provides an all-in-one virtual study space without bureaucratic overhead or administrative clutter.
 
 ### Core Features
 - **Profiles**: Customize student identity with academic majors, learning styles, goals, bio, and technical skills.
@@ -22,7 +22,7 @@ PeerLearn is an autonomous peer-to-peer learning platform designed for students.
 | **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Lucide Icons, Socket.io Client |
 | **Backend** | Node.js, Express, TypeScript, Socket.io, Zod, Argon2id, JWT (HttpOnly cookies) |
 | **Database & ORM** | PostgreSQL, Prisma ORM |
-| **Shared** | Monorepo shared TypeScript package (`@peerlume/shared`) |
+| **Shared** | Monorepo shared TypeScript package (`@skillswap/shared`) |
 | **Tooling & Ops** | npm workspaces, Docker, Docker Compose, Nginx, Vitest, ESLint |
 
 ---
@@ -36,8 +36,8 @@ PeerLearn is an autonomous peer-to-peer learning platform designed for students.
 
 ### 1. Clone & Setup Environment
 ```bash
-git clone https://github.com/your-username/peerlume.git
-cd peerlume
+git clone https://github.com/your-username/skillswap.git
+cd skillswap
 cp .env.example .env
 ```
 Open `.env` and verify your `DATABASE_URL`. Ensure development secrets are present for local runs.
@@ -78,15 +78,15 @@ Configure these variables in your root `.env` file:
 | `WEB_ORIGIN` | No | `http://localhost:5173` | Allowed frontend origin for CORS and credentials. |
 | `APP_BASE_URL` | No | `http://localhost:5173` | Base URL used for email links and notifications. |
 | `DATABASE_URL` | **Yes** | `postgresql://...` | PostgreSQL connection string including credentials and schema. |
-| `JWT_ACCESS_SECRET` | **Yes** (prod) | `peerlume_dev_...` | Secret key used to sign access tokens (min 32 chars in prod). |
-| `JWT_REFRESH_SECRET` | **Yes** (prod) | `peerlume_dev_...` | Secret key used to sign refresh tokens (min 32 chars in prod). |
-| `COOKIE_SECRET` | **Yes** (prod) | `peerlume_dev_...` | Secret used to sign HttpOnly session cookies (min 32 chars in prod). |
+| `JWT_ACCESS_SECRET` | **Yes** (prod) | `skillswap_dev_...` | Secret key used to sign access tokens (min 32 chars in prod). |
+| `JWT_REFRESH_SECRET` | **Yes** (prod) | `skillswap_dev_...` | Secret key used to sign refresh tokens (min 32 chars in prod). |
+| `COOKIE_SECRET` | **Yes** (prod) | `skillswap_dev_...` | Secret used to sign HttpOnly session cookies (min 32 chars in prod). |
 | `EMAIL_PROVIDER` | No | `development` | Email mode (`development` logs to console, `smtp` sends real emails). |
 | `SMTP_HOST` | No | `smtp.example.com` | SMTP relay server hostname (when `EMAIL_PROVIDER=smtp`). |
 | `SMTP_PORT` | No | `587` | SMTP server port. |
 | `SMTP_USER` | No | `user@example.com` | SMTP username / credential. |
 | `SMTP_PASS` | No | `secret` | SMTP password / credential. |
-| `EMAIL_FROM` | No | `PeerLearn <noreply@...>` | Outgoing sender display name and address. |
+| `EMAIL_FROM` | No | `SkillSwap <noreply@...>` | Outgoing sender display name and address. |
 | `STUN_SERVERS` | No | `stun:stun.l.google...` | Comma-delimited STUN server URIs for WebRTC peer connections. |
 | `TURN_SERVER` | No | - | Optional TURN server URI for WebRTC NAT traversal. |
 | `TURN_USERNAME` | No | - | Optional TURN server username. |
@@ -100,7 +100,7 @@ Configure these variables in your root `.env` file:
 ## Project Structure
 
 ```text
-peerlume/
+skillswap/
 ├── apps/
 │   ├── api/             # Express backend, Prisma client, WebSockets, auth, routes
 │   └── web/             # React + Vite frontend, Tailwind styling, context, pages
@@ -124,7 +124,7 @@ Run these scripts from the repository root:
 | Command | Description |
 |---|---|
 | `npm run dev` | Concurrently starts `apps/api` (port 5000) and `apps/web` (port 5173). |
-| `npm run build` | Builds `@peerlume/shared`, `@peerlume/api`, and `@peerlume/web`. |
+| `npm run build` | Builds `@skillswap/shared`, `@skillswap/api`, and `@skillswap/web`. |
 | `npm run typecheck` | Runs TypeScript compiler checks across all workspaces. |
 | `npm run lint` | Runs ESLint across all workspace packages and apps. |
 | `npm test` | Runs automated test suites in `apps/api` with Vitest. |
@@ -141,7 +141,7 @@ Backend test suites are implemented with **Vitest** and **Supertest** located in
 npm test
 
 # Run tests in watch mode during development
-npm --workspace=@peerlume/api run test:watch
+npm --workspace=@skillswap/api run test:watch
 ```
 
 Tests run in-memory with mocked database calls and authentication services, enabling fast, isolated verification without altering database state.

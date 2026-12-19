@@ -1,12 +1,12 @@
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import type {
   LearningResourceDto,
   CreateResourceInput,
   UpdateResourceInput,
   ResourceType,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 import { storageService } from './storage.service.js';
 import { storageReconciliation } from './storage/reconciliation.service.js';
 import { logger } from '../utils/logger.js';

@@ -1,12 +1,12 @@
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { HTTP_STATUS, SOCKET_EVENTS } from '@peerlume/shared';
+import { HTTP_STATUS, SOCKET_EVENTS } from '@skillswap/shared';
 import type {
   CallSessionDto,
   CallType,
   CallStatus,
   IceServerConfig,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 import { checkBlockBetween } from './chat.service.js';
 import { createNotification } from './notification.service.js';
 import { getSocketIO, sendToUser } from '../socket/index.js';

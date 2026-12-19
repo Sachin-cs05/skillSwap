@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { sendSuccess } from '../utils/apiResponse.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import * as studyRoomService from '../services/studyRoom.service.js';
 import { whiteboardSyncService } from '../services/whiteboardSync.service.js';
 

@@ -8,8 +8,8 @@ import type {
   GoalPriority,
   PreferredLearningMode,
   ProfileVisibility,
-} from '@peerlume/shared';
-import { HTTP_STATUS } from '@peerlume/shared';
+} from '@skillswap/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
 

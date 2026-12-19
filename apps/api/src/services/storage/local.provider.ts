@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Readable } from 'node:stream';
 import type { StorageProvider, FileMetadata } from './storage.types.js';
 import { AppError } from '../../middleware/errorHandler.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 
 export class LocalStorageProvider implements StorageProvider {
   readonly name = 'local';

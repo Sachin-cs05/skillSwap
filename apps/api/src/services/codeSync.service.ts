@@ -2,8 +2,8 @@ import * as Y from 'yjs';
 import { prisma } from '../config/prisma.js';
 import { logger } from '../utils/logger.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { HTTP_STATUS } from '@peerlume/shared';
-import type { WorkspaceRole } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
+import type { WorkspaceRole } from '@skillswap/shared';
 
 interface ActiveDocEntry {
   doc: Y.Doc;

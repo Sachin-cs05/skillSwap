@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ConversationDto } from '@peerlume/shared';
+import type { ConversationDto } from '@skillswap/shared';
 import { Code2, Link as LinkIcon } from 'lucide-react';
 
 interface ConversationItemProps {
@@ -82,7 +82,7 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({
         </div>
 
         <p className="text-[11px] text-foreground-muted truncate">
-          {participant.college || 'PeerLearn Partner'}
+          {participant.college || 'SkillSwap Partner'}
         </p>
 
         <div className="flex items-center justify-between mt-1">

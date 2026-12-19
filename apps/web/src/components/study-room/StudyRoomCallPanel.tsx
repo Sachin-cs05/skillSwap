@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Mic, MicOff, Video, VideoOff, PhoneOff, PhoneCall, Volume2 } from 'lucide-react';
-import type { StudyRoomParticipantDto } from '@peerlume/shared';
+import type { StudyRoomParticipantDto } from '@skillswap/shared';
 
 interface StudyRoomCallPanelProps {
   roomId: string;

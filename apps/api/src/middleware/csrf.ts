@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { env } from '../config/env.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import { sendError } from '../utils/apiResponse.js';
 import { COOKIE_ACCESS_NAME, COOKIE_REFRESH_NAME } from '../utils/cookies.js';
 

@@ -20,7 +20,7 @@ import {
 describe('Phase 1.2: Comprehensive Authentication Security & Session Validation', () => {
   const mockUser = {
     id: 'user-sec-101',
-    email: 'sec.student@peerlearn.edu',
+    email: 'sec.student@skillswap.edu',
     fullName: 'Security Student',
     isEmailVerified: true,
     avatarUrl: null,
@@ -61,8 +61,8 @@ describe('Phase 1.2: Comprehensive Authentication Security & Session Validation'
       // Sign with -10 seconds remaining
       const expiredToken = jwt.sign(
         { userId: mockUser.id, email: mockUser.email },
-        process.env.JWT_ACCESS_SECRET || 'peerlume_dev_jwt_access_secret_super_secure_32chars!',
-        { expiresIn: '-10s', issuer: 'peerlume-api', algorithm: 'HS256' }
+        process.env.JWT_ACCESS_SECRET || 'skillswap_dev_jwt_access_secret_super_secure_32chars!',
+        { expiresIn: '-10s', issuer: 'skillswap-api', algorithm: 'HS256' }
       );
 
       const res = await request(app)
@@ -78,7 +78,7 @@ describe('Phase 1.2: Comprehensive Authentication Security & Session Validation'
       const forgedToken = jwt.sign(
         { userId: mockUser.id, email: mockUser.email },
         'different-attacker-secret-key-32chars-long!',
-        { expiresIn: '15m', issuer: 'peerlume-api', algorithm: 'HS256' }
+        { expiresIn: '15m', issuer: 'skillswap-api', algorithm: 'HS256' }
       );
 
       const res = await request(app)
@@ -323,7 +323,7 @@ describe('Phase 1.2: Comprehensive Authentication Security & Session Validation'
 
       const res = await request(app)
         .post('/api/auth/login')
-        .send({ email: 'nonexistent@peerlearn.edu', password: 'Password123!' });
+        .send({ email: 'nonexistent@skillswap.edu', password: 'Password123!' });
 
       expect(res.status).toBe(401);
       // Standard rate limit headers must be present

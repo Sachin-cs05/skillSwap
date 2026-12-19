@@ -14,7 +14,7 @@ export interface RefreshTokenPayload {
 export function generateAccessToken(payload: AccessTokenPayload): string {
   return jwt.sign(payload, env.JWT_ACCESS_SECRET, {
     expiresIn: '15m',
-    issuer: 'peerlume-api',
+    issuer: 'skillswap-api',
     algorithm: 'HS256',
   });
 }
@@ -22,7 +22,7 @@ export function generateAccessToken(payload: AccessTokenPayload): string {
 export function verifyAccessToken(token: string): AccessTokenPayload | null {
   try {
     return jwt.verify(token, env.JWT_ACCESS_SECRET, {
-      issuer: 'peerlume-api',
+      issuer: 'skillswap-api',
       algorithms: ['HS256'],
     }) as AccessTokenPayload;
   } catch {
@@ -33,7 +33,7 @@ export function verifyAccessToken(token: string): AccessTokenPayload | null {
 export function generateRefreshToken(payload: RefreshTokenPayload): string {
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, {
     expiresIn: '7d',
-    issuer: 'peerlume-api',
+    issuer: 'skillswap-api',
     algorithm: 'HS256',
   });
 }
@@ -41,7 +41,7 @@ export function generateRefreshToken(payload: RefreshTokenPayload): string {
 export function verifyRefreshToken(token: string): RefreshTokenPayload | null {
   try {
     return jwt.verify(token, env.JWT_REFRESH_SECRET, {
-      issuer: 'peerlume-api',
+      issuer: 'skillswap-api',
       algorithms: ['HS256'],
     }) as RefreshTokenPayload;
   } catch {

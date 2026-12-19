@@ -39,7 +39,7 @@ describe('Phase 2.4 — Task 10: Live Cloudflare R2 Integration Tests (Gated)', 
   });
 
   const testKey = `test-phase2-4-synthetic-${crypto.randomUUID()}.txt`;
-  const syntheticContent = `PeerLearn Live R2 Test Payload - ${new Date().toISOString()} - ${crypto.randomBytes(32).toString('hex')}`;
+  const syntheticContent = `SkillSwap Live R2 Test Payload - ${new Date().toISOString()} - ${crypto.randomBytes(32).toString('hex')}`;
   const syntheticBuffer = Buffer.from(syntheticContent, 'utf-8');
   const expectedHash = crypto.createHash('sha256').update(syntheticBuffer).digest('hex');
 

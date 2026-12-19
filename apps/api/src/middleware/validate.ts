@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ZodError, type ZodSchema } from 'zod';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import { sendError } from '../utils/apiResponse.js';
 
 export function validateBody(schema: ZodSchema) {

@@ -1,6 +1,6 @@
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import type {
   StudyRoomDto,
   StudyRoomParticipantDto,
@@ -9,7 +9,7 @@ import type {
   AddStudyRoomParticipantInput,
   StudyRoomRole,
   WhiteboardDocumentDto,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 import { checkBlockBetween } from './chat.service.js';
 import { whiteboardSyncService } from './whiteboardSync.service.js';
 

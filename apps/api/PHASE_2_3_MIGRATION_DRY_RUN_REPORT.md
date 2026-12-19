@@ -1,13 +1,13 @@
 # Phase 2.3 — Storage Migration to Cloudflare R2
 ## DRY-RUN EXECUTION (READ-ONLY) Report
 
-**Project:** PeerLearn — Learn Together. Grow Together.  
+**Project:** SkillSwap — Learn Together, Grow Together
 **Execution Mode:** Dry-Run (Zero Writes, Zero Side Effects)  
 **Timestamp:** 2026-11-06T18:04:24.159Z  
 **Scanned Legacy Directories:**
 
-- `D:\Sachin Drive\Projects\PeerLearn\apps\api\uploads`
-- `D:\Sachin Drive\Projects\PeerLearn\uploads`
+- `D:\Sachin Drive\Projects\SkillSwap\apps\api\uploads`
+- `D:\Sachin Drive\Projects\SkillSwap\uploads`
 
 ---
 

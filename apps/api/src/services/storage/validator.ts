@@ -1,5 +1,5 @@
 import { AppError } from '../../middleware/errorHandler.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 
 /**
  * Validates file magic bytes (file signature) against the declared MIME type.

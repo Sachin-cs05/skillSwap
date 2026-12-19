@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/api.js';
-import type { WhiteboardRevisionDto } from '@peerlume/shared';
+import type { WhiteboardRevisionDto } from '@skillswap/shared';
 import { X, History, RotateCcw, Clock } from 'lucide-react';
 
 interface WhiteboardHistoryModalProps {

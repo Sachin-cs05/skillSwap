@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
 import { MonacoBinding } from 'y-monaco';
 import type { SocketIoYjsProvider } from '../../services/yjsSocketProvider';
-import type { WorkspaceRole } from '@peerlume/shared';
+import type { WorkspaceRole } from '@skillswap/shared';
 import { Loader2 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -33,7 +33,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     setIsEditorReady(true);
 
     // Dark Theme (monochrome SaaS background with legible syntax tokens)
-    monaco.editor.defineTheme('peerlume-dark', {
+    monaco.editor.defineTheme('skillswap-dark', {
       base: 'vs-dark',
       inherit: true,
       rules: [
@@ -54,7 +54,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     });
 
     // Light Theme (clean white SaaS background with crisp syntax tokens)
-    monaco.editor.defineTheme('peerlume-light', {
+    monaco.editor.defineTheme('skillswap-light', {
       base: 'vs',
       inherit: true,
       rules: [
@@ -74,12 +74,12 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       },
     });
 
-    monaco.editor.setTheme(theme === 'dark' ? 'peerlume-dark' : 'peerlume-light');
+    monaco.editor.setTheme(theme === 'dark' ? 'skillswap-dark' : 'skillswap-light');
   };
 
   useEffect(() => {
     if (monacoRef.current && isEditorReady) {
-      monacoRef.current.editor.setTheme(theme === 'dark' ? 'peerlume-dark' : 'peerlume-light');
+      monacoRef.current.editor.setTheme(theme === 'dark' ? 'skillswap-dark' : 'skillswap-light');
     }
   }, [theme, isEditorReady]);
 
@@ -149,7 +149,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         <Editor
           height="100%"
           language={language === 'c++' ? 'cpp' : language}
-          theme={theme === 'dark' ? 'peerlume-dark' : 'peerlume-light'}
+          theme={theme === 'dark' ? 'skillswap-dark' : 'skillswap-light'}
           options={{
             readOnly: isReadOnly,
             fontSize: 14,

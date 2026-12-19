@@ -24,7 +24,7 @@ export class StorageMigrationService {
     const lines: string[] = [];
     lines.push(`# Phase 2.3 — Storage Migration to Cloudflare R2`);
     lines.push(`## ${modeTitle} Report\n`);
-    lines.push(`**Project:** PeerLearn — Learn Together. Grow Together.  `);
+    lines.push(`**Project:** SkillSwap — Learn Together, Grow Together  `);
     lines.push(`**Execution Mode:** ${isDryRun ? 'Dry-Run (Zero Writes, Zero Side Effects)' : 'Live Execution'}  `);
     lines.push(`**Timestamp:** ${inventory.scannedAt.toISOString()}  `);
     lines.push(`**Scanned Legacy Directories:**\n`);

@@ -1,12 +1,12 @@
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import type {
   PartnerRecommendation,
   MatchExplanation,
   PaginatedResult,
   StudentSearchItem,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 import {
   getConnectionStatusBetween,
   formatStudentSearchItem,

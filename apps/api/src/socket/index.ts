@@ -4,8 +4,8 @@ import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
 import { verifyAccessToken } from '../utils/jwt.js';
 import { COOKIE_ACCESS_NAME } from '../utils/cookies.js';
-import { SOCKET_EVENTS } from '@peerlume/shared';
-import type { WebRtcSignalPayload, SendMessageInput } from '@peerlume/shared';
+import { SOCKET_EVENTS } from '@skillswap/shared';
+import type { WebRtcSignalPayload, SendMessageInput } from '@skillswap/shared';
 import { prisma } from '../config/prisma.js';
 
 let io: SocketIOServer | null = null;

@@ -23,7 +23,7 @@ import type {
   ProfileVisibility,
   SkillProficiency,
   GoalPriority,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 
 export const ProfileEditPage: React.FC = () => {
   const navigate = useNavigate();
@@ -351,7 +351,7 @@ export const ProfileEditPage: React.FC = () => {
                 onChange={(e) => setVisibility(e.target.value as ProfileVisibility)}
                 className="w-full rounded-xl border border-border bg-surface p-2.5 text-sm text-foreground focus:ring-1 focus:ring-ring outline-none"
               >
-                <option value="PUBLIC">Public (All PeerLearn Students)</option>
+                <option value="PUBLIC">Public (All SkillSwap Students)</option>
                 <option value="CAMPUS_ONLY">Campus Only (My College)</option>
                 <option value="CONNECTIONS_ONLY">Connections Only (Mutual Friends)</option>
               </select>

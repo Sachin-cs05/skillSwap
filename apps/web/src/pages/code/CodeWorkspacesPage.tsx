@@ -16,13 +16,13 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { SUPPORTED_LANGUAGES } from '@peerlume/shared';
+import { SUPPORTED_LANGUAGES } from '@skillswap/shared';
 import type {
   CodeWorkspaceDto,
   CreateCodeWorkspaceInput,
   LearningSessionDto,
   FriendConnectionDto,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 
 export const CodeWorkspacesPage: React.FC = () => {
   const navigate = useNavigate();

@@ -55,7 +55,7 @@ function createEmailTemplate(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${heading} - PeerLearn</title>
+  <title>${heading} - SkillSwap</title>
 </head>
 <body style="margin:0;padding:0;background-color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e2e8f0;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#0f172a;padding:40px 16px;">
@@ -64,8 +64,8 @@ function createEmailTemplate(
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#1e293b;border-radius:12px;border:1px solid #334155;overflow:hidden;">
           <tr>
             <td style="padding:32px 32px 24px;background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);text-align:center;border-bottom:1px solid #3730a3;">
-              <h1 style="margin:0;font-size:26px;font-weight:700;color:#ffffff;">PeerLearn</h1>
-              <p style="margin:6px 0 0;font-size:13px;color:#a5b4fc;">Learn Together. Grow Together.</p>
+              <h1 style="margin:0;font-size:26px;font-weight:700;color:#ffffff;">SkillSwap</h1>
+              <p style="margin:6px 0 0;font-size:13px;color:#a5b4fc;">Learn Together, Grow Together</p>
             </td>
           </tr>
 
@@ -99,7 +99,7 @@ function createEmailTemplate(
 
           <tr>
             <td style="padding:20px 32px;background-color:#0f172a;text-align:center;font-size:12px;color:#64748b;border-top:1px solid #1e293b;">
-              &copy; ${new Date().getFullYear()} PeerLearn. All rights reserved.
+              &copy; ${new Date().getFullYear()} SkillSwap. All rights reserved.
             </td>
           </tr>
         </table>
@@ -151,7 +151,7 @@ class SmtpEmailService implements EmailService {
     const cleanPass = (env.SMTP_PASS || '').replace(/\s+/g, '');
 
     this.fromAddress = (
-      env.EMAIL_FROM || `PeerLearn <${env.SMTP_USER}>`
+      env.EMAIL_FROM || `SkillSwap <${env.SMTP_USER}>`
     ).replace(/^["']|["']$/g, '');
 
     this.transporter = nodemailer.createTransport({
@@ -194,17 +194,17 @@ class SmtpEmailService implements EmailService {
 
     return this.sendEmail({
       to,
-      subject: 'Verify your email for PeerLearn',
+      subject: 'Verify your email for SkillSwap',
       html: createEmailTemplate(
         'Verify Your Email Address',
         fullName,
-        'Welcome to PeerLearn! Please verify your email address to activate your account.',
+        'Welcome to SkillSwap! Please verify your email address to activate your account.',
         'Verify Email Address',
         url,
         'This verification link will expire in 24 hours.',
-        'If you did not sign up for PeerLearn, you can safely ignore this email.'
+        'If you did not sign up for SkillSwap, you can safely ignore this email.'
       ),
-      text: `Hello ${fullName || 'there'},\n\nWelcome to PeerLearn! Verify your email here:\n${url}\n\nThis link expires in 24 hours.`,
+      text: `Hello ${fullName || 'there'},\n\nWelcome to SkillSwap! Verify your email here:\n${url}\n\nThis link expires in 24 hours.`,
     });
   }
 
@@ -217,17 +217,17 @@ class SmtpEmailService implements EmailService {
 
     return this.sendEmail({
       to,
-      subject: 'Reset your password for PeerLearn',
+      subject: 'Reset your password for SkillSwap',
       html: createEmailTemplate(
         'Reset Your Password',
         fullName,
-        'We received a request to reset your PeerLearn account password.',
+        'We received a request to reset your SkillSwap account password.',
         'Reset Password',
         url,
         'This password reset link will expire in 15 minutes.',
         'If you did not request a password reset, you can safely ignore this email.'
       ),
-      text: `Hello ${fullName || 'there'},\n\nReset your PeerLearn password here:\n${url}\n\nThis link expires in 15 minutes.`,
+      text: `Hello ${fullName || 'there'},\n\nReset your SkillSwap password here:\n${url}\n\nThis link expires in 15 minutes.`,
     });
   }
 }
@@ -243,7 +243,7 @@ class ResendEmailService implements EmailService {
 
     this.apiKey = env.RESEND_API_KEY;
     this.fromAddress =
-      env.EMAIL_FROM || 'PeerLearn <onboarding@resend.dev>';
+      env.EMAIL_FROM || 'SkillSwap <onboarding@resend.dev>';
 
     logger.info('[EMAIL] ResendEmailService initialized');
   }
@@ -306,17 +306,17 @@ class ResendEmailService implements EmailService {
 
     return this.sendEmail({
       to,
-      subject: 'Verify your email for PeerLearn',
+      subject: 'Verify your email for SkillSwap',
       html: createEmailTemplate(
         'Verify Your Email Address',
         fullName,
-        'Welcome to PeerLearn! Please verify your email address to activate your account.',
+        'Welcome to SkillSwap! Please verify your email address to activate your account.',
         'Verify Email Address',
         url,
         'This verification link will expire in 24 hours.',
-        'If you did not sign up for PeerLearn, you can safely ignore this email.'
+        'If you did not sign up for SkillSwap, you can safely ignore this email.'
       ),
-      text: `Hello ${fullName || 'there'},\n\nWelcome to PeerLearn! Verify your email here:\n${url}\n\nThis link expires in 24 hours.`,
+      text: `Hello ${fullName || 'there'},\n\nWelcome to SkillSwap! Verify your email here:\n${url}\n\nThis link expires in 24 hours.`,
     });
   }
 
@@ -329,17 +329,17 @@ class ResendEmailService implements EmailService {
 
     return this.sendEmail({
       to,
-      subject: 'Reset your password for PeerLearn',
+      subject: 'Reset your password for SkillSwap',
       html: createEmailTemplate(
         'Reset Your Password',
         fullName,
-        'We received a request to reset your PeerLearn account password.',
+        'We received a request to reset your SkillSwap account password.',
         'Reset Password',
         url,
         'This password reset link will expire in 15 minutes.',
         'If you did not request a password reset, you can safely ignore this email.'
       ),
-      text: `Hello ${fullName || 'there'},\n\nReset your PeerLearn password here:\n${url}\n\nThis link expires in 15 minutes.`,
+      text: `Hello ${fullName || 'there'},\n\nReset your SkillSwap password here:\n${url}\n\nThis link expires in 15 minutes.`,
     });
   }
 }

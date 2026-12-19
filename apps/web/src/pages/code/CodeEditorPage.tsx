@@ -11,7 +11,7 @@ import { DocumentTabs } from '../../components/code/DocumentTabs';
 import { ParticipantPresence } from '../../components/code/ParticipantPresence';
 import { RevisionHistoryModal } from '../../components/code/RevisionHistoryModal';
 import { ExecutionSandboxPanel } from '../../components/code/ExecutionSandboxPanel';
-import type { CodeWorkspaceDto, WorkspaceRole } from '@peerlume/shared';
+import type { CodeWorkspaceDto, WorkspaceRole } from '@skillswap/shared';
 import { Loader2, AlertTriangle, ArrowLeft } from 'lucide-react';
 
 export const CodeEditorPage: React.FC = () => {

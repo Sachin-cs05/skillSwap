@@ -215,8 +215,8 @@ export const HeroSection: React.FC = () => {
                 <div className="space-y-0 bg-[#09090B]">
                   <div className="relative overflow-hidden group/img aspect-[16/10] sm:aspect-[16/9] w-full bg-black">
                     <img
-                      src="/images/peerlearn-community.jpg"
-                      alt="PeerLearn verified students collaborating on shared study goals"
+                      src="/images/skillswap-community.jpg"
+                      alt="SkillSwap verified students collaborating on shared study goals"
                       className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover/img:scale-[1.02]"
                       loading="eager"
                     />

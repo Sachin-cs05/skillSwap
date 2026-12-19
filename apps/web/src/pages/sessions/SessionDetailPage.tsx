@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import type { LearningSessionDto, LearningResourceDto } from '@peerlume/shared';
+import type { LearningSessionDto, LearningResourceDto } from '@skillswap/shared';
 import { apiService } from '../../services/api.js';
 import { SessionStatusBadge } from '../../components/sessions/SessionStatusBadge.js';
 import { RescheduleDialog } from '../../components/sessions/RescheduleDialog.js';

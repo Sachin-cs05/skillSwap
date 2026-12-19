@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { sendSuccess } from '../utils/apiResponse.js';
-import { HTTP_STATUS } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
 import * as preferenceService from '../services/preference.service.js';
 
 export async function handleGetUserPreferences(req: Request, res: Response, next: NextFunction): Promise<void> {

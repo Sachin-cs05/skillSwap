@@ -10,8 +10,8 @@ import {
   Calendar,
   ShieldAlert,
 } from 'lucide-react';
-import { SUPPORTED_LANGUAGES } from '@peerlume/shared';
-import type { WorkspaceRole } from '@peerlume/shared';
+import { SUPPORTED_LANGUAGES } from '@skillswap/shared';
+import type { WorkspaceRole } from '@skillswap/shared';
 import type { ConnectionStatus } from '../../services/yjsSocketProvider';
 
 interface WorkspaceHeaderProps {

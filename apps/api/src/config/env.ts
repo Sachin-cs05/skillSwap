@@ -36,17 +36,17 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z
     .string()
     .min(16, 'JWT_ACCESS_SECRET must be at least 16 characters')
-    .default('peerlume_dev_jwt_access_secret_super_secure_32chars!'),
+    .default('skillswap_dev_jwt_access_secret_super_secure_32chars!'),
 
   JWT_REFRESH_SECRET: z
     .string()
     .min(16, 'JWT_REFRESH_SECRET must be at least 16 characters')
-    .default('peerlume_dev_jwt_refresh_secret_super_secure_32chars!'),
+    .default('skillswap_dev_jwt_refresh_secret_super_secure_32chars!'),
 
   COOKIE_SECRET: z
     .string()
     .min(16, 'COOKIE_SECRET must be at least 16 characters')
-    .default('peerlume_dev_cookie_signing_secret_super_secure!'),
+    .default('skillswap_dev_cookie_signing_secret_super_secure!'),
 
   // Email Configuration
   EMAIL_PROVIDER: z
@@ -62,7 +62,7 @@ const envSchema = z.object({
 
   EMAIL_FROM: z
     .string()
-    .default('PeerLearn <noreply@peerlearn.local>'),
+    .default('SkillSwap <noreply@skillswap.local>'),
 
   // WebRTC STUN/TURN Configuration
   STUN_SERVERS: z
@@ -109,10 +109,10 @@ const envSchema = z.object({
     ];
 
     for (const { name, value } of secrets) {
-      if (value.length < 32 || value.includes('peerlume_dev')) {
+      if (value.length < 32 || value.includes('skillswap_dev')) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `${name} must be a secure production secret (at least 32 characters and cannot contain "peerlume_dev") when NODE_ENV is production`,
+          message: `${name} must be a secure production secret (at least 32 characters and cannot contain "skillswap_dev") when NODE_ENV is production`,
           path: [name],
         });
       }

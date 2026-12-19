@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import type { AppTheme } from '@peerlume/shared';
+import type { AppTheme } from '@skillswap/shared';
 import { apiService } from '../services/api.js';
 
 interface ThemeContextType {
@@ -16,7 +16,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<AppTheme>(() => {
     try {
-      return (localStorage.getItem('peerlume_theme') as AppTheme) || 'system';
+      return (localStorage.getItem('skillswap_theme') as AppTheme) || 'system';
     } catch {
       return 'system';
     }
@@ -24,7 +24,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const [reducedMotion, setReducedMotionState] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('peerlume_reduced_motion') === 'true';
+      return localStorage.getItem('skillswap_reduced_motion') === 'true';
     } catch {
       return false;
     }
@@ -70,7 +70,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (res.data.theme) {
           setThemeState(res.data.theme);
           try {
-            localStorage.setItem('peerlume_theme', res.data.theme);
+            localStorage.setItem('skillswap_theme', res.data.theme);
           } catch {
             // Ignore storage errors in restricted contexts
           }
@@ -78,7 +78,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (res.data.reducedMotion !== undefined) {
           setReducedMotionState(res.data.reducedMotion);
           try {
-            localStorage.setItem('peerlume_reduced_motion', String(res.data.reducedMotion));
+            localStorage.setItem('skillswap_reduced_motion', String(res.data.reducedMotion));
           } catch {
             // Ignore storage errors
           }
@@ -92,7 +92,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setTheme = (newTheme: AppTheme) => {
     setThemeState(newTheme);
     try {
-      localStorage.setItem('peerlume_theme', newTheme);
+      localStorage.setItem('skillswap_theme', newTheme);
     } catch {
       // Ignore storage errors
     }
@@ -109,7 +109,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setReducedMotion = (val: boolean) => {
     setReducedMotionState(val);
     try {
-      localStorage.setItem('peerlume_reduced_motion', String(val));
+      localStorage.setItem('skillswap_reduced_motion', String(val));
     } catch {
       // Ignore storage errors
     }

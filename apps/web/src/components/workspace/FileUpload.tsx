@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { LearningResourceDto, CreateResourceInput } from '@peerlume/shared';
+import type { LearningResourceDto, CreateResourceInput } from '@skillswap/shared';
 import { apiService } from '../../services/api.js';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';

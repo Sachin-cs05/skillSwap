@@ -1,9 +1,9 @@
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { HTTP_STATUS } from '@peerlume/shared';
-import type { NotificationDto, NotificationType, PaginatedResult } from '@peerlume/shared';
+import { HTTP_STATUS } from '@skillswap/shared';
+import type { NotificationDto, NotificationType, PaginatedResult } from '@skillswap/shared';
 import { getSocketIO, sendToUser } from '../socket/index.js';
-import { SOCKET_EVENTS } from '@peerlume/shared';
+import { SOCKET_EVENTS } from '@skillswap/shared';
 
 export interface CreateNotificationParams {
   userId: string;

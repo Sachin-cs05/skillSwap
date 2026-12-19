@@ -17,13 +17,13 @@ import { ChatMessage } from '../components/chat/ChatMessage.js';
 import { MessageComposer } from '../components/chat/MessageComposer.js';
 import { TypingIndicator } from '../components/chat/TypingIndicator.js';
 import { EmptyState } from '../components/ui/EmptyState.js';
-import { SOCKET_EVENTS } from '@peerlume/shared';
+import { SOCKET_EVENTS } from '@skillswap/shared';
 import type {
   ConversationDto,
   MessageDto,
   MessageType,
   MessageMetadata,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 
 export const ChatPage: React.FC = () => {
   const { user } = useAuth();
@@ -325,7 +325,7 @@ export const ChatPage: React.FC = () => {
                     ) : (
                       'Offline'
                     )}{' '}
-                    • {activeConversation.participant.college || 'PeerLearn Student'}
+                    • {activeConversation.participant.college || 'SkillSwap Student'}
                   </p>
                 </div>
               </div>

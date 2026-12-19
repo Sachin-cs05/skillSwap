@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { LearningSessionDto } from '@peerlume/shared';
+import type { LearningSessionDto } from '@skillswap/shared';
 import { apiService } from '../../services/api.js';
 import { SessionCard } from '../../components/sessions/SessionCard.js';
 import { SessionForm } from '../../components/sessions/SessionForm.js';

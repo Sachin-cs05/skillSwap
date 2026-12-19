@@ -23,7 +23,7 @@ import { apiService } from '../../services/api.js';
 import { DashboardSummaryCard } from '../../components/dashboard/DashboardSummaryCard.js';
 import { SessionCard } from '../../components/sessions/SessionCard.js';
 import { ResourceCard } from '../../components/workspace/ResourceCard.js';
-import type { DashboardSummaryDto, StudentProfileDto } from '@peerlume/shared';
+import type { DashboardSummaryDto, StudentProfileDto } from '@skillswap/shared';
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();

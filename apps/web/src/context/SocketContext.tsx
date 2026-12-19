@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { useAuth } from './AuthContext.js';
-import { SOCKET_EVENTS } from '@peerlume/shared';
-import type { CallSessionDto, CallType } from '@peerlume/shared';
+import { SOCKET_EVENTS } from '@skillswap/shared';
+import type { CallSessionDto, CallType } from '@skillswap/shared';
 import { apiService } from '../services/api.js';
 
 interface SocketContextType {

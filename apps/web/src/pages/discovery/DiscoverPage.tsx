@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import type { PartnerRecommendation, StudentSearchItem } from '@peerlume/shared';
+import type { PartnerRecommendation, StudentSearchItem } from '@skillswap/shared';
 import {
   Compass,
   Search,

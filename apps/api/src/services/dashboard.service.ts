@@ -1,5 +1,5 @@
 import { prisma } from '../config/prisma.js';
-import type { DashboardSummaryDto, ActivityItemDto } from '@peerlume/shared';
+import type { DashboardSummaryDto, ActivityItemDto } from '@skillswap/shared';
 import { formatLearningSessionDto } from './session.service.js';
 import { formatLearningResourceDto } from './resource.service.js';
 

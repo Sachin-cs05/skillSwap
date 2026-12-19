@@ -1,13 +1,13 @@
 import { prisma } from '../config/prisma.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { HTTP_STATUS, SOCKET_EVENTS } from '@peerlume/shared';
+import { HTTP_STATUS, SOCKET_EVENTS } from '@skillswap/shared';
 import type {
   ConversationDto,
   MessageDto,
   SendMessageInput,
   MessageMetadata,
   MessageType,
-} from '@peerlume/shared';
+} from '@skillswap/shared';
 import { getCanonicalPair } from './connection.service.js';
 import { createNotification } from './notification.service.js';
 import { getSocketIO, sendToUser, isUserOnline } from '../socket/index.js';

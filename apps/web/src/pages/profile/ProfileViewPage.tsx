@@ -19,7 +19,7 @@ import { Badge } from '../../components/ui/Badge.js';
 import { Spinner } from '../../components/ui/Spinner.js';
 import { Alert } from '../../components/ui/Alert.js';
 import { apiService } from '../../services/api.js';
-import type { StudentProfileDto } from '@peerlume/shared';
+import type { StudentProfileDto } from '@skillswap/shared';
 
 export const ProfileViewPage: React.FC = () => {
   const [profile, setProfile] = useState<StudentProfileDto | null>(null);
@@ -89,7 +89,7 @@ export const ProfileViewPage: React.FC = () => {
           </h1>
           <p className="text-xs text-foreground-secondary mt-1">
             {previewPublic
-              ? 'This is how your profile appears to other students across the PeerLearn network.'
+              ? 'This is how your profile appears to other students across the SkillSwap network.'
               : 'Manage your academic details, skills you teach, and learning goals.'}
           </p>
         </div>

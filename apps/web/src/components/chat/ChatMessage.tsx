@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { MessageDto } from '@peerlume/shared';
+import type { MessageDto } from '@skillswap/shared';
 import { Check, CheckCheck, Code2, Copy, ExternalLink } from 'lucide-react';
 
 interface ChatMessageProps {

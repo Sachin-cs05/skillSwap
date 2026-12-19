@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { LearningResourceDto } from '@peerlume/shared';
+import type { LearningResourceDto } from '@skillswap/shared';
 import {
   FileText,
   Link as LinkIcon,
