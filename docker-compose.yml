@@ -77,10 +77,11 @@ services:
     volumes:
       - uploads_data:/app/uploads
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:5000/api/health/ready || exit 1"]
-      interval: 30s
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health/ready').then(async(r)=>{const j=await r.json().catch(()=>null);process.exit(r.ok&&j?.success===true&&j?.data?.database?.status==='connected'?0:1)}).catch(()=>process.exit(1))"]
+      interval: 10s
       timeout: 5s
-      retries: 3
+      start_period: 15s
+      retries: 5
 
   web:
     build:

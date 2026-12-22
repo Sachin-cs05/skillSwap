@@ -223,9 +223,18 @@ jobs:
           rm -f /tmp/docker_e2e_verify.mjs
           echo "STATUS_AUTH_UPLOAD_PERSIST=PASSED" >> "$GITHUB_ENV"
 
-      - name: Collect sanitized container logs on failure
+      - name: Collect sanitized container health & failure diagnostics
         if: failure()
         run: |
+          echo "=== Compose Container Status ==="
+          docker compose --env-file .env.docker-verify ps -a || true
+
+          echo "=== API Container Health & Probe History ==="
+          docker inspect peerlume_api --format '{{json .State}}' || true
+
+          echo "=== Direct Readiness Probe Inside API Container ==="
+          docker compose --env-file .env.docker-verify exec -T api node -e "fetch('http://127.0.0.1:5000/api/health/ready').then(async (r) => { console.log('STATUS:', r.status); console.log('BODY:', await r.text()); }).catch((e) => { console.error('PROBE_ERR:', e.message); });" || true
+
           echo "=== Sanitized Container Logs ==="
           docker compose --env-file .env.docker-verify logs --tail=150 2>&1 \
             | sed -E 's/(SECRET|PASSWORD|TOKEN|KEY|COOKIE|DATABASE_URL)[^=]*=[^ ]+/\1=[REDACTED]/gi' || true
