@@ -1,0 +1,256 @@
+name: PeerLume Docker Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docker-integration-verification:
+    name: Build, Migrate, Smoke & Persistence Verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verify Docker & Docker Compose availability
+        run: |
+          docker --version
+          docker compose version
+
+      - name: Generate isolated disposable test environment
+        run: |
+          set -euo pipefail
+          {
+            echo "POSTGRES_USER=postgres"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "POSTGRES_DB=peerlume_docker_test"
+            echo "JWT_ACCESS_SECRET=$(openssl rand -hex 32)"
+            echo "JWT_REFRESH_SECRET=$(openssl rand -hex 32)"
+            echo "COOKIE_SECRET=$(openssl rand -hex 32)"
+            echo "WEB_ORIGIN=http://localhost"
+            echo "APP_BASE_URL=http://localhost"
+            echo "ALLOW_LOCAL_HTTP_PRODUCTION=true"
+            echo "EMAIL_PROVIDER=development"
+            echo "STORAGE_PROVIDER=local"
+            echo "STORAGE_RECONCILIATION_ENABLED=true"
+            echo "STORAGE_RECONCILIATION_INTERVAL_MS=60000"
+          } > .env.docker-verify
+          chmod 600 .env.docker-verify
+          echo "STATUS_ENV=PASSED" >> "$GITHUB_ENV"
+
+      - name: Validate Docker Compose configuration
+        run: |
+          docker compose --env-file .env.docker-verify config --quiet
+          echo "STATUS_COMPOSE_CONFIG=PASSED" >> "$GITHUB_ENV"
+
+      - name: Build API and Web Docker images
+        run: |
+          docker compose --env-file .env.docker-verify build
+          echo "STATUS_IMAGE_BUILD=PASSED" >> "$GITHUB_ENV"
+
+      - name: Start isolated PostgreSQL and deploy Prisma migrations
+        run: |
+          set -euo pipefail
+          docker compose --env-file .env.docker-verify up -d --wait postgres
+          docker compose --env-file .env.docker-verify run --rm migrate
+          echo "STATUS_MIGRATIONS=PASSED" >> "$GITHUB_ENV"
+
+      - name: Verify migration status & schema parity
+        run: |
+          set -euo pipefail
+          docker compose --env-file .env.docker-verify run --rm --no-deps migrate sh -c "npx prisma migrate status && npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code"
+          echo "STATUS_SCHEMA_PARITY=PASSED" >> "$GITHUB_ENV"
+
+      - name: Start API and Nginx Web containers
+        run: |
+          set -euo pipefail
+          docker compose --env-file .env.docker-verify up -d --wait api web
+          echo "STATUS_CONTAINERS_UP=PASSED" >> "$GITHUB_ENV"
+
+      - name: Verify health, readiness, Nginx routing & frontend availability
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost/api/health/ready > /dev/null; then
+              break
+            fi
+            if [ "$i" -eq 20 ]; then
+              echo "API readiness via Nginx timed out"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          curl -fsS http://localhost/api/health/live | grep -q '"status":"ok"'
+          curl -fsS http://localhost/api/health/ready | grep -q '"connected"'
+          curl -fsS http://localhost/ | grep -qi 'PeerLume'
+          curl -fsS http://localhost/login | grep -qi 'PeerLume'
+          curl -fsSI http://localhost/sw.js | grep -qi 'no-cache'
+          echo "STATUS_HEALTH_NGINX=PASSED" >> "$GITHUB_ENV"
+
+      - name: Verify Socket.IO Engine.IO handshake via Nginx
+        run: |
+          set -euo pipefail
+          HANDSHAKE=$(curl -fsS "http://localhost/socket.io/?EIO=4&transport=polling")
+          echo "$HANDSHAKE" | grep -q '"sid"'
+          echo "STATUS_SOCKETIO=PASSED" >> "$GITHUB_ENV"
+
+      - name: Verify registration, auth, upload & persistence across API container recreation
+        run: |
+          set -euo pipefail
+          TEST_EMAIL="docker_qa_$(date +%s)@peerlume.test"
+          TEST_PASS="DockerQaTest!Password1"
+
+          cat << 'EOF' > /tmp/docker_e2e_verify.mjs
+          import { execSync } from 'node:child_process';
+
+          const BASE = 'http://localhost';
+          const email = process.env.TEST_EMAIL;
+          const password = process.env.TEST_PASS;
+          const jar = new Map();
+
+          function captureCookies(res) {
+            const raw = res.headers.getSetCookie ? res.headers.getSetCookie() : [];
+            for (const c of raw) {
+              const pair = c.split(';')[0];
+              const eq = pair.indexOf('=');
+              if (eq > 0) jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+            }
+          }
+
+          function cookieHeader() {
+            return Array.from(jar.entries()).map(([k, v]) => `${k}=${v}`).join('; ');
+          }
+
+          async function req(path, opts = {}) {
+            const headers = { Origin: BASE, ...(opts.headers || {}) };
+            if (jar.size > 0) headers['Cookie'] = cookieHeader();
+            const csrf = jar.get('skillswap_csrf');
+            if (csrf && opts.method && !['GET', 'HEAD'].includes(opts.method)) {
+              headers['x-csrf-token'] = csrf;
+            }
+            const res = await fetch(`${BASE}${path}`, { ...opts, headers });
+            captureCookies(res);
+            return res;
+          }
+
+          // 1. Register synthetic user
+          const reg = await req('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email,
+              password,
+              fullName: 'Docker QA Student',
+              college: 'PeerLume Test University',
+              degree: 'B.S.',
+              branch: 'Computer Science',
+              semester: '6',
+              acceptedTerms: true,
+            }),
+          });
+          if (reg.status !== 201) throw new Error(`Register failed: ${reg.status} ${await reg.text()}`);
+
+          // 2. Verify email in disposable PostgreSQL container
+          execSync(
+            `docker compose --env-file .env.docker-verify exec -T postgres psql -U postgres -d peerlume_docker_test -c "UPDATE users SET is_email_verified = true WHERE email = '${email}';"`,
+            { stdio: 'inherit' }
+          );
+
+          // 3. Re-login cleanly
+          jar.clear();
+          const login = await req('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          });
+          if (login.status !== 200) throw new Error(`Login failed: ${login.status} ${await login.text()}`);
+
+          const me = await req('/api/auth/me');
+          if (me.status !== 200) throw new Error(`/api/auth/me failed: ${me.status}`);
+
+          // 4. Upload synthetic PDF resource
+          const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n', 'utf8');
+          const form = new FormData();
+          form.append('title', 'Docker Persistence Test PDF');
+          form.append('type', 'DOCUMENT');
+          form.append('isPrivate', 'true');
+          form.append('file', new Blob([pdfBytes], { type: 'application/pdf' }), 'docker-test.pdf');
+
+          const up = await req('/api/resources', { method: 'POST', body: form });
+          const upJson = await up.json();
+          if (up.status !== 201) throw new Error(`Upload failed: ${up.status} ${JSON.stringify(upJson)}`);
+          const resourceId = upJson.data.id;
+
+          // 5. Verify download before recreation
+          const dl1 = await req(`/api/resources/${resourceId}/download`);
+          if (dl1.status !== 200) throw new Error(`Download before recreate failed: ${dl1.status}`);
+          const buf1 = Buffer.from(await dl1.arrayBuffer());
+          if (!buf1.equals(pdfBytes)) throw new Error('Downloaded bytes mismatch before recreate');
+
+          // 6. Controlled API container recreation (uploads_data volume must persist)
+          execSync('docker compose --env-file .env.docker-verify up -d --force-recreate --no-deps --wait api', {
+            stdio: 'inherit',
+          });
+
+          // 7. Wait for readiness through Nginx and verify persisted download
+          let ready = false;
+          for (let i = 0; i < 20; i++) {
+            const h = await fetch(`${BASE}/api/health/ready`);
+            if (h.ok) { ready = true; break; }
+            await new Promise((r) => setTimeout(r, 1500));
+          }
+          if (!ready) throw new Error('API failed readiness after container recreation');
+
+          const dl2 = await req(`/api/resources/${resourceId}/download`);
+          if (dl2.status !== 200) throw new Error(`Download after recreate failed: ${dl2.status}`);
+          const buf2 = Buffer.from(await dl2.arrayBuffer());
+          if (!buf2.equals(pdfBytes)) throw new Error('Uploaded file did not persist across API container recreation');
+
+          console.log('DOCKER_E2E_UPLOAD_AND_PERSISTENCE_VERIFIED');
+          EOF
+
+          TEST_EMAIL="$TEST_EMAIL" TEST_PASS="$TEST_PASS" node /tmp/docker_e2e_verify.mjs
+          rm -f /tmp/docker_e2e_verify.mjs
+          echo "STATUS_AUTH_UPLOAD_PERSIST=PASSED" >> "$GITHUB_ENV"
+
+      - name: Collect sanitized container logs on failure
+        if: failure()
+        run: |
+          echo "=== Sanitized Container Logs ==="
+          docker compose --env-file .env.docker-verify logs --tail=150 2>&1 \
+            | sed -E 's/(SECRET|PASSWORD|TOKEN|KEY|COOKIE|DATABASE_URL)[^=]*=[^ ]+/\1=[REDACTED]/gi' || true
+
+      - name: Cleanup disposable Docker stack and temporary env
+        if: always()
+        run: |
+          docker compose --env-file .env.docker-verify down -v --remove-orphans || true
+          rm -f .env.docker-verify /tmp/docker_e2e_verify.mjs || true
+
+      - name: Write verification summary
+        if: always()
+        run: |
+          {
+            echo "## PeerLume Docker Verification Summary"
+            echo ""
+            echo "| Check | Status |"
+            echo "|---|---|"
+            echo "| Isolated Environment Generation | ${STATUS_ENV:-FAILED/SKIPPED} |"
+            echo "| Docker Compose Config Validation | ${STATUS_COMPOSE_CONFIG:-FAILED/SKIPPED} |"
+            echo "| API & Web Image Builds | ${STATUS_IMAGE_BUILD:-FAILED/SKIPPED} |"
+            echo "| Fresh Prisma Migrate Deploy | ${STATUS_MIGRATIONS:-FAILED/SKIPPED} |"
+            echo "| Schema Parity & Migrate Status | ${STATUS_SCHEMA_PARITY:-FAILED/SKIPPED} |"
+            echo "| Containers Up & Healthy | ${STATUS_CONTAINERS_UP:-FAILED/SKIPPED} |"
+            echo "| Health, Readiness, Nginx & SPA | ${STATUS_HEALTH_NGINX:-FAILED/SKIPPED} |"
+            echo "| Socket.IO Handshake via Nginx | ${STATUS_SOCKETIO:-FAILED/SKIPPED} |"
+            echo "| Auth, Upload & Volume Persistence | ${STATUS_AUTH_UPLOAD_PERSIST:-FAILED/SKIPPED} |"
+          } >> "$GITHUB_STEP_SUMMARY"
