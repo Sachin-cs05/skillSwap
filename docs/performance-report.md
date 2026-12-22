@@ -1,60 +1,35 @@
-# PeerLume Performance Report (Phase 8)
+# PeerLume Performance Report (Phase 11)
 
-All measurements below were collected directly from the local repository, Vite production builds, ESLint JSON reports, and an isolated local API instance (`localhost:5057`) connected to the configured remote Neon PostgreSQL database (`us-east-2`).
+## 1. Benchmark Environment & Caveat
 
-## 1. ESLint Warning & Type-Safety Reduction
+- **API Process**: Compiled `apps/api/dist/server.js` running locally on `http://localhost:5058`
+- **Database**: Remote Neon PostgreSQL (`ep-calm-cell-b4jznuer-pooler.c-6.us-east-2.aws.neon.tech`) over WAN (~800–1,500 ms RTT per SQL round-trip)
+- **Sample Size**: 5 sequential requests per endpoint (`cold` = first request, `median`, `p95`, `errors`) using a synthetic verified student account (cleaned up after benchmark).
 
-| Metric | Baseline (`docs/phase-8-baseline.md`) | Post-Phase 8 | Change |
-|---|---:|---:|---:|
-| ESLint Errors | 0 | 0 | 0 |
-| Total ESLint Warnings | 857 | 684 | -173 (-20.2%) |
-| Production Source Warnings (`apps/api/src`, `apps/web/src`) | 227 | 54 | -173 (-76.2%) |
-| Test File Warnings | 630 | 630 | 0 |
-| `@typescript-eslint/no-explicit-any` | 840 | 670 | -170 (-20.2%) |
-| `@typescript-eslint/no-unused-vars` | 17 | 14 | -3 (-17.6%) |
+> **Environment Note**: Absolute millisecond latencies reflect remote WAN round-trip latency to Neon `us-east-2` rather than co-located production hosting.
 
-## 2. Database Query Optimizations
+## 2. Backend Endpoint Latency Comparison
 
-1. **Partner Discovery Connection Status Batching (`connection.service.ts`, `discovery.service.ts`)**:
-   - **Before**: `getRecommendedPartners()` and `searchStudents()` called `getConnectionStatusBetween()` inside the candidate loop, issuing 4 sequential queries (`userBlock.findFirst`, `friendship.findUnique`, and 2 `friendRequest.findUnique` calls) per candidate (up to ~400 sequential queries on a 100-candidate scan). Against remote Neon PostgreSQL, `GET /api/discovery/partners?limit=10` exceeded the 30,000 ms request timeout.
-   - **After**: Replaced with `getBatchConnectionStatuses()` executing 3 parallel `findMany` queries (`userBlock.findMany`, `friendship.findMany`, `friendRequest.findMany`) for all candidates at once.
-2. **Partner Discovery Availability Batching (`availability.service.ts`, `discovery.service.ts`)**:
-   - **Before**: `computeAvailabilityOverlap()` ran 3 queries per candidate (`3 * N`).
-   - **After**: `computeBatchAvailabilityOverlaps()` fetches `userPreference.findMany`, `availabilitySlot.findMany`, and `learningSession.findMany` in 3 batch queries (`O(1)` DB round-trips).
-3. **Conversation Unread Counts (`chat.service.ts`)**:
-   - **Before**: `getUserConversations()` executed one `prisma.message.count()` query per conversation (`N` queries).
-   - **After**: Replaced with a single `prisma.message.groupBy({ by: ['conversationId'], _count: { _all: true } })` aggregation.
-4. **Registration Transaction Timeout (`auth.service.ts`)**:
-   - Added `{ timeout: 15000 }` to `registerStudent` `prisma.$transaction()` to prevent 5,000 ms default timeout failures under cold remote Neon PostgreSQL round-trip spikes.
+- **API Startup Time**: `2,647.2 ms` to `/api/health/live`
 
-## 3. Measured Endpoint Latencies (Local API -> Remote Neon PostgreSQL)
+| Endpoint | Phase 8/9 Baseline | Phase 11 Cold | Phase 11 Median | Phase 11 p95 | Errors |
+|---|---:|---:|---:|---:|---:|
+| `GET /api/health/live` | N/A | 7.3 ms | 8.2 ms | 13.0 ms | 0/5 |
+| `GET /api/health/ready` | N/A | 321.2 ms | 373.8 ms | 753.4 ms | 0/5 |
+| `GET /api/dashboard/summary` | 7,164.9 ms | 2,111.8 ms | 2,661.5 ms | 4,874.4 ms | 0/5 |
+| `GET /api/discovery/partners?limit=10` | 13,427.9 ms | 6,872.8 ms | 7,830.5 ms | 12,650.6 ms | 0/5 |
+| `GET /api/sessions` | 5,310.7 ms | 923.2 ms | 1,004.7 ms | 1,438.9 ms | 0/5 |
+| `GET /api/conversations` | 5,116.3 ms | 1,269.1 ms | 1,536.3 ms | 1,940.1 ms | 0/5 |
 
-Measured via `phase8_verify.mjs` against `apps/api/dist/server.js` on `http://localhost:5057` connected to remote Neon PostgreSQL (`ep-calm-cell-b4jznuer-pooler.c-6.us-east-2.aws.neon.tech`):
+## 3. Verified Query & Frontend Optimizations
 
-| Endpoint | Status | Measured Duration |
-|---|---:|---:|
-| `GET /api/dashboard/summary` | 200 | 7,164.9 ms |
-| `GET /api/discovery/partners?limit=10` | 200 | 13,427.9 ms (previously >30,000 ms timeout) |
-| `GET /api/sessions` | 200 | 5,310.7 ms |
-| `GET /api/conversations` | 200 | 5,116.3 ms |
+- **Discovery Batching**: `getBatchConnectionStatuses()` (3 parallel `findMany` queries) and `computeBatchAvailabilityOverlaps()` (3 batch queries) prevent `N+1` candidate loops in `discovery.service.ts`.
+- **Dashboard & Chat**: `dashboard.service.ts` executes 12 independent queries in parallel (`Promise.all`) plus 1 batched unread lookup; `chat.service.ts` uses `prisma.message.groupBy()`.
+- **Frontend Code Splitting**: All 13 authenticated pages use `React.lazy()` in `apps/web/src/routes/index.tsx`. Core initial JS is `461.52 kB` (`133.19 kB` gzip across `index`, `vendor-react`, `vendor-icons`, `vendor-misc`), while `vendor-editor` (`2,852.64 kB` / `745.60 kB` gzip) is lazy-loaded only on `/code/:id` and `/workspace`.
+- **Service Worker (`apps/web/public/sw.js`)**: Bypasses `/api/`, `/socket.io/`, and non-`GET` requests so private authenticated responses are never cached.
 
-> Note: Absolute millisecond values reflect WAN round-trip latency (~800–1,500 ms per SQL round-trip) from the local development machine to Neon `us-east-2` rather than co-located production hosting.
+## 4. Production Deployment Recommendations
 
-## 4. Production Frontend Bundle (`npm run build`)
-
-Measured from `vite build` (`apps/web/dist/assets`):
-
-- **Entry CSS**: `index-D2QOR-rE.css` — `66.70 kB` (`10.88 kB` gzip)
-- **Core App & Vendor Chunks (Initial Load)**:
-  - `index-CmS-fvUc.js`: `144.49 kB` (`34.72 kB` gzip)
-  - `vendor-react-B8ETl-f2.js`: `233.81 kB` (`76.54 kB` gzip)
-  - `vendor-icons-C4sxvMop.js`: `45.81 kB` (`9.28 kB` gzip)
-  - `vendor-misc-BR9yrA_H.js`: `36.58 kB` (`12.32 kB` gzip)
-  - **Total Core JS**: `460.69 kB` (`132.86 kB` gzip)
-- **Lazy-Loaded Collaboration Chunks**:
-  - `vendor-editor-6lTdbHOR.js` (Monaco + Yjs): `2,852.64 kB` (`745.60 kB` gzip) — loaded only on `/code/:id` and `/workspace`
-  - `vendor-editor-BvhSdV6E.css`: `99.50 kB` (`14.39 kB` gzip)
-  - `StudyRoomPage-LD-R2JtO.js`: `50.76 kB` (`13.97 kB` gzip)
-  - `CodeEditorPage-Cltqi2nd.js`: `34.49 kB` (`9.22 kB` gzip)
-  - `DashboardPage-Dl2ti5HW.js`: `21.80 kB` (`5.31 kB` gzip)
-- **Service Worker (`apps/web/public/sw.js`)**: Verified to bypass `/api/`, `/socket.io/`, and non-`GET` requests so authenticated API data is never cached.
+- **Region Co-Location**: Deploy the Node.js API container in the same cloud region as PostgreSQL (`us-east-2` for Neon) to eliminate WAN RTT overhead and achieve sub-800 ms p95 authenticated reads.
+- **Connection Pooling**: Use Neon pooler / PgBouncer with bounded Prisma `connection_limit` per API replica.
+- **WebRTC Scaling**: Study-room mesh calling is bounded at `maxParticipants = 4`; larger rooms require an SFU in a future phase.

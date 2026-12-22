@@ -4,19 +4,27 @@ import type { Readable } from 'node:stream';
 import type { StorageProvider, FileMetadata } from './storage.types.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import { HTTP_STATUS } from '@skillswap/shared';
+import { logger } from '../../utils/logger.js';
 
 export class LocalStorageProvider implements StorageProvider {
   readonly name = 'local';
   private uploadsDir: string;
 
   constructor(customUploadsDir?: string) {
-    this.uploadsDir = customUploadsDir || path.resolve(process.cwd(), 'uploads');
-    if (!fs.existsSync(this.uploadsDir)) {
-      try {
-        fs.mkdirSync(this.uploadsDir, { recursive: true });
-      } catch {
-        // Directory handled during write
+    this.uploadsDir =
+      customUploadsDir ||
+      process.env.LOCAL_UPLOADS_DIR?.trim() ||
+      path.resolve(process.cwd(), 'uploads');
+    try {
+      if (!fs.existsSync(this.uploadsDir)) {
+        fs.mkdirSync(this.uploadsDir, { recursive: true, mode: 0o750 });
       }
+      fs.accessSync(this.uploadsDir, fs.constants.W_OK);
+    } catch (err: unknown) {
+      logger.error('[STORAGE] Local uploads directory is not writable', {
+        uploadsDir: this.uploadsDir,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 

@@ -45,13 +45,17 @@ COPY --from=builder /app/packages/shared/package.json ./packages/shared/package.
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/prisma ./prisma
 
+# Create writable persistent upload directory for non-root node user
+RUN mkdir -p /app/uploads && chown -R node:node /app/uploads
+ENV LOCAL_UPLOADS_DIR=/app/uploads
+
 # Use non-root node user
 USER node
 
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:5000/api/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://localhost:5000/api/health/ready || exit 1
 
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["node", "apps/api/dist/server.js"]

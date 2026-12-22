@@ -1,6 +1,6 @@
 {
   "name": "skillswap-monorepo",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.2",
   "private": true,
   "description": "PeerLume — A peer-to-peer learning and academic collaboration platform for students. Learn together. Grow together.",
   "engines": {

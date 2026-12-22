@@ -1,6 +1,6 @@
 export const APP_NAME = 'PeerLume';
 export const APP_TAGLINE = 'Learn together. Grow together.';
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '1.0.0-rc.2';
 
 export const API_ENDPOINTS = {
   HEALTH: '/api/health',

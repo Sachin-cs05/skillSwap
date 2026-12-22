@@ -113,11 +113,24 @@ const envSchema = z.object({
 
   STORAGE_RECONCILIATION_PERSISTENT_DISK_PATH: z.string().optional(),
   LEGACY_UPLOADS_DIR: z.string().optional(),
+  LOCAL_UPLOADS_DIR: z.string().optional(),
+  ALLOW_LOCAL_HTTP_PRODUCTION: z
+    .string()
+    .default('false')
+    .transform((val) => val === 'true' || val === '1'),
 
 }).superRefine((data, ctx) => {
 
-  // Production Secret Validation
+  // Production Secret & Origin Validation
   if (data.NODE_ENV === 'production') {
+    const forbiddenPatterns = [
+      'skillswap_dev',
+      'local_docker',
+      'replace_in_production',
+      'change_me',
+      'placeholder',
+      'ci_test_',
+    ];
     const secrets = [
       { name: 'JWT_ACCESS_SECRET', value: data.JWT_ACCESS_SECRET },
       { name: 'JWT_REFRESH_SECRET', value: data.JWT_REFRESH_SECRET },
@@ -125,12 +138,42 @@ const envSchema = z.object({
     ];
 
     for (const { name, value } of secrets) {
-      if (value.length < 32 || value.includes('skillswap_dev')) {
+      const lower = value.toLowerCase();
+      const hasForbidden = forbiddenPatterns.some((pat) => lower.includes(pat));
+      if (value.length < 32 || hasForbidden) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `${name} must be a secure production secret (at least 32 characters and cannot contain "skillswap_dev") when NODE_ENV is production`,
+          message: `${name} must be a secure production secret (at least 32 characters and no dev/placeholder values) when NODE_ENV is production`,
           path: [name],
         });
+      }
+    }
+
+    if (
+      data.JWT_ACCESS_SECRET === data.JWT_REFRESH_SECRET ||
+      data.JWT_ACCESS_SECRET === data.COOKIE_SECRET ||
+      data.JWT_REFRESH_SECRET === data.COOKIE_SECRET
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, and COOKIE_SECRET must be distinct in production',
+        path: ['JWT_ACCESS_SECRET'],
+      });
+    }
+
+    if (!data.ALLOW_LOCAL_HTTP_PRODUCTION) {
+      for (const originField of [
+        { name: 'WEB_ORIGIN', value: data.WEB_ORIGIN },
+        { name: 'APP_BASE_URL', value: data.APP_BASE_URL },
+      ]) {
+        const lower = originField.value.toLowerCase();
+        if (lower.includes('localhost') || lower.includes('127.0.0.1') || lower.startsWith('http://')) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `${originField.name} must use HTTPS and cannot reference localhost/127.0.0.1 in production unless ALLOW_LOCAL_HTTP_PRODUCTION=true`,
+            path: [originField.name],
+          });
+        }
       }
     }
   }
@@ -179,7 +222,11 @@ const envSchema = z.object({
 
 });
 
-const parsedEnv = envSchema.safeParse(process.env);
+export function validateEnvConfig(rawEnv: Record<string, string | undefined>) {
+  return envSchema.safeParse(rawEnv);
+}
+
+const parsedEnv = validateEnvConfig(process.env);
 
 if (!parsedEnv.success) {
   console.error('❌ Invalid environment variables configuration:');

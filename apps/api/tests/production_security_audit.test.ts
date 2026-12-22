@@ -6,6 +6,7 @@ import { generateAccessToken, verifyAccessToken } from '../src/utils/jwt.js';
 import { whiteboardSyncService } from '../src/services/whiteboardSync.service.js';
 import { prisma } from '../src/config/prisma.js';
 import { HTTP_STATUS } from '@skillswap/shared';
+import { validateEnvConfig } from '../src/config/env.js';
 
 describe('Phase 8: Production Security Audit & Reliability Tests', () => {
   beforeEach(() => {
@@ -212,6 +213,43 @@ describe('Phase 8: Production Security Audit & Reliability Tests', () => {
 
       await expect(whiteboardSyncService.flushAll()).resolves.not.toThrow();
       expect(board.dirty).toBe(false);
+    });
+  });
+
+  describe('5. Production Environment Guard Validation', () => {
+    const validProdEnv = {
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/peerlume',
+      JWT_ACCESS_SECRET: 'alpha_prod_access_secret_key_over_32_characters_1',
+      JWT_REFRESH_SECRET: 'beta_prod_refresh_secret_key_over_32_characters_2',
+      COOKIE_SECRET: 'gamma_prod_cookie_secret_key_over_32_characters_3',
+      WEB_ORIGIN: 'https://peerlume.example.com',
+      APP_BASE_URL: 'https://peerlume.example.com',
+    };
+
+    it('accepts valid distinct HTTPS production configuration', () => {
+      const res = validateEnvConfig(validProdEnv);
+      expect(res.success).toBe(true);
+    });
+
+    it('rejects placeholder, reused, and localhost/http production configurations', () => {
+      const placeholder = validateEnvConfig({
+        ...validProdEnv,
+        JWT_ACCESS_SECRET: 'local_docker_jwt_access_secret_replace_in_production_32ch',
+      });
+      expect(placeholder.success).toBe(false);
+
+      const reused = validateEnvConfig({
+        ...validProdEnv,
+        JWT_REFRESH_SECRET: validProdEnv.JWT_ACCESS_SECRET,
+      });
+      expect(reused.success).toBe(false);
+
+      const insecureOrigin = validateEnvConfig({
+        ...validProdEnv,
+        WEB_ORIGIN: 'http://localhost:5173',
+      });
+      expect(insecureOrigin.success).toBe(false);
     });
   });
 });

@@ -56,8 +56,11 @@ jobs:
       - name: Build Shared Package
         run: npm run build:shared
 
-      - name: Apply Database Schema
-        run: npx prisma db push --skip-generate
+      - name: Apply & Verify Database Migrations (Fresh DB)
+        run: |
+          npx prisma migrate deploy
+          npx prisma migrate deploy
+          npx prisma migrate status
 
       - name: Run Typecheck across monorepo
         run: npm run typecheck

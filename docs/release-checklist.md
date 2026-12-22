@@ -1,33 +1,33 @@
-# PeerLume Release Checklist (`1.0.0-rc.1`)
+# PeerLume Release Checklist (`1.0.0-rc.2`)
 
 ## Gate 1 — Dependency Security
-- [x] `npm audit --omit=dev` investigated across all 14 initial findings
-- [x] Compatible non-breaking patches applied (`ws`, `engine.io`, `engine.io-client`, `socket.io-adapter`, `react-router`, `react-router-dom`, `semver`, `vite`, `cross-spawn`) — `--omit=dev` reduced from 14 to 7 (0 critical, 0 moderate)
-- [x] Remaining 7 semver-major/CLI-only findings (`zod`, `dompurify`/`monaco-editor`, `prisma`/`@prisma/config`) analyzed and documented in `docs/final-dependency-audit.md`
+- [x] `npm audit --omit=dev` and `npm audit` inspected in Phase 11
+- [x] Non-breaking patches applied (`ws`, `engine.io`, `engine.io-client`, `socket.io-adapter`, `react-router`, `react-router-dom`, `semver`, `vite`, `cross-spawn`)
+- [x] Remaining 7 `--omit=dev` findings (`zod` v4, `dompurify`/`monaco-editor@0.58.0`, `prisma`/`@prisma/config`/`deepmerge-ts`/`effect`) analyzed and documented in `docs/final-dependency-audit.md`
 
 ## Gate 2 — Database
-- [x] `npm run prisma:validate` passes
-- [x] `npm run prisma:generate` succeeds (`v6.19.3`)
+- [x] `npm run prisma:validate` & `npm run prisma:generate` pass (`v6.19.3`)
 - [x] Live schema parity verified (`prisma migrate diff` → `No difference detected.`)
-- [ ] Clean replay of `prisma/migrations` from scratch via `prisma migrate deploy` (blocked by duplicate `CREATE TYPE` in historical `20261023_init_phase*` snapshots; fresh setups must use `prisma db push` or baseline/squash migrations)
+- [x] Broken cumulative `20261023_*` snapshots consolidated into clean `20261222_000000_peerlume_baseline` (25 types, 37 tables, 83 indexes, 0 duplicates)
+- [x] `.github/workflows/ci.yml` updated to run `npx prisma migrate deploy` idempotency verification on fresh `postgres:16-alpine`
+- [ ] Operator-approved baseline adoption (`prisma migrate resolve --applied`) on existing Neon DB (`neondb`)
 
 ## Gate 3 — Build & Code Quality
-- [x] Clean isolated `npm ci`, `prisma:validate`, `prisma:generate`, `typecheck`, and `lint` verified
-- [x] `apps/api/vitest.config.ts` (`testTimeout: 15000`) added to prevent cold-start parallel test timeouts
+- [x] `npm ls --depth=0` verified
 - [x] `npm run typecheck` passes (`0` errors)
-- [x] `npm run build` passes (`vite v6.4.6`)
-- [x] ESLint reports `0` errors and `0` production source warnings (`630` test-only warnings)
+- [x] `npm run lint` passes (`0` errors, `0` production source warnings, `630` test warnings)
+- [x] `npm run build` passes across `@skillswap/shared`, `@skillswap/api`, `@skillswap/web`
+- [x] Consistent version `1.0.0-rc.2` across root, workspace `package.json` files, `package-lock.json`, and `APP_VERSION`
 
 ## Gate 4 — Application Functionality
-- [x] Automated tests pass: `@skillswap/api` **373 passed, 1 skipped**; `@skillswap/web` **13 passed** (**386 passed, 1 skipped**)
-- [x] Multi-user E2E Scenarios A–H verified (auth/privacy, discovery/availability/skill exchange, idempotent chat, media signaling, Yjs CRDT + viewer RBAC, whiteboard + viewer RBAC, learning milestones, moderation + account deletion)
-- [x] Authenticated Chrome CDP browser verification passed across all 9 core authenticated routes on desktop (`1440×900`) and mobile (`375×812`) with `0` overflow and `0` runtime exceptions
-- [ ] Cross-NAT WebRTC media transport with production TURN server (requires staging/TURN environment)
+- [x] Automated tests pass: `@skillswap/api` **377 passed, 1 skipped**; `@skillswap/web` **13 passed** (**390 passed, 1 skipped**)
+- [x] Authenticated Chrome CDP passed **36/36** checks (`9` routes × `4` viewports: `1440px`, `1024px`, `375px`, `320px`)
+- [ ] Cross-NAT WebRTC TURN media traversal (requires staging TURN server)
 
 ## Gate 5 — Production Infrastructure
-- [x] `Dockerfile.api`, `Dockerfile.web`, `docker-compose.yml`, `nginx.conf`, `.github/workflows/ci.yml`, `/api/health`, and graceful shutdown validated statically
-- [ ] Live Docker container build & startup (`docker` CLI unavailable on Windows host)
-- [ ] Live Cloudflare R2 bucket integration test (`R2_*` credentials unavailable locally; skipped by design)
+- [x] Production `env.ts` secret/origin guards, `/api/health/live` & `/api/health/ready` (`503` on DB disconnect), `Dockerfile.api` `/app/uploads`, and `docker-compose.yml` (`migrate` job, `uploads_data`, no fallback secrets) implemented & tested
+- [ ] Live Docker stack build/run (`docker` CLI unavailable locally)
+- [ ] Live Cloudflare R2 integration (`R2_*` credentials absent locally)
 
 ## Gate 6 — Release Documentation
-- [x] `docs/final-dependency-audit.md`, `docs/deployment-guide.md`, `docs/release-checklist.md`, and `docs/phase-10-report.md` complete
+- [x] `docs/phase-11-report.md`, `docs/database-migration-guide.md`, `docs/production-infrastructure.md`, `docs/final-dependency-audit.md`, `docs/performance-report.md`, `docs/final-integration-qa.md`, `docs/deployment-guide.md`, `docs/release-checklist.md`, `README.md`, and `CHANGELOG.md` complete
