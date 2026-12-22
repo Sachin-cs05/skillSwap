@@ -54,7 +54,8 @@ COPY packages/shared/package*.json ./packages/shared/
 COPY apps/api/package*.json ./apps/api/
 COPY apps/web/package*.json ./apps/web/
 
-RUN npm ci --omit=dev --workspace=@skillswap/api --workspace=@skillswap/shared --include-workspace-root \
+RUN npm ci --omit=dev --omit=peer --workspace=@skillswap/api --workspace=@skillswap/shared --include-workspace-root \
+  && node -e "const { execFileSync } = require('node:child_process'), fs = require('node:fs'); const ext = JSON.parse(execFileSync('npm', ['query', ':extraneous'], { encoding: 'utf8' })); for (const pkg of ext) { if (pkg.location && pkg.location.startsWith('node_modules/')) fs.rmSync(pkg.location, { recursive: true, force: true }); }" \
   && npm cache clean --force
 
 # Copy generated Prisma Client artifacts and compiled JS output

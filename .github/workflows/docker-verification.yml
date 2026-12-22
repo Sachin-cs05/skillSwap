@@ -101,11 +101,9 @@ jobs:
                 'monaco-editor',
                 'dompurify',
               ];
-              for (const dep of forbidden) {
-                const depPath = path.join('/app/node_modules', dep);
-                if (fs.existsSync(depPath)) {
-                  throw new Error('Forbidden dev/migration/web dependency present in API runtime: ' + dep);
-                }
+              const found = forbidden.filter((dep) => fs.existsSync(path.join('/app/node_modules', dep)));
+              if (found.length > 0) {
+                throw new Error('Forbidden dev/migration/web dependencies present in API runtime: ' + found.join(', '));
               }
               console.log('API_RUNTIME_DEPENDENCY_ISOLATION_VERIFIED');
             })().catch((err) => {
