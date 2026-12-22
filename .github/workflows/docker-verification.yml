@@ -57,6 +57,74 @@ jobs:
           docker compose --env-file .env.docker-verify build
           echo "STATUS_IMAGE_BUILD=PASSED" >> "$GITHUB_ENV"
 
+      - name: Verify API runtime imports & native addons before container startup
+        run: |
+          set -euo pipefail
+          docker compose --env-file .env.docker-verify run --rm --no-deps --entrypoint node api -e "
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const { createRequire } = require('node:module');
+            (async () => {
+              const reqFromCodeSync = createRequire('/app/apps/api/dist/services/codeSync.service.js');
+              const reqFromServer = createRequire('/app/apps/api/dist/server.js');
+              const requiredPkgs = [
+                '@aws-sdk/client-s3',
+                '@aws-sdk/s3-request-presigner',
+                '@node-rs/argon2',
+                '@prisma/client',
+                '@skillswap/shared',
+                'cookie-parser',
+                'cors',
+                'dotenv',
+                'express',
+                'express-rate-limit',
+                'helmet',
+                'jsonwebtoken',
+                'multer',
+                'nodemailer',
+                'socket.io',
+                'yjs',
+                'zod',
+              ];
+              for (const dep of requiredPkgs) {
+                reqFromServer.resolve(dep);
+              }
+              reqFromCodeSync.resolve('yjs');
+              const Y = await import('yjs');
+              const doc = new Y.Doc();
+              doc.getText('verify').insert(0, 'ok');
+              const { PrismaClient } = await import('@prisma/client');
+              if (typeof PrismaClient !== 'function' || !fs.existsSync('/app/node_modules/.prisma/client')) {
+                throw new Error('PrismaClient or generated .prisma/client artifacts missing');
+              }
+              const argon2 = await import('@node-rs/argon2');
+              const hash = await argon2.hash('prestart-verify');
+              if (!hash.includes('argon2')) {
+                throw new Error('@node-rs/argon2 native hash verification failed');
+              }
+              const forbidden = [
+                'prisma',
+                '@prisma/config',
+                'deepmerge-ts',
+                'effect',
+                'vitest',
+                '@vitest/mocker',
+                'tinypool',
+                'monaco-editor',
+                'dompurify',
+              ];
+              const found = forbidden.filter((dep) => fs.existsSync(path.join('/app/node_modules', dep)));
+              if (found.length > 0) {
+                throw new Error('Forbidden dev/migration/web dependencies present in API runtime: ' + found.join(', '));
+              }
+              console.log('PRE_START_API_RUNTIME_IMPORTS_VERIFIED');
+            })().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          "
+          echo "STATUS_PRESTART_RUNTIME=PASSED" >> "$GITHUB_ENV"
+
       - name: Start isolated PostgreSQL and deploy Prisma migrations
         run: |
           set -euo pipefail
@@ -293,6 +361,7 @@ jobs:
             echo "| Isolated Environment Generation | ${STATUS_ENV:-FAILED/SKIPPED} |"
             echo "| Docker Compose Config Validation | ${STATUS_COMPOSE_CONFIG:-FAILED/SKIPPED} |"
             echo "| API & Web Image Builds | ${STATUS_IMAGE_BUILD:-FAILED/SKIPPED} |"
+            echo "| Pre-Start API Runtime Imports | ${STATUS_PRESTART_RUNTIME:-FAILED/SKIPPED} |"
             echo "| Fresh Prisma Migrate Deploy | ${STATUS_MIGRATIONS:-FAILED/SKIPPED} |"
             echo "| Schema Parity & Migrate Status | ${STATUS_SCHEMA_PARITY:-FAILED/SKIPPED} |"
             echo "| Containers Up & Healthy | ${STATUS_CONTAINERS_UP:-FAILED/SKIPPED} |"
