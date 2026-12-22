@@ -76,6 +76,45 @@ jobs:
           docker compose --env-file .env.docker-verify up -d --wait api web
           echo "STATUS_CONTAINERS_UP=PASSED" >> "$GITHUB_ENV"
 
+      - name: Verify API runtime Prisma Client & stripped dev/migration dependencies
+        run: |
+          set -euo pipefail
+          docker compose --env-file .env.docker-verify exec -T api node -e "
+            const fs = require('node:fs');
+            const path = require('node:path');
+            (async () => {
+              const pkg = await import('@prisma/client');
+              if (typeof pkg.PrismaClient !== 'function') {
+                throw new Error('PrismaClient export missing in API runtime');
+              }
+              if (!fs.existsSync('/app/node_modules/.prisma/client')) {
+                throw new Error('Generated .prisma/client directory missing in API runtime');
+              }
+              const forbidden = [
+                'prisma',
+                '@prisma/config',
+                'deepmerge-ts',
+                'effect',
+                'vitest',
+                '@vitest/mocker',
+                'tinypool',
+                'monaco-editor',
+                'dompurify',
+              ];
+              for (const dep of forbidden) {
+                const depPath = path.join('/app/node_modules', dep);
+                if (fs.existsSync(depPath)) {
+                  throw new Error('Forbidden dev/migration/web dependency present in API runtime: ' + dep);
+                }
+              }
+              console.log('API_RUNTIME_DEPENDENCY_ISOLATION_VERIFIED');
+            })().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          "
+          echo "STATUS_RUNTIME_ISOLATION=PASSED" >> "$GITHUB_ENV"
+
       - name: Verify health, readiness, Nginx routing & frontend availability
         run: |
           set -euo pipefail
@@ -259,6 +298,7 @@ jobs:
             echo "| Fresh Prisma Migrate Deploy | ${STATUS_MIGRATIONS:-FAILED/SKIPPED} |"
             echo "| Schema Parity & Migrate Status | ${STATUS_SCHEMA_PARITY:-FAILED/SKIPPED} |"
             echo "| Containers Up & Healthy | ${STATUS_CONTAINERS_UP:-FAILED/SKIPPED} |"
+            echo "| API Runtime Dependency Isolation | ${STATUS_RUNTIME_ISOLATION:-FAILED/SKIPPED} |"
             echo "| Health, Readiness, Nginx & SPA | ${STATUS_HEALTH_NGINX:-FAILED/SKIPPED} |"
             echo "| Socket.IO Handshake via Nginx | ${STATUS_SOCKETIO:-FAILED/SKIPPED} |"
             echo "| Auth, Upload & Volume Persistence | ${STATUS_AUTH_UPLOAD_PERSIST:-FAILED/SKIPPED} |"

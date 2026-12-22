@@ -45,7 +45,7 @@ export const registerSchema = z
       .min(1, 'Current semester or year is required')
       .max(20, 'Semester cannot exceed 20 characters'),
     acceptedTerms: z.literal(true, {
-      errorMap: () => ({ message: 'You must accept the terms and privacy policy to register' }),
+      error: 'You must accept the terms and privacy policy to register',
     }),
   })
   .refine(

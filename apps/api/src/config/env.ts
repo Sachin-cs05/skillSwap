@@ -142,7 +142,7 @@ const envSchema = z.object({
       const hasForbidden = forbiddenPatterns.some((pat) => lower.includes(pat));
       if (value.length < 32 || hasForbidden) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: `${name} must be a secure production secret (at least 32 characters and no dev/placeholder values) when NODE_ENV is production`,
           path: [name],
         });
@@ -155,7 +155,7 @@ const envSchema = z.object({
       data.JWT_REFRESH_SECRET === data.COOKIE_SECRET
     ) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, and COOKIE_SECRET must be distinct in production',
         path: ['JWT_ACCESS_SECRET'],
       });
@@ -169,7 +169,7 @@ const envSchema = z.object({
         const lower = originField.value.toLowerCase();
         if (lower.includes('localhost') || lower.includes('127.0.0.1') || lower.startsWith('http://')) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             message: `${originField.name} must use HTTPS and cannot reference localhost/127.0.0.1 in production unless ALLOW_LOCAL_HTTP_PRODUCTION=true`,
             path: [originField.name],
           });
@@ -181,7 +181,7 @@ const envSchema = z.object({
   // Resend API Key Validation
   if (data.EMAIL_PROVIDER === 'resend' && !data.RESEND_API_KEY?.trim()) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'RESEND_API_KEY is required when EMAIL_PROVIDER is resend',
       path: ['RESEND_API_KEY'],
     });
@@ -193,7 +193,7 @@ const envSchema = z.object({
     (!data.SMTP_USER || !data.SMTP_PASS)
   ) {
     ctx.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: 'custom',
       message: 'SMTP_USER and SMTP_PASS are required when EMAIL_PROVIDER is smtp',
       path: ['SMTP_USER'],
     });
@@ -212,7 +212,7 @@ const envSchema = z.object({
     for (const { name, value } of r2Fields) {
       if (!value || value.trim().length === 0) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: `${name} is required when STORAGE_PROVIDER is r2`,
           path: [name],
         });

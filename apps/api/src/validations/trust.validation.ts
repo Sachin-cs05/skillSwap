@@ -27,6 +27,6 @@ export const updatePrivacySettingsSchema = z.object({
 export const deleteAccountSchema = z.object({
   password: z.string().min(1, 'Password is required to delete your account'),
   confirmation: z.literal('DELETE', {
-    errorMap: () => ({ message: 'Please type DELETE to confirm account deletion' }),
+    error: 'Please type DELETE to confirm account deletion',
   }),
 });

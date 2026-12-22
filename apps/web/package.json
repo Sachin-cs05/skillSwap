@@ -14,7 +14,7 @@
     "@monaco-editor/react": "^4.7.0",
     "@skillswap/shared": "*",
     "lucide-react": "^1.16.0",
-    "monaco-editor": "^0.57.0",
+    "monaco-editor": "^0.58.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.1.5",

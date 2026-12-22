@@ -21,6 +21,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
+      target: migrator
     container_name: peerlume_migrate
     restart: "no"
     depends_on:

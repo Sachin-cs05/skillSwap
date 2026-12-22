@@ -1,4 +1,4 @@
-# Production Dockerfile for PeerLume Backend API
+# Production Dockerfile for PeerLume Backend API & Migration Runner
 FROM node:20-alpine AS builder
 
 WORKDIR /app
@@ -10,21 +10,35 @@ COPY apps/api/package*.json ./apps/api/
 COPY apps/web/package*.json ./apps/web/
 COPY prisma ./prisma/
 
-# Install dependencies including devDependencies for build
+# Install dependencies including devDependencies for build and Prisma generation
 RUN npm ci
 
 # Copy shared source and compile
 COPY packages/shared ./packages/shared
 RUN npm run build:shared
 
-# Copy API source and Prisma schema
+# Copy API source and generate Prisma Client
 COPY apps/api ./apps/api
 RUN npx prisma generate
 
 # Build API TypeScript to dist
 RUN npm run build:api
 
-# Runner stage
+# Controlled migration target: retains Prisma CLI for `prisma migrate deploy` / `status`
+FROM node:20-alpine AS migrator
+
+WORKDIR /app
+ENV NODE_ENV=production
+
+RUN apk add --no-cache openssl
+
+COPY package*.json ./
+COPY packages/shared/package*.json ./packages/shared/
+COPY apps/api/package*.json ./apps/api/
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/prisma ./prisma
+
+# Production API runtime stage: omits devDependencies, Prisma CLI, test tooling, and web dependencies
 FROM node:20-alpine AS runner
 
 WORKDIR /app
@@ -34,16 +48,19 @@ ENV PORT=5000
 # Install openssl for Prisma runtime and dumb-init for proper signal handling
 RUN apk add --no-cache openssl dumb-init
 
-# Copy node modules and built artifacts
+# Copy workspace manifests and install production runtime dependencies only for API + shared
 COPY package*.json ./
 COPY packages/shared/package*.json ./packages/shared/
 COPY apps/api/package*.json ./apps/api/
+COPY apps/web/package*.json ./apps/web/
 
-COPY --from=builder /app/node_modules ./node_modules
+RUN npm ci --omit=dev --workspace=@skillswap/api --workspace=@skillswap/shared --include-workspace-root \
+  && npm cache clean --force
+
+# Copy generated Prisma Client artifacts and compiled JS output
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
-COPY --from=builder /app/packages/shared/package.json ./packages/shared/package.json
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
-COPY --from=builder /app/prisma ./prisma
 
 # Create writable persistent upload directory for non-root node user
 RUN mkdir -p /app/uploads && chown -R node:node /app/uploads
