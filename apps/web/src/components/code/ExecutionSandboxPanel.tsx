@@ -32,7 +32,7 @@ export const ExecutionSandboxPanel: React.FC<ExecutionSandboxPanelProps> = ({
       <div className="p-4 border-b border-border flex items-center justify-between">
         <div className="flex items-center gap-2 text-foreground font-semibold text-sm">
           <BookOpen className="w-4 h-4 text-foreground-secondary" />
-          <span>Templates & Sandbox</span>
+          <span>Language Starter Templates</span>
         </div>
         <button onClick={onClose} className="text-foreground-muted hover:text-foreground p-1 transition-colors">
           <X className="w-4 h-4" />
@@ -40,14 +40,14 @@ export const ExecutionSandboxPanel: React.FC<ExecutionSandboxPanelProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {/* Sandbox Security Notice */}
+        {/* Editor Scope Notice */}
         <div className="p-3.5 bg-surface border border-border-subtle rounded-xl text-xs space-y-2">
           <div className="flex items-center gap-1.5 text-foreground font-medium">
             <ShieldCheck className="w-4 h-4 text-foreground-secondary" />
-            <span>Execution Sandbox Boundary</span>
+            <span>Code Editor Scope</span>
           </div>
           <p className="text-foreground-secondary leading-relaxed text-[11px]">
-            Arbitrary server-side execution is strictly disabled on this deployment to protect host resources and student privacy. Real-time collaborative CRDT editing and persistence are fully live.
+            Real-time collaborative editing, multi-cursor synchronization, and revision history are active. Server-side code execution is disabled in this environment; select a starter template below to populate the current document.
           </p>
         </div>
 

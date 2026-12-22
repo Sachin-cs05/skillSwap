@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { HTTP_STATUS } from '@skillswap/shared';
+import { HTTP_STATUS, type CreateResourceInput, type ResourceType } from '@skillswap/shared';
 import { sendSuccess } from '../utils/apiResponse.js';
 import {
   createResource,
@@ -9,6 +9,8 @@ import {
   deleteResource,
 } from '../services/resource.service.js';
 import { storageService } from '../services/storage.service.js';
+import { AppError } from '../middleware/errorHandler.js';
+import { createResourceBodySchema, updateResourceBodySchema } from '../validations/realtime.validation.js';
 
 export async function handleCreateResource(
   req: Request,
@@ -17,10 +19,30 @@ export async function handleCreateResource(
 ): Promise<void> {
   try {
     const creatorId = req.user!.id;
-    const body = req.body;
+    const parsed = createResourceBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0]?.message || 'Invalid resource payload', HTTP_STATUS.BAD_REQUEST);
+    }
     const file = req.file;
 
-    const resource = await createResource(creatorId, body, file);
+    const resource = await createResource(
+      creatorId,
+      {
+        ...parsed.data,
+        type: parsed.data.type as CreateResourceInput['type'],
+        description: parsed.data.description ?? undefined,
+        content: parsed.data.content ?? undefined,
+        url: parsed.data.url ?? undefined,
+        language: (parsed.data.language || parsed.data.codeLanguage) ?? undefined,
+        sessionId: parsed.data.sessionId ?? undefined,
+        targetUserId: parsed.data.targetUserId ?? undefined,
+        isPrivate:
+          typeof parsed.data.isPrivate === 'string'
+            ? parsed.data.isPrivate === 'true'
+            : parsed.data.isPrivate,
+      },
+      file
+    );
     sendSuccess(res, resource, HTTP_STATUS.CREATED, 'Resource created successfully');
   } catch (error) {
     next(error);
@@ -34,7 +56,7 @@ export async function handleListResources(
 ): Promise<void> {
   try {
     const userId = req.user!.id;
-    const type = req.query.type as any;
+    const type = req.query.type as ResourceType | undefined;
     const notesOnly = req.query.notesOnly === 'true';
 
     const resources = await listResources(userId, { type, notesOnly });
@@ -109,9 +131,10 @@ export async function handleDownloadFile(
 
     res.setHeader('Content-Type', resource.mimeType || 'application/octet-stream');
     res.setHeader('Content-Length', size);
+    const safeDownloadName = (resource.fileName || 'download').replace(/[\r\n"\\/]/g, '_');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="${encodeURIComponent(resource.fileName || 'download')}"`
+      `attachment; filename="${encodeURIComponent(safeDownloadName)}"`
     );
     res.setHeader('X-Content-Type-Options', 'nosniff');
 
@@ -129,8 +152,22 @@ export async function handleUpdateResource(
   try {
     const userId = req.user!.id;
     const { resourceId } = req.params;
+    const parsed = updateResourceBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0]?.message || 'Invalid resource update payload', HTTP_STATUS.BAD_REQUEST);
+    }
 
-    const updated = await updateResource(userId, resourceId as string, req.body);
+    const updated = await updateResource(userId, resourceId as string, {
+      ...parsed.data,
+      description: parsed.data.description ?? undefined,
+      content: parsed.data.content ?? undefined,
+      url: parsed.data.url ?? undefined,
+      language: parsed.data.language ?? undefined,
+      isPrivate:
+        typeof parsed.data.isPrivate === 'string'
+          ? parsed.data.isPrivate === 'true'
+          : parsed.data.isPrivate,
+    });
     sendSuccess(res, updated, HTTP_STATUS.OK, 'Resource updated successfully');
   } catch (error) {
     next(error);

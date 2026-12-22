@@ -1,49 +1,45 @@
 import React from 'react';
+import { Skeleton } from '../ui/PageHeader.js';
 
 interface DashboardSummaryCardProps {
   title: string;
   value: string | number;
   subtitle?: string;
-  trend?: string;
   icon: React.ReactNode;
+  loading?: boolean;
 }
 
 export const DashboardSummaryCard: React.FC<DashboardSummaryCardProps> = ({
   title,
   value,
   subtitle,
-  trend,
   icon,
+  loading = false,
 }) => {
   return (
-    <div className="group relative overflow-hidden bg-card border border-border rounded-xl sm:rounded-2xl p-5 shadow-xs hover:shadow-glow-sm hover:-translate-y-1 hover:border-indigo-500/30 transition-all duration-300 flex flex-col justify-between gap-3 border-t border-t-white/80 dark:border-t-white/10">
-      {/* Subtle background ambient glow on hover */}
-      <div className="absolute -right-8 -top-8 w-24 h-24 rounded-full bg-indigo-500/5 group-hover:bg-indigo-500/10 blur-xl transition-all duration-500 pointer-events-none" />
-
-      <div className="flex items-center justify-between relative z-10">
-        <span className="text-[11px] font-semibold text-foreground-secondary uppercase tracking-wider group-hover:text-foreground transition-colors">
-          {title}
-        </span>
-        <div className="p-2 rounded-lg bg-surface-hover text-foreground border border-border group-hover:scale-110 group-hover:bg-indigo-500/10 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 group-hover:border-indigo-500/30 transition-all duration-300">
+    <div className="bg-card border border-border rounded-xl p-5 shadow-xs hover:border-border-strong transition-colors flex flex-col justify-between gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-foreground-secondary">{title}</span>
+        <div
+          className="p-2 rounded-lg bg-surface-muted text-foreground-secondary border border-border-subtle shrink-0"
+          aria-hidden="true"
+        >
           {icon}
         </div>
       </div>
 
-      <div className="flex items-baseline gap-2.5 relative z-10">
-        <div className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-          {value}
+      {loading ? (
+        <div className="space-y-2 py-1" aria-busy="true">
+          <Skeleton className="h-7 w-20" />
+          <Skeleton className="h-3.5 w-32" />
         </div>
-        {trend && (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 group-hover:scale-105 transition-transform duration-150">
-            {trend}
-          </span>
-        )}
-      </div>
-
-      {subtitle && (
-        <p className="text-xs text-foreground-muted leading-tight relative z-10">
-          {subtitle}
-        </p>
+      ) : (
+        <div>
+          <div className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+            {value}
+          </div>
+          {subtitle && <p className="text-xs text-foreground-muted mt-1">{subtitle}</p>}
+        </div>
       )}
     </div>
   );

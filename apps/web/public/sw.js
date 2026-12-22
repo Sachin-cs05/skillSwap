@@ -1,8 +1,8 @@
 /* eslint-disable */
-// SkillSwap Progressive Web App Service Worker
-// "Learn Together, Grow Together"
+// PeerLume Progressive Web App Service Worker
+// "Learn together. Grow together."
 
-const CACHE_NAME = 'skillswap-static-v1';
+const CACHE_NAME = 'peerlume-static-v1';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

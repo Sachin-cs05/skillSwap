@@ -81,8 +81,8 @@ export const FileUpload: React.FC<FileUploadProps> = ({
       if (res.data) {
         onSuccess(res.data);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to upload document');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to upload document');
     } finally {
       setUploading(false);
       setUploadProgress(null);

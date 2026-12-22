@@ -9,6 +9,8 @@ import { hashToken } from '../utils/security.js';
 export interface AuthenticatedUser {
   id: string;
   email: string;
+  sessionId?: string;
+  isEmailVerified?: boolean;
 }
 
 declare global {
@@ -18,6 +20,19 @@ declare global {
       user?: AuthenticatedUser;
     }
   }
+}
+
+async function isSessionActive(sessionId: string, userId: string): Promise<boolean> {
+  const session = await prisma.refreshSession.findUnique({
+    where: { id: sessionId },
+    select: { id: true, userId: true, isRevoked: true, expiresAt: true },
+  });
+
+  if (!session || session.userId !== userId || session.isRevoked) {
+    return false;
+  }
+
+  return session.expiresAt > new Date();
 }
 
 export async function requireAuth(
@@ -36,9 +51,31 @@ export async function requireAuth(
     if (accessToken) {
       const payload = verifyAccessToken(accessToken);
       if (payload) {
+        if (payload.sessionId) {
+          const active = await isSessionActive(payload.sessionId, payload.userId);
+          if (!active) {
+            sendError(
+              res,
+              HTTP_STATUS.UNAUTHORIZED,
+              'SESSION_REVOKED',
+              'Your session has expired. Please sign in again.'
+            );
+            return;
+          }
+        } else if (process.env.NODE_ENV !== 'test') {
+          sendError(
+            res,
+            HTTP_STATUS.UNAUTHORIZED,
+            'UNAUTHORIZED',
+            'Your session has expired. Please sign in again.'
+          );
+          return;
+        }
+
         req.user = {
           id: payload.userId,
           email: payload.email,
+          sessionId: payload.sessionId,
         };
         next();
         return;
@@ -67,10 +104,11 @@ export async function requireAuth(
           session.expiresAt > new Date() &&
           (!session.hashedToken || session.hashedToken === hashed)
         ) {
-          // Refresh session is valid! Issue new access token
+          // Refresh session is valid! Issue new session-bound access token
           const newAccessToken = generateAccessToken({
             userId: session.user.id,
             email: session.user.email,
+            sessionId: session.id,
           });
 
           // Refresh the access cookie using centralized options
@@ -79,6 +117,8 @@ export async function requireAuth(
           req.user = {
             id: session.user.id,
             email: session.user.email,
+            sessionId: session.id,
+            isEmailVerified: session.user.isEmailVerified,
           };
           next();
           return;
@@ -97,17 +137,88 @@ export async function requireAuth(
   }
 }
 
+export async function requireVerifiedEmail(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.user) {
+      sendError(
+        res,
+        HTTP_STATUS.UNAUTHORIZED,
+        'UNAUTHORIZED',
+        'Authentication required. Please log in to continue.'
+      );
+      return;
+    }
+
+    if (req.user.isEmailVerified === true) {
+      next();
+      return;
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { isEmailVerified: true },
+    });
+
+    if (!user) {
+      sendError(
+        res,
+        HTTP_STATUS.UNAUTHORIZED,
+        'UNAUTHORIZED',
+        'Authentication required. Please log in to continue.'
+      );
+      return;
+    }
+
+    if (!user.isEmailVerified) {
+      sendError(
+        res,
+        HTTP_STATUS.FORBIDDEN,
+        'EMAIL_VERIFICATION_REQUIRED',
+        'Verify your email to continue.'
+      );
+      return;
+    }
+
+    req.user.isEmailVerified = true;
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function optionalAuth(
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
-    const accessToken = req.cookies?.[COOKIE_ACCESS_NAME] || req.headers.authorization?.substring(7);
+    const authHeader = req.headers.authorization;
+    const accessToken =
+      req.cookies?.[COOKIE_ACCESS_NAME] ||
+      (authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined);
+
     if (accessToken) {
       const payload = verifyAccessToken(accessToken);
       if (payload) {
-        req.user = { id: payload.userId, email: payload.email };
+        if (payload.sessionId) {
+          const active = await isSessionActive(payload.sessionId, payload.userId);
+          if (!active) {
+            next();
+            return;
+          }
+        } else if (process.env.NODE_ENV !== 'test') {
+          next();
+          return;
+        }
+        req.user = {
+          id: payload.userId,
+          email: payload.email,
+          sessionId: payload.sessionId,
+        };
       }
     }
     next();

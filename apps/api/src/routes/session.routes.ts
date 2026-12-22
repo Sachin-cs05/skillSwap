@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireVerifiedEmail } from '../middleware/auth.js';
 import {
   handleCreateSession,
   handleListSessions,
@@ -19,7 +19,7 @@ import { handleGetSessionResources } from '../controllers/resource.controller.js
 
 const router = Router();
 
-router.use(requireAuth);
+router.use(requireAuth, requireVerifiedEmail);
 
 router.post('/', handleCreateSession);
 router.get('/', handleListSessions);

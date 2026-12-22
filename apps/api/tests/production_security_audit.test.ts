@@ -10,6 +10,7 @@ import { HTTP_STATUS } from '@skillswap/shared';
 describe('Phase 8: Production Security Audit & Reliability Tests', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(prisma.user, 'findUnique').mockResolvedValue({ isEmailVerified: true } as any);
   });
 
   describe('1. Cryptographic & Password Security (Argon2id & SHA-256)', () => {

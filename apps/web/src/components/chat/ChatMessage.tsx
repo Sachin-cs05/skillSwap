@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import type { MessageDto } from '@skillswap/shared';
-import { Check, CheckCheck, Code2, Copy, ExternalLink } from 'lucide-react';
+import { AlertCircle, Check, CheckCheck, Clock, Code2, Copy, ExternalLink, RotateCcw } from 'lucide-react';
 
 interface ChatMessageProps {
   message: MessageDto;
   isOwn: boolean;
+  onRetry?: (message: MessageDto) => void;
 }
 
-export const ChatMessage: React.FC<ChatMessageProps> = ({ message, isOwn }) => {
+export const ChatMessage: React.FC<ChatMessageProps> = ({ message, isOwn, onRetry }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopyCode = () => {
@@ -84,12 +85,34 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message, isOwn }) => {
 
         {/* TIMESTAMP & STATUS */}
         <div
-          className={`flex items-center justify-end gap-1 mt-1 text-[10px] select-none ${
+          className={`flex items-center justify-end gap-1.5 mt-1 text-[10px] select-none ${
             isOwn ? 'text-white/70 dark:text-black/70' : 'text-foreground-muted'
           }`}
         >
           <span>{formattedTime}</span>
-          {isOwn && (
+          {isOwn && message.deliveryStatus === 'sending' && (
+            <span className="inline-flex items-center gap-0.5" title="Sending...">
+              <Clock className="w-3 h-3" />
+              <span>Sending</span>
+            </span>
+          )}
+          {isOwn && message.deliveryStatus === 'failed' && (
+            <span className="inline-flex items-center gap-1 text-error font-medium">
+              <AlertCircle className="w-3 h-3" />
+              <span>Failed</span>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={() => onRetry(message)}
+                  className="inline-flex items-center gap-0.5 underline hover:opacity-80 cursor-pointer ml-0.5"
+                >
+                  <RotateCcw className="w-2.5 h-2.5" />
+                  Retry
+                </button>
+              )}
+            </span>
+          )}
+          {isOwn && message.deliveryStatus !== 'sending' && message.deliveryStatus !== 'failed' && (
             <span title={message.isRead ? 'Read' : 'Sent'}>
               {message.isRead ? (
                 <CheckCheck className="w-3 h-3" />

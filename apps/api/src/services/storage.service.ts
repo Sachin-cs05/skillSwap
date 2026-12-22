@@ -169,14 +169,15 @@ export const storageService = {
         mimeType: normalizedMime,
         sizeBytes: buffer.length,
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
       logger.error('[STORAGE] Upload failed', {
         fileKey: randomKey,
-        error: err.message,
+        error: msg,
         provider: activeProvider.name,
       });
       if (err instanceof AppError) throw err;
-      throw new AppError(`Storage error: Failed to save file (${err.message})`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
+      throw new AppError(`Storage error: Failed to save file (${msg})`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
     }
   },
 
@@ -193,9 +194,10 @@ export const storageService = {
     try {
       const result = await activeProvider.download(fileKey);
       return result;
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof AppError) throw err;
-      throw new AppError(`Storage error: Failed to retrieve file (${err.message})`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new AppError(`Storage error: Failed to retrieve file (${msg})`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
     }
   },
 
@@ -225,14 +227,15 @@ export const storageService = {
         fileKey,
         provider: activeProvider.name,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
       logger.error('[STORAGE] File deletion failed', {
         fileKey,
-        error: err.message,
+        error: msg,
         provider: activeProvider.name,
       });
       if (err instanceof AppError) throw err;
-      throw new AppError(`Storage deletion error: ${err.message}`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
+      throw new AppError(`Storage deletion error: ${msg}`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
     }
   },
 

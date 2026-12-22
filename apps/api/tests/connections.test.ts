@@ -312,6 +312,10 @@ describe('Phase 3: Connections, Requests & Matching Tests', () => {
 
       vi.spyOn(prisma.friendship, 'findMany').mockResolvedValue([]);
       vi.spyOn(prisma.savedPartner, 'findMany').mockResolvedValue([]);
+      vi.spyOn(prisma.userPreference, 'findUnique').mockResolvedValue(null);
+      vi.spyOn(prisma.userPreference, 'findMany').mockResolvedValue([]);
+      vi.spyOn(prisma.availabilitySlot, 'findMany').mockResolvedValue([]);
+      vi.spyOn(prisma.learningSession, 'findMany').mockResolvedValue([]);
 
       vi.spyOn(prisma.user, 'findMany').mockResolvedValue([
         {
@@ -337,6 +341,8 @@ describe('Phase 3: Connections, Requests & Matching Tests', () => {
       vi.spyOn(prisma.userBlock, 'findFirst').mockResolvedValue(null);
       vi.spyOn(prisma.friendship, 'findUnique').mockResolvedValue(null);
       vi.spyOn(prisma.friendRequest, 'findUnique').mockResolvedValue(null);
+      vi.spyOn(prisma.friendship, 'findMany').mockResolvedValue([]);
+      vi.spyOn(prisma.friendRequest, 'findMany').mockResolvedValue([]);
 
       const res = await request(app)
         .get('/api/discovery/partners')
@@ -386,6 +392,8 @@ describe('Phase 3: Connections, Requests & Matching Tests', () => {
       vi.spyOn(prisma.userBlock, 'findFirst').mockResolvedValue(null);
       vi.spyOn(prisma.friendship, 'findUnique').mockResolvedValue(null);
       vi.spyOn(prisma.friendRequest, 'findUnique').mockResolvedValue(null);
+      vi.spyOn(prisma.friendship, 'findMany').mockResolvedValue([]);
+      vi.spyOn(prisma.friendRequest, 'findMany').mockResolvedValue([]);
 
       const res = await request(app)
         .get('/api/students?page=1&limit=10')

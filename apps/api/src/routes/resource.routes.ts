@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireVerifiedEmail } from '../middleware/auth.js';
 import {
   handleCreateResource,
   handleListResources,
@@ -20,7 +20,7 @@ const upload = multer({
 
 const router = Router();
 
-router.use(requireAuth);
+router.use(requireAuth, requireVerifiedEmail);
 
 router.post('/', upload.single('file'), handleCreateResource);
 router.get('/', handleListResources);

@@ -32,13 +32,17 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
   const isOwner = user?.id === resource.creatorId;
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const handleDownload = async (e: React.MouseEvent) => {
     e.preventDefault();
     if (downloading) return;
     setDownloading(true);
+    setDownloadError(null);
     try {
       await apiService.resources.downloadResource(resource.id, resource.fileName || 'document');
+    } catch (err: unknown) {
+      setDownloadError(err instanceof Error ? err.message : 'Unable to download file.');
     } finally {
       setDownloading(false);
     }
@@ -239,6 +243,9 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
               <span>{downloading ? 'Downloading...' : 'Download'}</span>
             </a>
           </div>
+        )}
+        {downloadError && (
+          <p className="text-xs text-rose-500 mt-1">{downloadError}</p>
         )}
       </div>
 

@@ -1,13 +1,11 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: skillswap_postgres
+    container_name: peerlume_postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_secure_password_2026!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_local_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-skillswap}
     ports:
       - "5432:5432"
@@ -23,7 +21,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
-    container_name: skillswap_api
+    container_name: peerlume_api
     restart: unless-stopped
     depends_on:
       postgres:
@@ -31,14 +29,32 @@ services:
     environment:
       NODE_ENV: production
       PORT: 5000
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres_secure_password_2026!}@postgres:5432/${POSTGRES_DB:-skillswap}?schema=public
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-skillswap_prod_jwt_access_secret_super_secure_32chars!}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-skillswap_prod_jwt_refresh_secret_super_secure_32chars!}
-      COOKIE_SECRET: ${COOKIE_SECRET:-skillswap_prod_cookie_secret_super_secure_32chars!}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres_local_dev_password}@postgres:5432/${POSTGRES_DB:-skillswap}?schema=public
+      # Replace default compose secrets via .env before any non-local deployment
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local_docker_jwt_access_secret_replace_in_production_32ch}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-local_docker_jwt_refresh_secret_replace_in_production_32ch}
+      COOKIE_SECRET: ${COOKIE_SECRET:-local_docker_cookie_secret_replace_in_production_32ch}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-development}
-      EMAIL_FROM: ${EMAIL_FROM:-SkillSwap <noreply@skillswap.edu>}
+      EMAIL_FROM: ${EMAIL_FROM:-PeerLume <noreply@peerlume.local>}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      STUN_SERVERS: ${STUN_SERVERS:-stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302}
+      TURN_SERVER: ${TURN_SERVER:-}
+      TURN_USERNAME: ${TURN_USERNAME:-}
+      TURN_CREDENTIAL: ${TURN_CREDENTIAL:-}
+      STORAGE_RECONCILIATION_ENABLED: ${STORAGE_RECONCILIATION_ENABLED:-true}
+      STORAGE_RECONCILIATION_INTERVAL_MS: ${STORAGE_RECONCILIATION_INTERVAL_MS:-60000}
     ports:
       - "5000:5000"
     healthcheck:
@@ -51,7 +67,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.web
-    container_name: skillswap_web
+    container_name: peerlume_web
     restart: unless-stopped
     depends_on:
       - api

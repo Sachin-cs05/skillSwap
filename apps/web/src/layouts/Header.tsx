@@ -78,7 +78,7 @@ export const Header: React.FC = () => {
                 <Layers className="w-4 h-4" />
               </div>
               <span className="text-base sm:text-lg font-bold tracking-tight text-foreground">
-                Skill<span className="text-foreground-muted font-normal">Swap</span>
+                Peer<span className="text-foreground-muted font-normal">Lume</span>
               </span>
             </Link>
 
@@ -230,7 +230,7 @@ export const Header: React.FC = () => {
                   className="w-full flex items-center gap-2 py-2 px-3 text-xs sm:text-sm font-medium text-foreground-secondary hover:text-foreground bg-card rounded-lg border border-border"
                 >
                   <Search className="w-4 h-4 text-foreground-muted" />
-                  <span>Search SkillSwap (Ctrl+K)</span>
+                  <span>Search PeerLume (Ctrl+K)</span>
                 </button>
 
                 <div className="space-y-1">

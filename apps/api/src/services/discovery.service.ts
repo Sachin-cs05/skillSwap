@@ -1,4 +1,5 @@
 import { prisma } from '../config/prisma.js';
+import type { Prisma } from '@prisma/client';
 import { AppError } from '../middleware/errorHandler.js';
 import { HTTP_STATUS } from '@skillswap/shared';
 import type {
@@ -8,9 +9,12 @@ import type {
   StudentSearchItem,
 } from '@skillswap/shared';
 import {
+  getBatchConnectionStatuses,
   getConnectionStatusBetween,
   formatStudentSearchItem,
+  type RawStudentWithProfile,
 } from './connection.service.js';
+import { computeBatchAvailabilityOverlaps } from './availability.service.js';
 
 export interface MatchingWeights {
   teachToLearn: number; // 0.50
@@ -138,6 +142,7 @@ export async function getRecommendedPartners(
       },
     },
     include: {
+      preferences: { select: { discoverable: true } },
       profile: {
         include: {
           teachingSkills: { include: { skill: true } },
@@ -150,8 +155,14 @@ export async function getRecommendedPartners(
   // 4. Calculate Match Scores & Explanations
   const scoredRecommendations: PartnerRecommendation[] = [];
 
+  const connectionStatusMap = await getBatchConnectionStatuses(
+    currentUserId,
+    candidates.map((c) => c.id)
+  );
+
   for (const candidate of candidates) {
     if (!candidate.profile) continue;
+    if (candidate.preferences?.discoverable === false) continue;
 
     // Optional campus-only visibility check
     if (
@@ -161,10 +172,10 @@ export async function getRecommendedPartners(
       continue;
     }
 
-    const candidateTeaches = candidate.profile.teachingSkills.map((ts: any) =>
+    const candidateTeaches = candidate.profile.teachingSkills.map((ts) =>
       ts.skill.name.toLowerCase().trim()
     );
-    const candidateWants = candidate.profile.learningGoals.map((lg: any) =>
+    const candidateWants = candidate.profile.learningGoals.map((lg) =>
       lg.skill.name.toLowerCase().trim()
     );
     const candidateLanguages = candidate.profile.languages.map((l: string) =>
@@ -189,7 +200,7 @@ export async function getRecommendedPartners(
 
     // A. Teach to Learn: Candidate teaches what I want to learn
     const matchedTeachSkills: string[] = [];
-    for (const ts of candidate.profile.teachingSkills as any[]) {
+    for (const ts of candidate.profile.teachingSkills) {
       if (myLearningGoalNames.has(ts.skill.name.toLowerCase().trim())) {
         matchedTeachSkills.push(ts.skill.name);
       }
@@ -202,7 +213,7 @@ export async function getRecommendedPartners(
 
     // B. Reciprocal: Candidate wants to learn what I teach
     const matchedReciprocalSkills: string[] = [];
-    for (const lg of candidate.profile.learningGoals as any[]) {
+    for (const lg of candidate.profile.learningGoals) {
       if (myTeachingSkillNames.has(lg.skill.name.toLowerCase().trim())) {
         matchedReciprocalSkills.push(lg.skill.name);
       }
@@ -215,7 +226,7 @@ export async function getRecommendedPartners(
 
     // C. Shared Goals: Candidate and I share common learning goals
     const sharedGoals: string[] = [];
-    for (const lg of candidate.profile.learningGoals as any[]) {
+    for (const lg of candidate.profile.learningGoals) {
       const gName = lg.skill.name.toLowerCase().trim();
       if (myLearningGoalNames.has(gName) && !matchedTeachSkills.includes(lg.skill.name)) {
         sharedGoals.push(lg.skill.name);
@@ -286,11 +297,11 @@ export async function getRecommendedPartners(
       });
     }
 
-    // Connection status check (sent request / received request / none)
-    const status = await getConnectionStatusBetween(currentUserId, candidate.id);
+    // Connection status check (batched)
+    const status = connectionStatusMap.get(candidate.id) ?? { status: 'NONE' as const };
 
     const studentItem = formatStudentSearchItem(
-      candidate as any,
+      candidate as unknown as RawStudentWithProfile,
       status.status,
       status.connectionRequestId,
       status.connectionId
@@ -319,8 +330,24 @@ export async function getRecommendedPartners(
   const paginatedItems = scoredRecommendations.slice(startIndex, startIndex + filters.limit);
   const totalPages = Math.ceil(total / filters.limit) || 1;
 
+  // Batch-enrich paginated recommendations with availability overlap in O(1) queries (no N+1)
+  let availabilityMap = new Map<string, Awaited<ReturnType<typeof computeBatchAvailabilityOverlaps>> extends Map<string, infer V> ? V : never>();
+  try {
+    availabilityMap = await computeBatchAvailabilityOverlaps(
+      currentUserId,
+      paginatedItems.map((item) => item.student.id)
+    );
+  } catch {
+    // Non-blocking enrichment
+  }
+
+  const enrichedItems = paginatedItems.map((item) => {
+    const availability = availabilityMap.get(item.student.id);
+    return availability ? { ...item, availability } : item;
+  });
+
   return {
-    items: paginatedItems,
+    items: enrichedItems,
     total,
     page: filters.page,
     pageSize: filters.limit,
@@ -355,7 +382,7 @@ export async function searchStudents(
 
   const excludedIds = [currentUserId, ...Array.from(blockedIds)];
 
-  const whereClause: any = {
+  const whereClause: Prisma.UserWhereInput = {
     id: { notIn: excludedIds },
     profile: {
       is: {
@@ -422,11 +449,20 @@ export async function searchStudents(
     orderBy: { createdAt: 'desc' },
   });
 
+  const statusMap = await getBatchConnectionStatuses(
+    currentUserId,
+    users.map((u) => u.id)
+  );
   const items: StudentSearchItem[] = [];
   for (const u of users) {
-    const status = await getConnectionStatusBetween(currentUserId, u.id);
+    const status = statusMap.get(u.id) ?? { status: 'NONE' as const };
     items.push(
-      formatStudentSearchItem(u as any, status.status, status.connectionRequestId, status.connectionId)
+      formatStudentSearchItem(
+        u as unknown as RawStudentWithProfile,
+        status.status,
+        status.connectionRequestId,
+        status.connectionId
+      )
     );
   }
 
@@ -480,7 +516,7 @@ export async function getStudentPublicDetails(
   }
 
   return formatStudentSearchItem(
-    user as any,
+    user as unknown as RawStudentWithProfile,
     status.status,
     status.connectionRequestId,
     status.connectionId

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireVerifiedEmail } from '../middleware/auth.js';
 import {
   handleCreateWorkspace,
   handleListWorkspaces,
@@ -19,8 +19,8 @@ import {
 
 const router = Router();
 
-// All code workspace routes require authenticated session
-router.use(requireAuth);
+// All code workspace routes require authenticated session and verified email
+router.use(requireAuth, requireVerifiedEmail);
 
 // Workspace lifecycle
 router.post('/', handleCreateWorkspace);

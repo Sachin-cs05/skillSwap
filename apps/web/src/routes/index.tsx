@@ -1,6 +1,8 @@
 import React, { lazy, Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { RootLayout } from '../layouts/RootLayout.js';
+import { AuthLayout } from '../layouts/AuthLayout.js';
+import { AppShell } from '../layouts/AppShell.js';
 import { LandingPage } from '../pages/LandingPage.js';
 import { NotFoundPage } from '../pages/NotFoundPage.js';
 import { LoginPage } from '../pages/auth/LoginPage.js';
@@ -44,182 +46,192 @@ export const router = createBrowserRouter([
     path: '/',
     element: <RootLayout />,
     children: [
+      // 1. Public Landing Layout (single <main> inside LandingPage)
       {
         index: true,
         element: <LandingPage />,
       },
-      // Guest-only routes
+
+      // 2. Authentication & Standalone Flow Layout
       {
-        path: 'login',
-        element: (
-          <GuestRoute>
-            <LoginPage />
-          </GuestRoute>
-        ),
+        element: <AuthLayout />,
+        children: [
+          {
+            path: 'login',
+            element: (
+              <GuestRoute>
+                <LoginPage />
+              </GuestRoute>
+            ),
+          },
+          {
+            path: 'register',
+            element: (
+              <GuestRoute>
+                <RegisterPage />
+              </GuestRoute>
+            ),
+          },
+          {
+            path: 'forgot-password',
+            element: (
+              <GuestRoute>
+                <ForgotPasswordPage />
+              </GuestRoute>
+            ),
+          },
+          {
+            path: 'reset-password',
+            element: (
+              <GuestRoute>
+                <ResetPasswordPage />
+              </GuestRoute>
+            ),
+          },
+          {
+            path: 'verify-email',
+            element: <VerifyEmailPage />,
+          },
+          {
+            path: '*',
+            element: <NotFoundPage />,
+          },
+        ],
       },
+
+      // 3. Authenticated Application Shell Layout
       {
-        path: 'register',
-        element: (
-          <GuestRoute>
-            <RegisterPage />
-          </GuestRoute>
-        ),
-      },
-      {
-        path: 'forgot-password',
-        element: (
-          <GuestRoute>
-            <ForgotPasswordPage />
-          </GuestRoute>
-        ),
-      },
-      {
-        path: 'reset-password',
-        element: (
-          <GuestRoute>
-            <ResetPasswordPage />
-          </GuestRoute>
-        ),
-      },
-      // Verification route (accessible to both guest and authenticated users)
-      {
-        path: 'verify-email',
-        element: <VerifyEmailPage />,
-      },
-      // Protected Student routes (lazy-loaded with PageSuspense)
-      {
-        path: 'dashboard',
-        element: (
-          <ProtectedRoute>
-            <PageSuspense>
-              <DashboardPage />
-            </PageSuspense>
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'discover',
-        element: (
-          <ProtectedRoute>
-            <PageSuspense>
-              <DiscoverPage />
-            </PageSuspense>
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'connections',
         element: (
           <ProtectedRoute>
-            <PageSuspense>
-              <ConnectionsPage />
-            </PageSuspense>
+            <AppShell />
           </ProtectedRoute>
         ),
-      },
-      {
-        path: 'chat',
-        element: (
-          <ProtectedRoute>
-            <PageSuspense>
-              <ChatPage />
-            </PageSuspense>
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'sessions',
-        element: (
-          <ProtectedRoute>
-            <PageSuspense>
-              <SessionsPage />
-            </PageSuspense>
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'sessions/:sessionId',
-        element: (
-          <ProtectedRoute>
-            <PageSuspense>
-              <SessionDetailPage />
-            </PageSuspense>
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'workspace',
-        element: (
-          <ProtectedRoute>
-            <PageSuspense>
-              <WorkspacePage />
-            </PageSuspense>
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'code',
-        element: (
-          <ProtectedRoute>
-            <PageSuspense>
-              <CodeWorkspacesPage />
-            </PageSuspense>
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'code/:workspaceId',
-        element: (
-          <ProtectedRoute>
-            <PageSuspense>
-              <CodeEditorPage />
-            </PageSuspense>
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'study-rooms',
-        element: (
-          <ProtectedRoute>
-            <PageSuspense>
-              <StudyRoomsPage />
-            </PageSuspense>
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'study-rooms/:roomId',
-        element: (
-          <ProtectedRoute>
-            <PageSuspense>
-              <StudyRoomPage />
-            </PageSuspense>
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'profile',
-        element: (
-          <ProtectedRoute>
-            <PageSuspense>
-              <ProfileViewPage />
-            </PageSuspense>
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'profile/edit',
-        element: (
-          <ProtectedRoute>
-            <PageSuspense>
-              <ProfileEditPage />
-            </PageSuspense>
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: '*',
-        element: <NotFoundPage />,
+        children: [
+          {
+            path: 'dashboard',
+            element: (
+              <PageSuspense>
+                <DashboardPage />
+              </PageSuspense>
+            ),
+          },
+          {
+            path: 'profile',
+            element: (
+              <PageSuspense>
+                <ProfileViewPage />
+              </PageSuspense>
+            ),
+          },
+          {
+            path: 'profile/edit',
+            element: (
+              <PageSuspense>
+                <ProfileEditPage />
+              </PageSuspense>
+            ),
+          },
+          {
+            path: 'discover',
+            element: (
+              <ProtectedRoute requireVerified>
+                <PageSuspense>
+                  <DiscoverPage />
+                </PageSuspense>
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'connections',
+            element: (
+              <ProtectedRoute requireVerified>
+                <PageSuspense>
+                  <ConnectionsPage />
+                </PageSuspense>
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'chat',
+            element: (
+              <ProtectedRoute requireVerified>
+                <PageSuspense>
+                  <ChatPage />
+                </PageSuspense>
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'sessions',
+            element: (
+              <ProtectedRoute requireVerified>
+                <PageSuspense>
+                  <SessionsPage />
+                </PageSuspense>
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'sessions/:sessionId',
+            element: (
+              <ProtectedRoute requireVerified>
+                <PageSuspense>
+                  <SessionDetailPage />
+                </PageSuspense>
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'workspace',
+            element: (
+              <ProtectedRoute requireVerified>
+                <PageSuspense>
+                  <WorkspacePage />
+                </PageSuspense>
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'code',
+            element: (
+              <ProtectedRoute requireVerified>
+                <PageSuspense>
+                  <CodeWorkspacesPage />
+                </PageSuspense>
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'code/:workspaceId',
+            element: (
+              <ProtectedRoute requireVerified>
+                <PageSuspense>
+                  <CodeEditorPage />
+                </PageSuspense>
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'study-rooms',
+            element: (
+              <ProtectedRoute requireVerified>
+                <PageSuspense>
+                  <StudyRoomsPage />
+                </PageSuspense>
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'study-rooms/:roomId',
+            element: (
+              <ProtectedRoute requireVerified>
+                <PageSuspense>
+                  <StudyRoomPage />
+                </PageSuspense>
+              </ProtectedRoute>
+            ),
+          },
+        ],
       },
     ],
   },

@@ -4,15 +4,24 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
-// Load .env from root or current directory
+// Load environment variables from root/local .env files in non-test environments.
+// In test mode (NODE_ENV=test), skip loading root .env so automated tests remain
+// isolated from local/staging/production database and third-party credentials.
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
-dotenv.config(); // fallback to local cwd .env
+if (process.env.NODE_ENV !== 'test') {
+  dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
+  dotenv.config(); // fallback to local cwd .env
+} else {
+  dotenv.config({ path: path.resolve(__dirname, '../../../../.env.test') });
+}
+
+const isTestEnv = process.env.NODE_ENV === 'test';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  APP_ENV: z.enum(['development', 'test', 'staging', 'production']).optional(),
 
   PORT: z
     .string()
@@ -30,7 +39,11 @@ const envSchema = z.object({
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
   APP_BASE_URL: z.string().default('http://localhost:5173'),
 
-  DATABASE_URL: z.string().min(1, 'DATABASE_URL environment variable is required'),
+  DATABASE_URL: isTestEnv
+    ? z
+        .string()
+        .default('postgresql://postgres:postgres@localhost:5432/skillswap_test?schema=public')
+    : z.string().min(1, 'DATABASE_URL environment variable is required'),
 
   // Authentication Secrets
   JWT_ACCESS_SECRET: z
@@ -62,7 +75,7 @@ const envSchema = z.object({
 
   EMAIL_FROM: z
     .string()
-    .default('SkillSwap <noreply@skillswap.local>'),
+    .default('PeerLume <noreply@peerlume.local>'),
 
   // WebRTC STUN/TURN Configuration
   STUN_SERVERS: z
@@ -81,7 +94,7 @@ const envSchema = z.object({
   R2_BUCKET_NAME: z.string().optional(),
   R2_PUBLIC_URL: z.string().optional(),
 
-  // Storage Background Reconciliation Worker
+  // Storage Background Reconciliation Worker & Migration
   STORAGE_RECONCILIATION_ENABLED: z
     .string()
     .default('true')
@@ -97,6 +110,9 @@ const envSchema = z.object({
       }
       return parsed;
     }),
+
+  STORAGE_RECONCILIATION_PERSISTENT_DISK_PATH: z.string().optional(),
+  LEGACY_UPLOADS_DIR: z.string().optional(),
 
 }).superRefine((data, ctx) => {
 
@@ -177,3 +193,13 @@ if (!parsedEnv.success) {
 
 export const env = parsedEnv.data;
 export type Env = z.infer<typeof envSchema>;
+
+/**
+ * Parses comma-separated allowed frontend origins from WEB_ORIGIN.
+ */
+export function getAllowedWebOrigins(webOrigin: string = env.WEB_ORIGIN): string[] {
+  return webOrigin
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}

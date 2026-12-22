@@ -3,7 +3,7 @@ import { Send, Code2, Link as LinkIcon, X } from 'lucide-react';
 import type { MessageType, MessageMetadata } from '@skillswap/shared';
 
 interface MessageComposerProps {
-  onSendMessage: (content: string, type: MessageType, metadata?: MessageMetadata) => Promise<void>;
+  onSendMessage: (content: string, type: MessageType, metadata?: MessageMetadata) => Promise<boolean>;
   onTypingStart?: () => void;
   onTypingStop?: () => void;
   disabled?: boolean;
@@ -71,20 +71,25 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
         onTypingStop();
       }
 
+      let sent = false;
       if (isCodeMode) {
-        await onSendMessage(trimmed, 'CODE', { language: selectedLanguage });
-        setIsCodeMode(false);
+        sent = await onSendMessage(trimmed, 'CODE', { language: selectedLanguage });
+        if (sent) setIsCodeMode(false);
       } else if (isLinkMode) {
-        await onSendMessage(trimmed, 'LINK', { url: linkUrl.trim() });
-        setIsLinkMode(false);
-        setLinkUrl('');
+        sent = await onSendMessage(trimmed, 'LINK', { url: linkUrl.trim() });
+        if (sent) {
+          setIsLinkMode(false);
+          setLinkUrl('');
+        }
       } else {
-        await onSendMessage(trimmed, 'TEXT');
+        sent = await onSendMessage(trimmed, 'TEXT');
       }
 
-      setContent('');
-      if (textareaRef.current) {
-        textareaRef.current.focus();
+      if (sent) {
+        setContent('');
+        if (textareaRef.current) {
+          textareaRef.current.focus();
+        }
       }
     } finally {
       setIsSubmitting(false);

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireVerifiedEmail } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { savePartnerSchema } from '../validations/connection.validation.js';
 import {
@@ -10,8 +10,10 @@ import {
 
 const router = Router();
 
-router.post('/:studentId', requireAuth, validateBody(savePartnerSchema), handleSavePartner);
-router.delete('/:studentId', requireAuth, handleRemoveSavedPartner);
-router.get('/', requireAuth, handleGetSavedPartners);
+router.use(requireAuth, requireVerifiedEmail);
+
+router.post('/:studentId', validateBody(savePartnerSchema), handleSavePartner);
+router.delete('/:studentId', handleRemoveSavedPartner);
+router.get('/', handleGetSavedPartners);
 
 export const savedPartnerRoutes = router;

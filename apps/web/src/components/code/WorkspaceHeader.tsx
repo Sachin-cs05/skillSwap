@@ -195,10 +195,10 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         <button
           onClick={onToggleSandbox}
           className="p-2 text-foreground-secondary hover:text-foreground bg-surface hover:bg-surface-hover rounded-lg border border-border transition-all duration-150 hover:scale-105 active:scale-95 flex items-center gap-1.5 text-xs font-medium shadow-xs"
-          title="Sandbox security & starter templates"
+          title="Language starter templates & editor scope"
         >
           <ShieldAlert className="w-3.5 h-3.5 text-foreground-muted" />
-          <span className="hidden sm:inline">Templates & Sandbox</span>
+          <span className="hidden sm:inline">Starter Templates</span>
         </button>
 
         <button

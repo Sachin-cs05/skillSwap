@@ -88,6 +88,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(prisma.userBlock, 'findFirst').mockResolvedValue(null);
     vi.spyOn(prisma, '$transaction').mockImplementation(async (arg: any) => {
       if (typeof arg === 'function') {
         return arg(prisma);
@@ -344,6 +345,7 @@ describe('Phase 6: Real-Time Collaborative Code Editor Tests', () => {
 
     it('POST /api/code-workspaces/:workspaceId/documents/:documentId/save records versioned snapshot', async () => {
       vi.spyOn(prisma.user, 'findUnique').mockResolvedValue(alice as any);
+      vi.spyOn(prisma.codeWorkspace, 'findUnique').mockResolvedValue(mockWorkspace as any);
       vi.spyOn(prisma.codeDocument, 'findFirst').mockResolvedValue(mockWorkspace.documents[0] as any);
       vi.spyOn(prisma.codeDocument, 'update').mockResolvedValue({
         ...mockWorkspace.documents[0],

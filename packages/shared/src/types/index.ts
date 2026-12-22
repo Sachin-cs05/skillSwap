@@ -211,6 +211,34 @@ export interface MatchExplanation {
   skills?: string[];
 }
 
+export interface AvailabilitySlotDto {
+  id?: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  isEnabled: boolean;
+}
+
+export interface UserAvailabilityDto {
+  timezone: string;
+  preferredSessionMinutes: number;
+  slots: AvailabilitySlotDto[];
+}
+
+export interface CommonTimeSlotDto {
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
+  dayLabel: string;
+}
+
+export interface AvailabilityOverlapResult {
+  status: 'AVAILABLE' | 'NO_OVERLAP' | 'UNKNOWN';
+  commonWindowsCount: number;
+  summaryLabel: string;
+  suggestedSlots: CommonTimeSlotDto[];
+}
+
 export interface PartnerRecommendation {
   student: StudentSearchItem;
   matchScore: number; // 0 to 100
@@ -222,6 +250,7 @@ export interface PartnerRecommendation {
   };
   explanations: MatchExplanation[];
   isSaved?: boolean;
+  availability?: AvailabilityOverlapResult;
 }
 
 export interface FriendRequestDto {
@@ -285,6 +314,8 @@ export interface MessageMetadata {
   mimeType?: string; // MIME type
 }
 
+export type MessageDeliveryStatus = 'sending' | 'sent' | 'failed' | 'delivered' | 'read';
+
 export interface MessageDto {
   id: string;
   conversationId: string;
@@ -297,6 +328,7 @@ export interface MessageDto {
   isRead: boolean;
   readAt?: string | null;
   clientTempId?: string | null;
+  deliveryStatus?: MessageDeliveryStatus;
   createdAt: string;
 }
 
@@ -381,7 +413,12 @@ export type NotificationType =
   | 'SESSION_RESCHEDULE_PROPOSED'
   | 'SESSION_RESCHEDULE_RESOLVED'
   | 'SESSION_CANCELLED'
-  | 'SESSION_REMINDER';
+  | 'SESSION_REMINDER'
+  | 'SKILL_EXCHANGE_RECEIVED'
+  | 'SKILL_EXCHANGE_ACCEPTED'
+  | 'SKILL_EXCHANGE_DECLINED'
+  | 'SKILL_EXCHANGE_COUNTER_PROPOSED'
+  | 'SKILL_EXCHANGE_CANCELLED';
 
 export interface NotificationDto {
   id: string;
@@ -402,6 +439,194 @@ export interface IceServerConfig {
   urls: string | string[];
   username?: string;
   credential?: string;
+}
+
+export interface RoomMediaParticipantDto {
+  userId: string;
+  fullName: string;
+  avatarUrl?: string | null;
+  audioEnabled: boolean;
+  videoEnabled: boolean;
+  joinedAt: string;
+}
+
+export type SkillExchangeStatus =
+  | 'PENDING'
+  | 'ACCEPTED'
+  | 'DECLINED'
+  | 'COUNTER_PROPOSED'
+  | 'CANCELLED'
+  | 'COMPLETED';
+
+export interface SkillExchangeDto {
+  id: string;
+  proposerId: string;
+  proposerName: string;
+  proposerAvatar?: string | null;
+  recipientId: string;
+  recipientName: string;
+  recipientAvatar?: string | null;
+  offeredSkill: { id: string; name: string };
+  requestedSkill: { id: string; name: string };
+  objectives: string;
+  proposedStartTime: string;
+  durationMinutes: number;
+  notes?: string | null;
+  status: SkillExchangeStatus;
+  counterStartTime?: string | null;
+  counterDurationMinutes?: number | null;
+  counterNotes?: string | null;
+  linkedSessionId?: string | null;
+  respondedById?: string | null;
+  respondedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateSkillExchangeInput {
+  recipientId: string;
+  offeredSkillName: string;
+  requestedSkillName: string;
+  objectives: string;
+  proposedStartTime: string;
+  durationMinutes: number;
+  notes?: string;
+}
+
+export interface CounterProposeSkillExchangeInput {
+  counterStartTime: string;
+  counterDurationMinutes: number;
+  counterNotes?: string;
+}
+
+export type MilestoneStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+
+export interface LearningMilestoneDto {
+  id: string;
+  userId: string;
+  learningGoalId?: string | null;
+  skillId?: string | null;
+  skillName?: string | null;
+  title: string;
+  description?: string | null;
+  status: MilestoneStatus;
+  completedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateMilestoneInput {
+  title: string;
+  description?: string;
+  learningGoalId?: string;
+  skillName?: string;
+}
+
+export interface UpdateMilestoneInput {
+  title?: string;
+  description?: string;
+  status?: MilestoneStatus;
+}
+
+export interface SessionOutcomeDto {
+  id: string;
+  sessionId: string;
+  userId: string;
+  topicsCovered: string;
+  completedObjectives?: string | null;
+  unfinishedObjectives?: string | null;
+  reflection?: string | null;
+  nextSteps?: string | null;
+  privateNotes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpsertSessionOutcomeInput {
+  topicsCovered: string;
+  completedObjectives?: string;
+  unfinishedObjectives?: string;
+  reflection?: string;
+  nextSteps?: string;
+  privateNotes?: string;
+}
+
+export interface SessionFeedbackDto {
+  id: string;
+  sessionId: string;
+  reviewerId: string;
+  reviewerName: string;
+  revieweeId: string;
+  revieweeName: string;
+  clarityRating: number;
+  preparationRating: number;
+  communicationRating: number;
+  collaborationRating: number;
+  overallRating: number;
+  comment?: string | null;
+  createdAt: string;
+}
+
+export interface SubmitSessionFeedbackInput {
+  revieweeId: string;
+  clarityRating: number;
+  preparationRating: number;
+  communicationRating: number;
+  collaborationRating: number;
+  overallRating: number;
+  comment?: string;
+}
+
+export interface LearningProgressSummaryDto {
+  totalMilestones: number;
+  completedMilestones: number;
+  inProgressMilestones: number;
+  progressPercent: number;
+  milestones: LearningMilestoneDto[];
+  recentOutcomes: SessionOutcomeDto[];
+  completedSessionsCount: number;
+}
+
+export type ReportTargetType = 'PROFILE' | 'MESSAGE' | 'RESOURCE' | 'STUDY_ROOM';
+export type ReportCategory =
+  | 'HARASSMENT'
+  | 'SPAM'
+  | 'IMPERSONATION'
+  | 'INAPPROPRIATE_CONTENT'
+  | 'PRIVACY'
+  | 'OTHER';
+export type ReportStatus = 'PENDING' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED';
+
+export interface ReportDto {
+  id: string;
+  reporterId: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  category: ReportCategory;
+  description?: string | null;
+  status: ReportStatus;
+  reviewerId?: string | null;
+  resolutionNotes?: string | null;
+  resolvedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateReportInput {
+  targetType: ReportTargetType;
+  targetId: string;
+  category: ReportCategory;
+  description?: string;
+}
+
+export interface UpdateReportStatusInput {
+  status: ReportStatus;
+  resolutionNotes?: string;
+}
+
+export interface PrivacySettingsDto {
+  discoverable: boolean;
+  showOnlineStatus: boolean;
 }
 
 // -----------------------------------------------------------------------------
@@ -554,18 +779,44 @@ export interface ActivityItemDto {
   timestamp: string;
 }
 
+export interface DashboardRecentConversationDto {
+  id: string;
+  participant: {
+    id: string;
+    fullName: string;
+    avatarUrl?: string | null;
+    isOnline: boolean;
+  };
+  lastMessage: {
+    id: string;
+    senderId: string;
+    type: MessageType;
+    content: string;
+    createdAt: string;
+  } | null;
+  unreadCount: number;
+  updatedAt: string;
+}
+
 export interface DashboardSummaryDto {
   upcomingSessionsCount: number;
   pendingInvitationsCount: number;
+  pendingConnectionRequestsCount: number;
+  outgoingConnectionRequestsCount: number;
+  connectionsCount: number;
   completedSessionsCount: number;
   totalStudyHours: number;
   learningGoalsCount: number;
   teachingSkillsCount: number;
   sharedResourcesCount: number;
+  activeCodeWorkspacesCount: number;
+  activeStudyRoomsCount: number;
+  activeWorkspacesCount: number;
   recentActivity: ActivityItemDto[];
   upcomingSessions: LearningSessionDto[];
   pendingInvitations: LearningSessionDto[];
   recentResources: LearningResourceDto[];
+  recentConversations: DashboardRecentConversationDto[];
 }
 
 // -----------------------------------------------------------------------------
@@ -869,7 +1120,7 @@ export interface SearchResultItem {
   type: 'student' | 'friend' | 'session' | 'resource' | 'workspace' | 'study_room';
   title: string;
   subtitle?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   url: string;
 }
 

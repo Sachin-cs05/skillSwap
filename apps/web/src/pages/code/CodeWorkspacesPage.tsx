@@ -2,8 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
-import { EmptyState } from '../../components/ui/EmptyState.js';
-import { Button } from '../../components/ui/Button.js';
+import {
+  Alert,
+  Button,
+  Dialog,
+  EmptyState,
+  Input,
+  PageHeader,
+  Select,
+  Tabs,
+  Textarea,
+} from '../../components/ui/index.js';
+import { PageContainer } from '../../layouts/PageContainer.js';
 import {
   Code2,
   Plus,
@@ -13,8 +23,6 @@ import {
   Clock,
   ChevronRight,
   Loader2,
-  Sparkles,
-  X,
 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES } from '@skillswap/shared';
 import type {
@@ -30,6 +38,8 @@ export const CodeWorkspacesPage: React.FC = () => {
 
   const [workspaces, setWorkspaces] = useState<CodeWorkspaceDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState<string | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'mine' | 'sessions'>('all');
 
@@ -47,13 +57,17 @@ export const CodeWorkspacesPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const fetchWorkspaces = async () => {
+    setLoading(true);
+    setListError(null);
     try {
       const res = await api.codeWorkspaces.list();
       if (res.data) {
         setWorkspaces(res.data);
+      } else if (res.error) {
+        setListError(res.error);
       }
     } catch (err) {
-      console.error('Failed to fetch workspaces:', err);
+      setListError(err instanceof Error ? err.message : 'Unable to load code workspaces.');
     } finally {
       setLoading(false);
     }
@@ -64,6 +78,7 @@ export const CodeWorkspacesPage: React.FC = () => {
   }, []);
 
   const handleOpenCreateModal = async () => {
+    setCreateError(null);
     setShowCreateModal(true);
     try {
       const [sessionsRes, friendsRes] = await Promise.all([
@@ -83,7 +98,11 @@ export const CodeWorkspacesPage: React.FC = () => {
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!createTitle.trim()) return;
+    setCreateError(null);
+    if (!createTitle.trim()) {
+      setCreateError('Workspace title is required');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -96,12 +115,16 @@ export const CodeWorkspacesPage: React.FC = () => {
       };
 
       const res = await api.codeWorkspaces.create(input);
+      if (res.error) {
+        setCreateError(res.error);
+        return;
+      }
       if (res.data) {
         setShowCreateModal(false);
         navigate(`/code/${res.data.id}`);
       }
     } catch (err) {
-      console.error('Failed to create workspace:', err);
+      setCreateError(err instanceof Error ? err.message : 'Unable to create workspace. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -131,65 +154,54 @@ export const CodeWorkspacesPage: React.FC = () => {
   });
 
   return (
-    <div className="py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-8">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-6">
-          <div>
-            <div className="flex items-center gap-1.5 text-foreground-secondary font-semibold text-xs mb-1.5 px-3 py-1 rounded-full bg-surface border border-border w-fit">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Collaborative Code Editor</span>
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">Collaborative Code Workspaces</h1>
-            <p className="text-foreground-secondary text-sm mt-1">
-              Write, debug, and learn code together with live CRDT synchronization and syntax highlighting.
-            </p>
-          </div>
-
+    <PageContainer className="space-y-6">
+      <PageHeader
+        title="Code Workspaces"
+        description="Collaborate in real time with multi-file Monaco editing, Yjs sync, starter templates, and revision history."
+        actions={
           <Button
             variant="primary"
             onClick={handleOpenCreateModal}
-            leftIcon={<Plus className="w-4 h-4" />}
+            leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
           >
-            New Coding Workspace
+            New Workspace
           </Button>
+        }
+      />
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex-1 max-w-md">
+          <Input
+            aria-label="Search workspaces"
+            placeholder="Search workspaces by title, description, or session..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            leftIcon={<Search className="w-4 h-4" />}
+          />
         </div>
 
-        {/* Search and Filters */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground-muted" />
-            <input
-              type="text"
-              placeholder="Search workspaces by title, description or session..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-surface border border-border rounded-lg pl-10 pr-4 py-2 text-sm text-foreground placeholder-foreground-muted focus:outline-none focus:border-foreground shadow-xs"
-            />
-          </div>
+        <Tabs
+          activeTab={activeFilter}
+          onChange={(tab) => setActiveFilter(tab as typeof activeFilter)}
+          ariaLabel="Filter code workspaces"
+          tabs={[
+            { id: 'all', label: 'All Workspaces' },
+            { id: 'mine', label: 'Created by Me' },
+            { id: 'sessions', label: 'Session Linked' },
+          ]}
+        />
+      </div>
 
-          <div className="flex items-center gap-1.5 bg-surface p-1 rounded-lg border border-border self-start sm:self-auto text-xs">
-            {(
-              [
-                { id: 'all', label: 'All Workspaces' },
-                { id: 'mine', label: 'Created by Me' },
-                { id: 'sessions', label: 'Session Linked' },
-              ] as const
-            ).map((filter) => (
-              <button
-                key={filter.id}
-                onClick={() => setActiveFilter(filter.id)}
-                className={`px-3 py-1.5 rounded-md font-medium transition-all ${
-                  activeFilter === filter.id
-                    ? 'bg-foreground text-background font-semibold shadow-xs'
-                    : 'text-foreground-secondary hover:text-foreground'
-                }`}
-              >
-                {filter.label}
-              </button>
-            ))}
+      {listError && (
+        <Alert variant="error">
+          <div className="flex items-center justify-between gap-3">
+            <span>{listError}</span>
+            <Button size="sm" variant="outline" onClick={fetchWorkspaces}>
+              Retry
+            </Button>
           </div>
-        </div>
+        </Alert>
+      )}
 
         {/* Workspaces List / Grid */}
         {loading ? (
@@ -289,147 +301,95 @@ export const CodeWorkspacesPage: React.FC = () => {
           </div>
         )}
 
-        {/* Create Workspace Modal */}
-        {showCreateModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-            <div className="bg-card border border-border rounded-2xl max-w-lg w-full p-6 shadow-2xl relative text-foreground">
-              <button
-                onClick={() => setShowCreateModal(false)}
-                className="absolute top-4 right-4 text-foreground-muted hover:text-foreground p-1 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              <h2 className="text-xl font-bold text-foreground mb-1 flex items-center gap-2">
-                <Code2 className="w-5 h-5 text-foreground" />
-                New Coding Workspace
-              </h2>
-              <p className="text-xs text-foreground-secondary mb-5">
-                Set up an interactive, collaborative coding environment with your peers.
-              </p>
-
-              <form onSubmit={handleCreateSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1.5">
-                    Workspace Title *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g., Dynamic Programming Practice, React Hooks Deep Dive"
-                    value={createTitle}
-                    onChange={(e) => setCreateTitle(e.target.value)}
-                    className="w-full bg-surface border border-border rounded-lg px-3.5 py-2 text-sm text-foreground placeholder-foreground-muted focus:outline-none focus:border-foreground"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1.5">
-                    Description (Optional)
-                  </label>
-                  <textarea
-                    rows={2}
-                    placeholder="Objectives or notes for this coding session..."
-                    value={createDescription}
-                    onChange={(e) => setCreateDescription(e.target.value)}
-                    className="w-full bg-surface border border-border rounded-lg px-3.5 py-2 text-sm text-foreground placeholder-foreground-muted focus:outline-none focus:border-foreground resize-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-foreground mb-1.5">
-                      Initial Language
-                    </label>
-                    <select
-                      value={createLanguage}
-                      onChange={(e) => setCreateLanguage(e.target.value)}
-                      className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-foreground cursor-pointer"
-                    >
-                      {SUPPORTED_LANGUAGES.map((lang) => (
-                        <option key={lang.id} value={lang.id}>
-                          {lang.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-foreground mb-1.5">
-                      Link Learning Session (Optional)
-                    </label>
-                    <select
-                      value={selectedSessionId}
-                      onChange={(e) => setSelectedSessionId(e.target.value)}
-                      className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-foreground cursor-pointer"
-                    >
-                      <option value="">None (Independent Workspace)</option>
-                      {sessions.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Invite Collaborators from Connections */}
-                <div>
-                  <label className="block text-xs font-semibold text-foreground mb-1.5">
-                    Invite Collaborators (Optional)
-                  </label>
-                  {friends.length === 0 ? (
-                    <p className="text-xs text-foreground-muted italic">
-                      No connected learning partners found. You can invite friends later via workspace link.
-                    </p>
-                  ) : (
-                    <div className="max-h-36 overflow-y-auto space-y-1 bg-surface p-2 rounded-lg border border-border divide-y divide-border-subtle">
-                      {friends.map((f) => {
-                        const isSelected = selectedCollabIds.includes(f.friendId);
-                        return (
-                          <div
-                            key={f.id}
-                            onClick={() => toggleCollaborator(f.friendId)}
-                            className={`flex items-center justify-between p-2 rounded-md cursor-pointer text-xs transition-colors ${
-                              isSelected ? 'bg-surface-elevated font-semibold text-foreground' : 'hover:bg-surface-hover text-foreground-secondary'
-                            }`}
-                          >
-                            <span>{f.student?.fullName || 'Peer'}</span>
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={() => {}}
-                              className="accent-foreground rounded"
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex justify-end gap-3 pt-3 border-t border-border">
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    onClick={() => setShowCreateModal(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    variant="primary"
-                    type="submit"
-                    isLoading={isSubmitting}
-                    disabled={!createTitle.trim()}
-                  >
-                    Create & Open Editor
-                  </Button>
-                </div>
-              </form>
+        <Dialog
+          isOpen={showCreateModal}
+          onClose={() => !isSubmitting && setShowCreateModal(false)}
+          title="New Code Workspace"
+          description="Set up a shared collaborative editor workspace with your connected partners."
+          size="lg"
+          closeDisabled={isSubmitting}
+        >
+          <form onSubmit={handleCreateSubmit} className="space-y-4">
+            {createError && (
+              <Alert variant="error" onClose={() => setCreateError(null)}>
+                {createError}
+              </Alert>
+            )}
+            <Input
+              label="Workspace Title"
+              required
+              placeholder="e.g. Dynamic Programming Practice"
+              value={createTitle}
+              onChange={(e) => setCreateTitle(e.target.value)}
+            />
+            <Textarea
+              label="Description (Optional)"
+              rows={2}
+              placeholder="Objectives or notes for this session..."
+              value={createDescription}
+              onChange={(e) => setCreateDescription(e.target.value)}
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Select
+                label="Initial Language"
+                value={createLanguage}
+                onChange={(e) => setCreateLanguage(e.target.value)}
+                options={SUPPORTED_LANGUAGES.map((lang) => ({ value: lang.id, label: lang.name }))}
+              />
+              <Select
+                label="Link Learning Session (Optional)"
+                value={selectedSessionId}
+                onChange={(e) => setSelectedSessionId(e.target.value)}
+                options={[
+                  { value: '', label: 'None (Independent Workspace)' },
+                  ...sessions.map((s) => ({ value: s.id, label: s.title })),
+                ]}
+              />
             </div>
-          </div>
-        )}
-      </div>
-    </div>
+
+            <div>
+              <label className="block text-xs font-medium text-foreground-secondary mb-1.5">
+                Invite Collaborators (Optional)
+              </label>
+              {friends.length === 0 ? (
+                <p className="text-xs text-foreground-muted italic">
+                  No connected partners found. You can invite collaborators from inside the workspace.
+                </p>
+              ) : (
+                <div className="max-h-36 overflow-y-auto space-y-1 bg-surface-muted p-2 rounded-lg border border-border">
+                  {friends.map((f) => {
+                    const isSelected = selectedCollabIds.includes(f.friendId);
+                    return (
+                      <label
+                        key={f.id}
+                        className={`flex items-center justify-between p-2 rounded-md cursor-pointer text-xs transition-colors ${
+                          isSelected ? 'bg-surface font-semibold text-foreground' : 'hover:bg-surface-hover text-foreground-secondary'
+                        }`}
+                      >
+                        <span>{f.student?.fullName || 'Peer'}</span>
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleCollaborator(f.friendId)}
+                          className="accent-primary rounded"
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-border">
+              <Button variant="ghost" disabled={isSubmitting} onClick={() => setShowCreateModal(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" type="submit" isLoading={isSubmitting} disabled={!createTitle.trim()}>
+                Create &amp; Open Editor
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      </PageContainer>
   );
 };

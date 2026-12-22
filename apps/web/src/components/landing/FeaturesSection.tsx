@@ -1,171 +1,90 @@
 import React from 'react';
 import {
   Compass,
-  Users,
-  MessageSquare,
-  Video,
   Calendar,
+  MessageSquare,
   BookOpen,
   Code2,
   Presentation,
-  ArrowRight,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { SpotlightCard } from './SpotlightCard.js';
-import { useScrollReveal } from '../../hooks/useScrollReveal.js';
+import { Card } from '../ui/Card.js';
 
-interface FeatureItem {
-  icon: React.ReactNode;
+interface CapabilityItem {
+  icon: React.FC<{ className?: string }>;
   title: string;
   description: string;
-  linkText: string;
-  route: string;
-  tag: string;
 }
 
-const FEATURES: FeatureItem[] = [
+const CAPABILITIES: CapabilityItem[] = [
   {
-    icon: <Compass className="w-5 h-5 text-foreground transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6" />,
-    title: 'Learning Partner Discovery',
+    icon: Compass,
+    title: 'Skill-Based Partner Discovery',
     description:
-      'Match with peers using algorithmic scoring that evaluates subject syllabus, target skills, semester, and availability.',
-    linkText: 'Explore discovery',
-    route: '/discover',
-    tag: 'Matching Engine',
+      'Search students by college, branch, semester, language, and complementary teaching skills or learning goals.',
   },
   {
-    icon: <Users className="w-5 h-5 text-foreground transition-transform duration-300 group-hover:scale-110" />,
-    title: 'Academic Friends & Network',
+    icon: Calendar,
+    title: 'Study Session Scheduling',
     description:
-      'Manage study connections, view real-time online presence, and build focused learning circles across campuses.',
-    linkText: 'View connections',
-    route: '/connections',
-    tag: 'Presence & Circles',
+      'Propose agendas, track invitations and reschedules, export .ics calendars, and log completed study time.',
   },
   {
-    icon: <MessageSquare className="w-5 h-5 text-foreground transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3" />,
-    title: 'Real-Time Messaging',
+    icon: MessageSquare,
+    title: 'Direct Messaging & 1:1 Calls',
     description:
-      'Direct peer messaging with code snippet formatting, read receipts, and instantaneous study coordination.',
-    linkText: 'Open messages',
-    route: '/chat',
-    tag: 'Encrypted Chat',
+      'Coordinate in real-time direct conversations with unread tracking, typing indicators, and 1:1 WebRTC audio/video calls.',
   },
   {
-    icon: <Video className="w-5 h-5 text-foreground transition-transform duration-300 group-hover:scale-110" />,
-    title: 'Direct Voice & Video Calls',
+    icon: BookOpen,
+    title: 'Shared Learning Resources',
     description:
-      'Integrated peer-to-peer WebRTC video and crystal-clear audio calling with zero third-party software required.',
-    linkText: 'Start calling',
-    route: '/chat',
-    tag: 'WebRTC P2P',
+      'Create plain-text study notes, code snippets, reference links, and file uploads scoped privately or to a session.',
   },
   {
-    icon: <Calendar className="w-5 h-5 text-foreground transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3" />,
-    title: 'Structured Session Scheduling',
+    icon: Code2,
+    title: 'Collaborative Code Workspaces',
     description:
-      'Propose and schedule study blocks with timezone awareness, calendar .ics export, and automated session reminders.',
-    linkText: 'Manage schedule',
-    route: '/sessions',
-    tag: 'Smart Calendar',
+      'Edit multi-file projects together in Monaco Editor synchronized over Yjs with role permissions, starter templates, and snapshots.',
   },
   {
-    icon: <BookOpen className="w-5 h-5 text-foreground transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3" />,
-    title: 'Knowledge-Sharing Workspace',
+    icon: Presentation,
+    title: 'Study Rooms & Whiteboards',
     description:
-      'Centralized hub for lecture notes, PDF study guides, references, and session-specific shared attachments.',
-    linkText: 'Access workspace',
-    route: '/workspace',
-    tag: 'Resource Hub',
-  },
-  {
-    icon: <Code2 className="w-5 h-5 text-foreground transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6" />,
-    title: 'Collaborative Code Editor',
-    description:
-      'Live multi-cursor Monaco code editor with Yjs CRDT synchronization, revision history, and 9+ programming languages.',
-    linkText: 'Launch code editor',
-    route: '/code',
-    tag: 'Multi-Cursor Monaco',
-  },
-  {
-    icon: <Presentation className="w-5 h-5 text-foreground transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6" />,
-    title: 'Interactive Study Rooms',
-    description:
-      'Virtual rooms featuring infinite whiteboard canvas for mathematical derivations, flowcharts, and architecture diagrams.',
-    linkText: 'Join study rooms',
-    route: '/study-rooms',
-    tag: 'Infinite Whiteboard',
+      'Sketch diagrams, insert mathematical formulas, save board checkpoints, and restore revisions in role-controlled rooms.',
   },
 ];
 
 export const FeaturesSection: React.FC = () => {
-  const { ref, isVisible } = useScrollReveal({ threshold: 0.08 });
-
   return (
-    <section id="features" ref={ref} className="py-16 md:py-24 border-b border-border/40 scroll-mt-16">
+    <section id="capabilities" className="py-14 sm:py-20 bg-background border-b border-border scroll-mt-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div
-          className={`max-w-3xl mx-auto text-center space-y-4 mb-14 transition-all duration-700 ease-out ${
-            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-          }`}
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-border bg-card text-foreground-secondary text-xs font-medium">
-            <span>Built for Modern Learning</span>
-          </div>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">
-            Engineered for Effective Collaboration.
+        <div className="max-w-2xl space-y-2 mb-10">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            Implemented Capabilities
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+            Tools built for focused academic work
           </h2>
-          <p className="text-base sm:text-lg text-foreground-secondary leading-relaxed font-normal">
-            Every tool required to exchange knowledge, pair program, and maintain consistent academic
-            momentum without tool fatigue.
+          <p className="text-sm sm:text-base text-foreground-secondary leading-relaxed">
+            Every feature connects directly to your PeerLume account and permissions—no clutter or simulated activity.
           </p>
         </div>
 
-        {/* 8-Card Grid with Spotlight and Staggered Cascade */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {FEATURES.map((feature, index) => (
-            <div
-              key={feature.title}
-              style={{
-                transitionDelay: `${index * 60}ms`,
-              }}
-              className={`transition-all duration-700 ease-out ${
-                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-              }`}
-            >
-              <SpotlightCard className="p-5 sm:p-6 space-y-4 flex flex-col justify-between group h-full">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-surface-hover border border-border flex items-center justify-center transition-colors group-hover:border-foreground/30">
-                      {feature.icon}
-                    </div>
-                    <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-surface-hover/70 text-foreground-muted border border-border/60 transition-colors group-hover:text-foreground">
-                      {feature.tag}
-                    </span>
-                  </div>
-
-                  <h3 className="text-base font-bold text-foreground tracking-tight group-hover:text-foreground/90">
-                    {feature.title}
-                  </h3>
-
-                  <p className="text-xs sm:text-sm text-foreground-secondary leading-relaxed font-normal">
-                    {feature.description}
-                  </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {CAPABILITIES.map((cap) => {
+            const Icon = cap.icon;
+            return (
+              <Card key={cap.title} className="p-5 sm:p-6 space-y-3">
+                <div className="w-9 h-9 rounded-lg bg-accent-subtle text-accent-foreground border border-accent-border flex items-center justify-center">
+                  <Icon className="w-4 h-4" />
                 </div>
-
-                <div className="pt-3 border-t border-border/60">
-                  <Link
-                    to={feature.route}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground hover:underline group/link"
-                  >
-                    <span>{feature.linkText}</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-                  </Link>
-                </div>
-              </SpotlightCard>
-            </div>
-          ))}
+                <h3 className="text-base font-semibold text-foreground">{cap.title}</h3>
+                <p className="text-sm text-foreground-secondary leading-relaxed">
+                  {cap.description}
+                </p>
+              </Card>
+            );
+          })}
         </div>
       </div>
     </section>

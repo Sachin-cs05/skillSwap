@@ -8,7 +8,7 @@ async function main() {
   const dryRun = !isExecute;
 
   console.log('===============================================================');
-  console.log(`SkillSwap Cloudflare R2 Storage Migration Tool`);
+  console.log(`PeerLume Cloudflare R2 Storage Migration Tool`);
   console.log(`Mode: ${dryRun ? 'DRY-RUN (Safe Read-Only)' : 'LIVE EXECUTION'}`);
   console.log('===============================================================\n');
 
@@ -48,9 +48,10 @@ async function main() {
       console.log('DRY-RUN COMPLETE: Zero files modified, zero R2 uploads, zero database updates.');
       console.log('Awaiting user review and approval before live migration.');
     }
-  } catch (error: any) {
-    logger.error('[CLI] Migration failed with error', { error: error.message });
-    console.error('Migration failed:', error.message);
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    logger.error('[CLI] Migration failed with error', { error: msg });
+    console.error('Migration failed:', msg);
     process.exit(1);
   }
 }

@@ -1,4 +1,10 @@
 import { prisma } from '../config/prisma.js';
+import type {
+  LearningSession,
+  Prisma,
+  RescheduleProposal,
+  SessionParticipant,
+} from '@prisma/client';
 import { AppError } from '../middleware/errorHandler.js';
 import { HTTP_STATUS } from '@skillswap/shared';
 import type {
@@ -13,7 +19,28 @@ import type {
 import { checkBlockBetween } from './chat.service.js';
 import { createNotification } from './notification.service.js';
 
-export function formatSessionParticipantDto(p: any): SessionParticipantDto {
+interface SessionParticipantRecord extends SessionParticipant {
+  user?: {
+    id?: string;
+    fullName: string;
+    avatarUrl: string | null;
+    profile?: { college: string | null } | null;
+  } | null;
+}
+
+interface RescheduleProposalRecord extends RescheduleProposal {
+  proposer?: { fullName: string } | null;
+}
+
+interface LearningSessionRecord extends LearningSession {
+  organizer?: { fullName: string; avatarUrl: string | null } | null;
+  participants?: SessionParticipantRecord[];
+  rescheduleProposals?: RescheduleProposalRecord[];
+  _count?: { resources?: number };
+  resources?: unknown[];
+}
+
+export function formatSessionParticipantDto(p: SessionParticipantRecord): SessionParticipantDto {
   return {
     id: p.id,
     userId: p.userId,
@@ -26,7 +53,7 @@ export function formatSessionParticipantDto(p: any): SessionParticipantDto {
   };
 }
 
-export function formatRescheduleProposalDto(r: any): RescheduleProposalDto {
+export function formatRescheduleProposalDto(r: RescheduleProposalRecord): RescheduleProposalDto {
   return {
     id: r.id,
     sessionId: r.sessionId,
@@ -41,7 +68,7 @@ export function formatRescheduleProposalDto(r: any): RescheduleProposalDto {
   };
 }
 
-export function formatLearningSessionDto(s: any): LearningSessionDto {
+export function formatLearningSessionDto(s: LearningSessionRecord): LearningSessionDto {
   return {
     id: s.id,
     organizerId: s.organizerId,
@@ -163,7 +190,11 @@ export async function createSession(
     throw new AppError('Session duration cannot exceed 8 hours', HTTP_STATUS.BAD_REQUEST);
   }
 
-  const rawInvitees: string[] = inviteeIds || (input as any).participantIds || [];
+  const legacyInput = input as CreateSessionInput & {
+    participantIds?: string[];
+    learningObjectives?: string[] | string;
+  };
+  const rawInvitees: string[] = inviteeIds || legacyInput.participantIds || [];
   if (rawInvitees.length === 1 && rawInvitees[0] === organizerId) {
     throw new AppError('You cannot invite yourself to a peer learning session', HTTP_STATUS.BAD_REQUEST);
   }
@@ -174,7 +205,7 @@ export async function createSession(
     throw new AppError('Please select at least one learning partner to invite', HTTP_STATUS.BAD_REQUEST);
   }
 
-  const rawObjectives = objectives || (input as any).learningObjectives;
+  const rawObjectives = objectives || legacyInput.learningObjectives;
   const normalizedObjectives = Array.isArray(rawObjectives)
     ? rawObjectives.join(', ')
     : typeof rawObjectives === 'string'
@@ -329,7 +360,7 @@ export async function listSessions(
   } = {}
 ): Promise<LearningSessionDto[]> {
   const now = new Date();
-  const where: any = {
+  const where: Prisma.LearningSessionWhereInput = {
     OR: [
       { organizerId: userId },
       { participants: { some: { userId } } },
@@ -693,6 +724,13 @@ export async function cancelSession(
     throw new AppError('Unauthorized: You cannot cancel this session', HTTP_STATUS.FORBIDDEN);
   }
 
+  if (['CANCELLED', 'COMPLETED', 'DECLINED'].includes(session.status)) {
+    throw new AppError(
+      `Cannot cancel a session that is already ${session.status.toLowerCase()}`,
+      HTTP_STATUS.BAD_REQUEST
+    );
+  }
+
   await prisma.learningSession.update({
     where: { id: sessionId },
     data: {
@@ -739,14 +777,28 @@ export async function completeSession(
   }
 
   const isMember =
-    session.organizerId === userId || session.participants.some((p) => p.userId === userId);
+    session.organizerId === userId ||
+    session.participants.some((p) => p.userId === userId && p.status === 'ACCEPTED');
 
   if (!isMember) {
     throw new AppError('Unauthorized: You cannot complete this session', HTTP_STATUS.FORBIDDEN);
   }
 
+  if (session.status !== 'ACCEPTED') {
+    throw new AppError(
+      'Only scheduled (accepted) sessions can be marked as completed',
+      HTTP_STATUS.BAD_REQUEST
+    );
+  }
+
   await prisma.learningSession.update({
     where: { id: sessionId },
+    data: { status: 'COMPLETED' },
+  });
+
+  // Sync linked skill exchange completion if applicable
+  await prisma.skillExchange.updateMany({
+    where: { linkedSessionId: sessionId, status: 'ACCEPTED' },
     data: { status: 'COMPLETED' },
   });
 

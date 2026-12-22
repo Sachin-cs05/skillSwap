@@ -55,13 +55,14 @@ export class R2StorageProvider implements StorageProvider {
       });
 
       await this.client.send(command);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
       logger.error('[R2_STORAGE] Failed to upload object to R2', {
         fileKey,
         bucket: this.bucketName,
-        error: err.message,
+        error: msg,
       });
-      throw new AppError(`Storage error: Failed to save file (${err.message})`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
+      throw new AppError(`Storage error: Failed to save file (${msg})`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
     }
   }
 
@@ -83,16 +84,18 @@ export class R2StorageProvider implements StorageProvider {
         size: response.ContentLength ?? 0,
         mimeType: response.ContentType,
       };
-    } catch (err: any) {
-      if (err.name === 'NoSuchKey' || err.name === 'NotFound' || err.$metadata?.httpStatusCode === 404) {
+    } catch (err: unknown) {
+      const e = err as { name?: string; message?: string; $metadata?: { httpStatusCode?: number } } | null;
+      if (e?.name === 'NoSuchKey' || e?.name === 'NotFound' || e?.$metadata?.httpStatusCode === 404) {
         throw new AppError('Requested file not found in storage', HTTP_STATUS.NOT_FOUND);
       }
+      const msg = e?.message || String(err);
       logger.error('[R2_STORAGE] Failed to download object from R2', {
         fileKey,
         bucket: this.bucketName,
-        error: err.message,
+        error: msg,
       });
-      throw new AppError(`Storage error: Failed to retrieve file (${err.message})`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
+      throw new AppError(`Storage error: Failed to retrieve file (${msg})`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
     }
   }
 
@@ -105,10 +108,10 @@ export class R2StorageProvider implements StorageProvider {
       });
 
       return await getSignedUrl(this.client, command, { expiresIn: clampedExpiry });
-    } catch (err: any) {
+    } catch (err: unknown) {
       logger.error('[R2_STORAGE] Failed to generate presigned download URL', {
         fileKey,
-        error: err.message,
+        error: err instanceof Error ? err.message : String(err),
       });
       throw new AppError('Failed to generate secure download link', HTTP_STATUS.INTERNAL_SERVER_ERROR);
     }
@@ -122,16 +125,18 @@ export class R2StorageProvider implements StorageProvider {
       });
 
       await this.client.send(command);
-    } catch (err: any) {
-      if (err.name === 'NoSuchKey' || err.name === 'NotFound' || err.$metadata?.httpStatusCode === 404) {
+    } catch (err: unknown) {
+      const e = err as { name?: string; message?: string; $metadata?: { httpStatusCode?: number } } | null;
+      if (e?.name === 'NoSuchKey' || e?.name === 'NotFound' || e?.$metadata?.httpStatusCode === 404) {
         // Missing object in storage is safe to ignore (idempotent deletion)
         return;
       }
+      const msg = e?.message || String(err);
       logger.error('[R2_STORAGE] Failed to delete object from R2', {
         fileKey,
-        error: err.message,
+        error: msg,
       });
-      throw new AppError(`Storage deletion error: ${err.message}`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
+      throw new AppError(`Storage deletion error: ${msg}`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
     }
   }
 
@@ -144,13 +149,14 @@ export class R2StorageProvider implements StorageProvider {
 
       await this.client.send(command);
       return true;
-    } catch (err: any) {
-      if (err.name === 'NotFound' || err.name === 'NoSuchKey' || err.$metadata?.httpStatusCode === 404) {
+    } catch (err: unknown) {
+      const e = err as { name?: string; message?: string; $metadata?: { httpStatusCode?: number } } | null;
+      if (e?.name === 'NotFound' || e?.name === 'NoSuchKey' || e?.$metadata?.httpStatusCode === 404) {
         return false;
       }
       logger.error('[R2_STORAGE] HeadObject error in exists check', {
         fileKey,
-        error: err.message,
+        error: e?.message || String(err),
       });
       return false;
     }
@@ -169,11 +175,12 @@ export class R2StorageProvider implements StorageProvider {
         mimeType: response.ContentType,
         lastModified: response.LastModified,
       };
-    } catch (err: any) {
-      if (err.name === 'NotFound' || err.name === 'NoSuchKey' || err.$metadata?.httpStatusCode === 404) {
+    } catch (err: unknown) {
+      const e = err as { name?: string; message?: string; $metadata?: { httpStatusCode?: number } } | null;
+      if (e?.name === 'NotFound' || e?.name === 'NoSuchKey' || e?.$metadata?.httpStatusCode === 404) {
         throw new AppError('Requested file not found in storage', HTTP_STATUS.NOT_FOUND);
       }
-      throw new AppError(`Storage metadata error: ${err.message}`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
+      throw new AppError(`Storage metadata error: ${e?.message || String(err)}`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
     }
   }
 }

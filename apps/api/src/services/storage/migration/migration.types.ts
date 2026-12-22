@@ -36,13 +36,36 @@ export interface StorageInventoryReport {
   recommendedActions: string[];
 }
 
+import type { PrismaClient } from '@prisma/client';
+
+export interface MigrationPrismaClient {
+  learningResource: {
+    findMany: (args: {
+      where: { fileKey: { not: null } };
+      select: Record<string, boolean>;
+    }) => Promise<
+      Array<{
+        id: string;
+        fileKey: string | null;
+        fileName: string | null;
+        fileSize: number | null;
+        mimeType: string | null;
+        title: string;
+        isPrivate: boolean;
+        createdAt: Date;
+      }>
+    >;
+    update?: (args: Record<string, unknown>) => Promise<unknown>;
+  };
+}
+
 export interface MigrationOptions {
   dryRun?: boolean;
   batchSize?: number;
   concurrency?: number;
   legacyDirs?: string[];
   reportPath?: string;
-  prismaClient?: any;
+  prismaClient?: PrismaClient | MigrationPrismaClient;
 }
 
 export interface MigrationResult {

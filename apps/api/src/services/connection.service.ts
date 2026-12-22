@@ -20,7 +20,7 @@ export function getCanonicalPair(idA: string, idB: string): [string, string] {
   return idA < idB ? [idA, idB] : [idB, idA];
 }
 
-interface RawStudentWithProfile {
+export interface RawStudentWithProfile {
   id: string;
   fullName: string;
   avatarUrl: string | null;
@@ -122,6 +122,83 @@ export async function getConnectionStatusBetween(
   }
 
   return { status: 'NONE' };
+}
+
+export async function getBatchConnectionStatuses(
+  currentUserId: string,
+  targetUserIds: string[]
+): Promise<Map<string, { status: ConnectionStatus; connectionRequestId?: string; connectionId?: string }>> {
+  const uniqueIds = Array.from(new Set(targetUserIds.filter((id) => id && id !== currentUserId)));
+  const result = new Map<string, { status: ConnectionStatus; connectionRequestId?: string; connectionId?: string }>();
+  if (uniqueIds.length === 0) return result;
+
+  const [blocks, friendships, pendingRequests] = await Promise.all([
+    prisma.userBlock.findMany({
+      where: {
+        OR: [
+          { blockerId: currentUserId, blockedId: { in: uniqueIds } },
+          { blockerId: { in: uniqueIds }, blockedId: currentUserId },
+        ],
+      },
+      select: { blockerId: true, blockedId: true },
+    }),
+    prisma.friendship.findMany({
+      where: {
+        OR: [
+          { user1Id: currentUserId, user2Id: { in: uniqueIds } },
+          { user1Id: { in: uniqueIds }, user2Id: currentUserId },
+        ],
+      },
+      select: { id: true, user1Id: true, user2Id: true },
+    }),
+    prisma.friendRequest.findMany({
+      where: {
+        status: 'PENDING',
+        OR: [
+          { senderId: currentUserId, receiverId: { in: uniqueIds } },
+          { senderId: { in: uniqueIds }, receiverId: currentUserId },
+        ],
+      },
+      select: { id: true, senderId: true, receiverId: true },
+    }),
+  ]);
+
+  const blockedSet = new Set<string>();
+  for (const b of blocks) {
+    blockedSet.add(b.blockerId === currentUserId ? b.blockedId : b.blockerId);
+  }
+
+  const friendshipMap = new Map<string, string>();
+  for (const f of friendships) {
+    const otherId = f.user1Id === currentUserId ? f.user2Id : f.user1Id;
+    friendshipMap.set(otherId, f.id);
+  }
+
+  const outgoingMap = new Map<string, string>();
+  const incomingMap = new Map<string, string>();
+  for (const req of pendingRequests) {
+    if (req.senderId === currentUserId) {
+      outgoingMap.set(req.receiverId, req.id);
+    } else {
+      incomingMap.set(req.senderId, req.id);
+    }
+  }
+
+  for (const id of uniqueIds) {
+    if (blockedSet.has(id)) {
+      result.set(id, { status: 'BLOCKED' });
+    } else if (friendshipMap.has(id)) {
+      result.set(id, { status: 'FRIENDS', connectionId: friendshipMap.get(id) });
+    } else if (outgoingMap.has(id)) {
+      result.set(id, { status: 'REQUEST_SENT', connectionRequestId: outgoingMap.get(id) });
+    } else if (incomingMap.has(id)) {
+      result.set(id, { status: 'REQUEST_RECEIVED', connectionRequestId: incomingMap.get(id) });
+    } else {
+      result.set(id, { status: 'NONE' });
+    }
+  }
+
+  return result;
 }
 
 export async function sendFriendRequest(

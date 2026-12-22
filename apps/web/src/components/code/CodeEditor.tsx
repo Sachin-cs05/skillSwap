@@ -20,8 +20,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   onContentChange,
 }) => {
   const { theme } = useTheme();
-  const editorRef = useRef<any>(null);
-  const monacoRef = useRef<any>(null);
+  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
+  const monacoRef = useRef<Parameters<OnMount>[1] | null>(null);
   const bindingRef = useRef<MonacoBinding | null>(null);
   const [isEditorReady, setIsEditorReady] = useState(false);
 

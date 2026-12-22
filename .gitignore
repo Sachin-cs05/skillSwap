@@ -8,16 +8,22 @@ dist/
 build/
 out/
 .next/
+*.tsbuildinfo
+
+# Caches & temporary files
+.vite/
+.vite-temp/
+.eslintcache
+.cache/
+*.tmp
+*.temp
 
 # Environment files
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
 *.env
 
-# Keep .env.example
+# Keep safe environment templates
 !.env.example
 
 # Logs
@@ -42,6 +48,13 @@ Thumbs.db
 # Testing coverage
 coverage/
 .nyc_output/
+
+# Local uploads & runtime storage state
+uploads/
+apps/api/uploads/
+**/.storage-reconciliation-store.json
+.storage-reconciliation-store.json
+PHASE_*_REPORT.md
 
 # Prisma generated artifacts outside node_modules (if any)
 prisma/migrations/*_backup

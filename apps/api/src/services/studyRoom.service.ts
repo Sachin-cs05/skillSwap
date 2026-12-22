@@ -1,4 +1,5 @@
 import { prisma } from '../config/prisma.js';
+import type { Prisma } from '@prisma/client';
 import { AppError } from '../middleware/errorHandler.js';
 import { HTTP_STATUS } from '@skillswap/shared';
 import type {
@@ -12,8 +13,14 @@ import type {
 } from '@skillswap/shared';
 import { checkBlockBetween } from './chat.service.js';
 import { whiteboardSyncService } from './whiteboardSync.service.js';
+import {
+  authorizeStudyRoomAccess,
+  type StudyRoomParticipantRecord,
+  type StudyRoomRecord,
+  type StudyRoomWhiteboardRecord,
+} from './studyRoomAuth.service.js';
 
-export function formatStudyRoomParticipantDto(p: any): StudyRoomParticipantDto {
+export function formatStudyRoomParticipantDto(p: StudyRoomParticipantRecord): StudyRoomParticipantDto {
   return {
     id: p.id,
     roomId: p.roomId,
@@ -32,23 +39,19 @@ export function formatStudyRoomParticipantDto(p: any): StudyRoomParticipantDto {
   };
 }
 
-export function formatWhiteboardDocumentDto(b: any): WhiteboardDocumentDto {
+export function formatWhiteboardDocumentDto(b: StudyRoomWhiteboardRecord): WhiteboardDocumentDto {
   return {
     id: b.id,
     roomId: b.roomId,
     title: b.title || 'Main Board',
-    elements: (Array.isArray(b.elements) ? b.elements : []) as any,
+    elements: (Array.isArray(b.elements) ? b.elements : []) as unknown as WhiteboardDocumentDto['elements'],
     version: b.version || 1,
     createdAt: (b.createdAt ? new Date(b.createdAt) : new Date()).toISOString(),
     updatedAt: (b.updatedAt ? new Date(b.updatedAt) : new Date()).toISOString(),
   };
 }
 
-export function formatStudyRoomDto(room: any, currentUserId?: string): StudyRoomDto {
-  const currentParticipant = currentUserId
-    ? room.participants?.find((p: any) => p.userId === currentUserId && !p.leftAt)
-    : undefined;
-
+export function formatStudyRoomDto(room: StudyRoomRecord, _currentUserId?: string): StudyRoomDto {
   return {
     id: room.id,
     title: room.title,
@@ -179,7 +182,7 @@ export async function getStudyRooms(
   const skip = (page - 1) * limit;
 
   // Rooms where user is creator OR user is a participant
-  const where: any = {
+  const where: Prisma.StudyRoomWhereInput = {
     OR: [
       { creatorId: userId },
       { participants: { some: { userId } } },
@@ -223,55 +226,17 @@ export async function getStudyRooms(
 }
 
 export async function getStudyRoomById(userId: string, roomId: string): Promise<StudyRoomDto> {
-  const room = await prisma.studyRoom.findUnique({
-    where: { id: roomId },
-    include: {
-      creator: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
-      session: { select: { id: true, title: true, topic: true, startTime: true, endTime: true } },
-      participants: {
-        include: {
-          user: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
-        },
-      },
-      whiteboards: true,
-    },
+  const { room } = await authorizeStudyRoomAccess(userId, roomId, 'VIEW_ROOM', {
+    requireActive: false,
+    includeDetails: true,
   });
-
-  if (!room) {
-    throw new AppError('Study room not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  // Check if blocked by creator
-  const isBlocked = await checkBlockBetween(userId, room.creatorId);
-  if (isBlocked) {
-    throw new AppError('Access to this study room is blocked', HTTP_STATUS.FORBIDDEN);
-  }
-
-  const isParticipant =
-    room.creatorId === userId ||
-    room.participants.some((p) => p.userId === userId && !p.leftAt);
-
-  if (!isParticipant) {
-    // If room is attached to session, check session membership
-    let canAccessViaSession = false;
-    if (room.sessionId) {
-      const sessionPart = await prisma.sessionParticipant.findFirst({
-        where: { sessionId: room.sessionId, userId, status: 'ACCEPTED' },
-      });
-      canAccessViaSession = Boolean(sessionPart);
-    }
-
-    if (!canAccessViaSession) {
-      throw new AppError('Unauthorized: You are not a participant in this study room', HTTP_STATUS.FORBIDDEN);
-    }
-  }
 
   // Also sync live elements from whiteboardSyncService if available
   const defaultBoard = room.whiteboards?.[0];
   if (defaultBoard) {
-    const liveBoard = whiteboardSyncService.getActiveBoard(roomId);
+    const liveBoard = whiteboardSyncService.getActiveBoard(roomId, defaultBoard.id);
     if (liveBoard) {
-      defaultBoard.elements = liveBoard.elements as any;
+      defaultBoard.elements = liveBoard.elements as unknown as Prisma.JsonValue;
       defaultBoard.version = liveBoard.version;
     }
   }
@@ -284,20 +249,7 @@ export async function updateStudyRoom(
   roomId: string,
   input: UpdateStudyRoomInput
 ): Promise<StudyRoomDto> {
-  const room = await prisma.studyRoom.findUnique({
-    where: { id: roomId },
-    include: { participants: true },
-  });
-
-  if (!room) {
-    throw new AppError('Study room not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const participant = room.participants.find((p) => p.userId === userId);
-  const isOwner = room.creatorId === userId || participant?.role === 'OWNER';
-  if (!isOwner) {
-    throw new AppError('Unauthorized: Only room owners can update room settings', HTTP_STATUS.FORBIDDEN);
-  }
+  await authorizeStudyRoomAccess(userId, roomId, 'UPDATE_ROOM', { requireActive: true });
 
   const updated = await prisma.studyRoom.update({
     where: { id: roomId },
@@ -335,7 +287,7 @@ export async function joinStudyRoom(userId: string, roomId: string): Promise<Stu
   }
 
   if (!room.isActive) {
-    throw new AppError('This study room has ended', HTTP_STATUS.BAD_REQUEST);
+    throw new AppError('This study room is no longer available.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const isBlocked = await checkBlockBetween(userId, room.creatorId);
@@ -408,24 +360,14 @@ export async function leaveStudyRoom(userId: string, roomId: string): Promise<{ 
 }
 
 export async function endStudyRoom(userId: string, roomId: string): Promise<{ success: boolean; message: string }> {
-  const room = await prisma.studyRoom.findUnique({
-    where: { id: roomId },
-    include: { participants: true },
-  });
+  await authorizeStudyRoomAccess(userId, roomId, 'END_ROOM', { requireActive: false });
 
-  if (!room) {
-    throw new AppError('Study room not found', HTTP_STATUS.NOT_FOUND);
+  // Flush any dirty whiteboard state for the room's default whiteboard
+  try {
+    await whiteboardSyncService.saveBoardNow(userId, roomId, undefined, 'Room ended auto-save');
+  } finally {
+    whiteboardSyncService.evictRoom(roomId);
   }
-
-  const participant = room.participants.find((p) => p.userId === userId);
-  const isOwner = room.creatorId === userId || participant?.role === 'OWNER';
-
-  if (!isOwner) {
-    throw new AppError('Unauthorized: Only room owners can end the study room', HTTP_STATUS.FORBIDDEN);
-  }
-
-  // Flush any dirty whiteboard state
-  await whiteboardSyncService.saveBoardNow(userId, roomId, room.id, 'Room ended auto-save');
 
   await prisma.studyRoom.update({
     where: { id: roomId },
@@ -435,6 +377,9 @@ export async function endStudyRoom(userId: string, roomId: string): Promise<{ su
     },
   });
 
+  const { notifyStudyRoomEnded } = await import('../socket/index.js');
+  notifyStudyRoomEnded(roomId);
+
   return { success: true, message: 'Study room has ended' };
 }
 
@@ -443,21 +388,9 @@ export async function addParticipant(
   roomId: string,
   input: AddStudyRoomParticipantInput
 ): Promise<StudyRoomParticipantDto> {
-  const room = await prisma.studyRoom.findUnique({
-    where: { id: roomId },
-    include: { participants: true },
+  const { room } = await authorizeStudyRoomAccess(userId, roomId, 'MANAGE_PARTICIPANTS', {
+    requireActive: true,
   });
-
-  if (!room) {
-    throw new AppError('Study room not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const requestingPart = room.participants.find((p) => p.userId === userId);
-  const isOwner = room.creatorId === userId || requestingPart?.role === 'OWNER';
-
-  if (!isOwner) {
-    throw new AppError('Unauthorized: Only room owners can add collaborators', HTTP_STATUS.FORBIDDEN);
-  }
 
   const isBlocked = await checkBlockBetween(userId, input.userId);
   if (isBlocked) {
@@ -499,20 +432,12 @@ export async function updateParticipantRole(
   targetUserId: string,
   role: StudyRoomRole
 ): Promise<StudyRoomParticipantDto> {
-  const room = await prisma.studyRoom.findUnique({
-    where: { id: roomId },
-    include: { participants: true },
+  const { room } = await authorizeStudyRoomAccess(userId, roomId, 'MANAGE_PARTICIPANTS', {
+    requireActive: true,
   });
 
-  if (!room) {
-    throw new AppError('Study room not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const requestingPart = room.participants.find((p) => p.userId === userId);
-  const isOwner = room.creatorId === userId || requestingPart?.role === 'OWNER';
-
-  if (!isOwner) {
-    throw new AppError('Unauthorized: Only room owners can change roles', HTTP_STATUS.FORBIDDEN);
+  if (targetUserId === room.creatorId && role !== 'OWNER') {
+    throw new AppError('Room creator role cannot be downgraded', HTTP_STATUS.BAD_REQUEST);
   }
 
   const targetPart = room.participants.find((p) => p.userId === targetUserId);
@@ -536,25 +461,24 @@ export async function removeParticipant(
   roomId: string,
   targetUserId: string
 ): Promise<{ success: boolean; message: string }> {
-  const room = await prisma.studyRoom.findUnique({
-    where: { id: roomId },
-    include: { participants: true },
+  const { room, isOwner } = await authorizeStudyRoomAccess(userId, roomId, 'VIEW_ROOM', {
+    requireActive: false,
   });
-
-  if (!room) {
-    throw new AppError('Study room not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const requestingPart = room.participants.find((p) => p.userId === userId);
-  const isOwner = room.creatorId === userId || requestingPart?.role === 'OWNER';
 
   if (!isOwner && userId !== targetUserId) {
     throw new AppError('Unauthorized: Only room owners can remove other participants', HTTP_STATUS.FORBIDDEN);
   }
 
+  if (targetUserId === room.creatorId) {
+    throw new AppError('Room creator cannot be removed from the room', HTTP_STATUS.BAD_REQUEST);
+  }
+
   await prisma.studyRoomParticipant.delete({
     where: { roomId_userId: { roomId, userId: targetUserId } },
   });
+
+  const { evictUserFromStudyRoom } = await import('../socket/index.js');
+  evictUserFromStudyRoom(roomId, targetUserId);
 
   return { success: true, message: 'Participant removed successfully' };
 }

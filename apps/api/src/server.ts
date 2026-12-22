@@ -39,8 +39,8 @@ async function startServer(): Promise<void> {
         logger.warn(`⚠️ PostgreSQL database connection warning: ${dbStatus.message}`);
         logger.warn(`💡 Tip: If using Neon serverless, compute wakes up automatically within a few seconds.`);
       }
-    } catch (err: any) {
-      logger.warn(`⚠️ Database check failed: ${err?.message || err}`);
+    } catch (err: unknown) {
+      logger.warn(`⚠️ Database check failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   });
 

@@ -191,9 +191,8 @@ describe('Phase 1.3: Comprehensive Production Authentication Verification', () =
         id: 'sess-normal-new',
         hashedToken: 'new-hash',
       } as any);
-      const updateSpy = vi.spyOn(prisma.refreshSession, 'update').mockResolvedValue({
-        id: 'sess-normal-old',
-        isRevoked: true,
+      const updateManySpy = vi.spyOn(prisma.refreshSession, 'updateMany').mockResolvedValue({
+        count: 1,
       } as any);
 
       const result = await refreshAuthSession(oldToken);
@@ -201,8 +200,8 @@ describe('Phase 1.3: Comprehensive Production Authentication Verification', () =
       expect(result.accessToken).toBeDefined();
       expect(result.refreshToken).toBeDefined();
       expect(result.refreshToken).not.toBe(oldToken);
-      expect(updateSpy).toHaveBeenCalledWith({
-        where: { id: 'sess-normal-old' },
+      expect(updateManySpy).toHaveBeenCalledWith({
+        where: { id: 'sess-normal-old', isRevoked: false },
         data: { isRevoked: true },
       });
     });

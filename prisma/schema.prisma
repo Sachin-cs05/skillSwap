@@ -15,11 +15,17 @@ datasource db {
 // Note: SkillSwap has NO Admin role or Admin dashboard; all users are peer students.
 // -----------------------------------------------------------------------------
 
+enum UserRole {
+  STUDENT
+  MODERATOR
+}
+
 model User {
   id              String   @id @default(uuid())
   email           String   @unique
   passwordHash    String   @map("password_hash")
   fullName        String   @map("full_name")
+  role            UserRole @default(STUDENT)
   isEmailVerified Boolean  @default(false) @map("is_email_verified")
   avatarUrl       String?  @map("avatar_url")
   createdAt       DateTime @default(now()) @map("created_at")
@@ -67,6 +73,17 @@ model User {
   studyRoomParticipants        StudyRoomParticipant[]     @relation("StudyRoomParticipants")
   createdWhiteboardRevisions   WhiteboardRevision[]       @relation("WhiteboardRevisionsCreated")
   preferences                  UserPreference?
+
+  // Phase 7 Advanced Features: Skill Exchanges, Availability, Progress, Feedback & Reports
+  proposedSkillExchanges       SkillExchange[]            @relation("ProposedSkillExchanges")
+  receivedSkillExchanges       SkillExchange[]            @relation("ReceivedSkillExchanges")
+  availabilitySlots            AvailabilitySlot[]
+  learningMilestones           LearningMilestone[]
+  sessionOutcomes              SessionOutcome[]
+  givenSessionFeedback         SessionFeedback[]          @relation("GivenSessionFeedback")
+  receivedSessionFeedback      SessionFeedback[]          @relation("ReceivedSessionFeedback")
+  submittedReports             Report[]                   @relation("SubmittedReports")
+  reviewedReports              Report[]                   @relation("ReviewedReports")
 
   @@map("users")
 }
@@ -118,8 +135,11 @@ model Skill {
   category  String?  @default("General")
   createdAt DateTime @default(now()) @map("created_at")
 
-  teachingUsers UserTeachingSkill[]
-  learningUsers UserLearningGoal[]
+  teachingUsers    UserTeachingSkill[]
+  learningUsers    UserLearningGoal[]
+  offeredExchanges SkillExchange[]     @relation("OfferedSkillExchanges")
+  wantedExchanges  SkillExchange[]     @relation("RequestedSkillExchanges")
+  milestones       LearningMilestone[]
 
   @@map("skills")
 }
@@ -137,8 +157,8 @@ model UserTeachingSkill {
   proficiency SkillProficiency @default(INTERMEDIATE)
   createdAt   DateTime         @default(now()) @map("created_at")
 
-  profile StudentProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  skill   Skill          @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  profile    StudentProfile      @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  skill      Skill               @relation(fields: [skillId], references: [id], onDelete: Cascade)
 
   @@unique([profileId, skillId])
   @@map("user_teaching_skills")
@@ -158,8 +178,9 @@ model UserLearningGoal {
   priority          GoalPriority @default(MEDIUM)
   createdAt         DateTime     @default(now()) @map("created_at")
 
-  profile StudentProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  skill   Skill          @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  profile    StudentProfile      @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  skill      Skill               @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  milestones LearningMilestone[]
 
   @@unique([profileId, skillId])
   @@map("user_learning_goals")
@@ -327,6 +348,11 @@ enum NotificationType {
   SESSION_RESCHEDULE_RESOLVED
   SESSION_CANCELLED
   SESSION_REMINDER
+  SKILL_EXCHANGE_RECEIVED
+  SKILL_EXCHANGE_ACCEPTED
+  SKILL_EXCHANGE_DECLINED
+  SKILL_EXCHANGE_COUNTER_PROPOSED
+  SKILL_EXCHANGE_CANCELLED
 }
 
 model Conversation {
@@ -477,6 +503,9 @@ model LearningSession {
   reminders           SessionReminder[]
   codeWorkspaces      CodeWorkspace[]      @relation("SessionWorkspaces")
   studyRooms          StudyRoom[]          @relation("SessionStudyRooms")
+  skillExchange       SkillExchange?
+  outcomes            SessionOutcome[]
+  feedback            SessionFeedback[]
 
   @@index([organizerId])
   @@index([startTime, endTime])
@@ -732,18 +761,200 @@ model WhiteboardRevision {
 }
 
 model UserPreference {
-  id                 String   @id @default(uuid())
-  userId             String   @unique @map("user_id")
-  theme              String   @default("system") // "light", "dark", "system"
-  emailNotifications Boolean  @default(true) @map("email_notifications")
-  soundEnabled       Boolean  @default(true) @map("sound_enabled")
-  reducedMotion      Boolean  @default(false) @map("reduced_motion")
-  createdAt          DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime @updatedAt @map("updated_at")
+  id                     String   @id @default(uuid())
+  userId                 String   @unique @map("user_id")
+  theme                  String   @default("system") // "light", "dark", "system"
+  emailNotifications     Boolean  @default(true) @map("email_notifications")
+  soundEnabled           Boolean  @default(true) @map("sound_enabled")
+  reducedMotion          Boolean  @default(false) @map("reduced_motion")
+  timezone               String   @default("UTC")
+  preferredSessionMinutes Int     @default(60) @map("preferred_session_minutes")
+  discoverable           Boolean  @default(true)
+  showOnlineStatus       Boolean  @default(true) @map("show_online_status")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_preferences")
+}
+
+// -----------------------------------------------------------------------------
+// Phase 7: Structured Skill Exchanges, Availability, Progress & Moderation
+// -----------------------------------------------------------------------------
+
+enum SkillExchangeStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  COUNTER_PROPOSED
+  CANCELLED
+  COMPLETED
+}
+
+model SkillExchange {
+  id                     String              @id @default(uuid())
+  proposerId             String              @map("proposer_id")
+  recipientId            String              @map("recipient_id")
+  offeredSkillId         String              @map("offered_skill_id")
+  requestedSkillId       String              @map("requested_skill_id")
+  objectives             String              @db.Text
+  proposedStartTime      DateTime            @map("proposed_start_time")
+  durationMinutes        Int                 @default(60) @map("duration_minutes")
+  notes                  String?             @db.Text
+  status                 SkillExchangeStatus @default(PENDING)
+  counterStartTime       DateTime?           @map("counter_start_time")
+  counterDurationMinutes Int?                @map("counter_duration_minutes")
+  counterNotes           String?             @db.Text
+  linkedSessionId        String?             @unique @map("linked_session_id")
+  respondedById          String?             @map("responded_by_id")
+  respondedAt            DateTime?           @map("responded_at")
+  createdAt              DateTime            @default(now()) @map("created_at")
+  updatedAt              DateTime            @updatedAt @map("updated_at")
+
+  proposer       User             @relation("ProposedSkillExchanges", fields: [proposerId], references: [id], onDelete: Cascade)
+  recipient      User             @relation("ReceivedSkillExchanges", fields: [recipientId], references: [id], onDelete: Cascade)
+  offeredSkill   Skill            @relation("OfferedSkillExchanges", fields: [offeredSkillId], references: [id], onDelete: Cascade)
+  requestedSkill Skill            @relation("RequestedSkillExchanges", fields: [requestedSkillId], references: [id], onDelete: Cascade)
+  linkedSession  LearningSession? @relation(fields: [linkedSessionId], references: [id], onDelete: SetNull)
+
+  @@index([proposerId])
+  @@index([recipientId])
+  @@index([status])
+  @@map("skill_exchanges")
+}
+
+model AvailabilitySlot {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  dayOfWeek Int      @map("day_of_week") // 0 (Sunday) .. 6 (Saturday)
+  startTime String   @map("start_time")  // "HH:mm"
+  endTime   String   @map("end_time")    // "HH:mm" (may be <= startTime if crossing midnight)
+  isEnabled Boolean  @default(true) @map("is_enabled")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dayOfWeek])
+  @@map("availability_slots")
+}
+
+enum MilestoneStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model LearningMilestone {
+  id             String          @id @default(uuid())
+  userId         String          @map("user_id")
+  learningGoalId String?         @map("learning_goal_id")
+  skillId        String?         @map("skill_id")
+  title          String
+  description    String?         @db.Text
+  status         MilestoneStatus @default(NOT_STARTED)
+  completedAt    DateTime?       @map("completed_at")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  learningGoal UserLearningGoal? @relation(fields: [learningGoalId], references: [id], onDelete: SetNull)
+  skill        Skill?            @relation(fields: [skillId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([learningGoalId])
+  @@map("learning_milestones")
+}
+
+model SessionOutcome {
+  id                   String   @id @default(uuid())
+  sessionId            String   @map("session_id")
+  userId               String   @map("user_id")
+  topicsCovered        String   @map("topics_covered") @db.Text
+  completedObjectives  String?  @map("completed_objectives") @db.Text
+  unfinishedObjectives String?  @map("unfinished_objectives") @db.Text
+  reflection           String?  @db.Text
+  nextSteps            String?  @map("next_steps") @db.Text
+  privateNotes         String?  @map("private_notes") @db.Text
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  session LearningSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@index([userId, createdAt])
+  @@map("session_outcomes")
+}
+
+model SessionFeedback {
+  id                  String   @id @default(uuid())
+  sessionId           String   @map("session_id")
+  reviewerId          String   @map("reviewer_id")
+  revieweeId          String   @map("reviewee_id")
+  clarityRating       Int      @map("clarity_rating")
+  preparationRating   Int      @map("preparation_rating")
+  communicationRating Int      @map("communication_rating")
+  collaborationRating Int      @map("collaboration_rating")
+  overallRating       Int      @map("overall_rating")
+  comment             String?  @db.Text
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  session  LearningSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  reviewer User            @relation("GivenSessionFeedback", fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewee User            @relation("ReceivedSessionFeedback", fields: [revieweeId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, reviewerId, revieweeId])
+  @@index([revieweeId])
+  @@map("session_feedback")
+}
+
+enum ReportTargetType {
+  PROFILE
+  MESSAGE
+  RESOURCE
+  STUDY_ROOM
+}
+
+enum ReportCategory {
+  HARASSMENT
+  SPAM
+  IMPERSONATION
+  INAPPROPRIATE_CONTENT
+  PRIVACY
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+model Report {
+  id              String           @id @default(uuid())
+  reporterId      String           @map("reporter_id")
+  targetType      ReportTargetType @map("target_type")
+  targetId        String           @map("target_id")
+  category        ReportCategory
+  description     String?          @db.Text
+  status          ReportStatus     @default(PENDING)
+  reviewerId      String?          @map("reviewer_id")
+  resolutionNotes String?          @map("resolution_notes") @db.Text
+  resolvedAt      DateTime?        @map("resolved_at")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  reporter User  @relation("SubmittedReports", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewer User? @relation("ReviewedReports", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@unique([reporterId, targetType, targetId])
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@map("reports")
 }
 
 // -----------------------------------------------------------------------------

@@ -34,27 +34,31 @@ export const RescheduleDialog: React.FC<RescheduleDialogProps> = ({
 
   // Check conflicts
   useEffect(() => {
-    if (!date || !startTime) return;
-    try {
-      const startIso = new Date(`${date}T${startTime}:00`).toISOString();
-      const endTimestamp = new Date(`${date}T${startTime}:00`).getTime() + durationMinutes * 60 * 1000;
-      const endIso = new Date(endTimestamp).toISOString();
+    if (!date || !startTime || durationMinutes <= 0) return;
+    const startDateTime = new Date(`${date}T${startTime}:00`);
+    if (Number.isNaN(startDateTime.getTime())) return;
 
-      apiService.sessions
-        .checkAvailability(startIso, endIso, session.id)
-        .then((res) => {
-          if (res.data?.hasConflict) {
-            setHasConflict(true);
-            setConflictMessage(`Overlaps with another scheduled session.`);
-          } else {
-            setHasConflict(false);
-            setConflictMessage(null);
-          }
-        })
-        .catch(() => {});
-    } catch {
-      // Invalid date parse
-    }
+    let active = true;
+    const startIso = startDateTime.toISOString();
+    const endIso = new Date(startDateTime.getTime() + durationMinutes * 60 * 1000).toISOString();
+
+    apiService.sessions
+      .checkAvailability(startIso, endIso, session.id)
+      .then((res) => {
+        if (!active) return;
+        if (res.data?.hasConflict) {
+          setHasConflict(true);
+          setConflictMessage(`Overlaps with another scheduled session.`);
+        } else {
+          setHasConflict(false);
+          setConflictMessage(null);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
   }, [date, startTime, durationMinutes, session.id]);
 
   if (!isOpen) return null;
@@ -63,7 +67,20 @@ export const RescheduleDialog: React.FC<RescheduleDialogProps> = ({
     e.preventDefault();
     setError(null);
 
+    if (!date || !startTime) {
+      setError('Please select a valid date and start time');
+      return;
+    }
+
     const startDateTime = new Date(`${date}T${startTime}:00`);
+    if (Number.isNaN(startDateTime.getTime())) {
+      setError('Please enter a valid date and time');
+      return;
+    }
+    if (durationMinutes <= 0 || durationMinutes > 480) {
+      setError('Session duration must be between 1 and 480 minutes');
+      return;
+    }
     if (startDateTime.getTime() < Date.now()) {
       setError('Proposed reschedule time must be in the future');
       return;
@@ -87,8 +104,8 @@ export const RescheduleDialog: React.FC<RescheduleDialogProps> = ({
       }
       onSuccess();
       onClose();
-    } catch (err: any) {
-      setError(err.message || 'Failed to submit reschedule proposal');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to submit reschedule proposal');
     } finally {
       setSubmitting(false);
     }
@@ -99,7 +116,8 @@ export const RescheduleDialog: React.FC<RescheduleDialogProps> = ({
       <div className="bg-card border border-border rounded-xl w-full max-w-lg p-6 shadow-2xl relative">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-foreground-muted hover:text-foreground transition-colors"
+          disabled={submitting}
+          className="absolute top-4 right-4 text-foreground-muted hover:text-foreground transition-colors disabled:opacity-50"
         >
           <X className="w-5 h-5" />
         </button>

@@ -17,6 +17,10 @@ import { codeWorkspaceRouter } from './codeWorkspace.routes.js';
 import { studyRoomRoutes } from './studyRoom.routes.js';
 import { searchRoutes } from './search.routes.js';
 import { preferenceRoutes } from './preference.routes.js';
+import { skillExchangeRoutes } from './skillExchange.routes.js';
+import { availabilityRoutes } from './availability.routes.js';
+import { progressRoutes } from './progress.routes.js';
+import { trustRoutes } from './trust.routes.js';
 
 const router = Router();
 
@@ -39,6 +43,10 @@ router.use('/code-workspaces', codeWorkspaceRouter);
 router.use('/study-rooms', studyRoomRoutes);
 router.use('/search', searchRoutes);
 router.use('/preferences', preferenceRoutes);
+router.use('/skill-exchanges', skillExchangeRoutes);
+router.use('/availability', availabilityRoutes);
+router.use('/progress', progressRoutes);
+router.use('/trust', trustRoutes);
 
 export const apiRoutes = router;
 

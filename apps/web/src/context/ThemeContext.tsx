@@ -51,6 +51,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       } else {
         document.documentElement.classList.remove('dark');
       }
+
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+      if (metaThemeColor) {
+        metaThemeColor.setAttribute('content', isDark ? '#101318' : '#F7F8FA');
+      }
     };
 
     applyTheme();
@@ -62,6 +67,15 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return () => mediaQuery.removeEventListener('change', listener);
     }
   }, [theme]);
+
+  // Apply reduced-motion class cleanly when preference toggles
+  useEffect(() => {
+    if (reducedMotion) {
+      document.documentElement.classList.add('reduce-motion');
+    } else {
+      document.documentElement.classList.remove('reduce-motion');
+    }
+  }, [reducedMotion]);
 
   // Load preferences from backend on mount
   useEffect(() => {

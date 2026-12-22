@@ -5,18 +5,18 @@ import { prisma as defaultPrisma } from '../../../config/prisma.js';
 import { logger } from '../../../utils/logger.js';
 import {
   PERMITTED_EXTENSIONS,
-  PERMITTED_MIME_TYPES,
   type StorageProvider,
 } from '../storage.types.js';
 import { validateFileSignature } from '../validator.js';
 import type {
   InventoryItem,
+  MigrationPrismaClient,
   StorageInventoryReport,
 } from './migration.types.js';
 
 export interface ScanInventoryOptions {
   legacyDirs?: string[];
-  prismaClient?: any;
+  prismaClient?: typeof defaultPrisma | MigrationPrismaClient;
   r2Provider?: StorageProvider;
 }
 
@@ -106,9 +106,9 @@ export class StorageInventoryService {
           },
         });
       }
-    } catch (dbErr: any) {
+    } catch (dbErr: unknown) {
       logger.warn('[STORAGE_INVENTORY] Could not query database LearningResource records', {
-        error: dbErr.message,
+        error: dbErr instanceof Error ? dbErr.message : String(dbErr),
       });
     }
 
@@ -139,18 +139,18 @@ export class StorageInventoryService {
                 sha256,
                 buffer,
               });
-            } catch (readErr: any) {
+            } catch (readErr: unknown) {
               logger.warn('[STORAGE_INVENTORY] Failed to read local file', {
                 path: fullPath,
-                error: readErr.message,
+                error: readErr instanceof Error ? readErr.message : String(readErr),
               });
             }
           }
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         logger.warn('[STORAGE_INVENTORY] Failed to scan directory', {
           dir,
-          error: err.message,
+          error: err instanceof Error ? err.message : String(err),
         });
       }
     }

@@ -59,6 +59,12 @@ describe('Phase 4: Real-Time Chat, Calls & Notifications Tests', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    (vi.spyOn(prisma.user, 'findUnique') as any).mockImplementation(async ({ where }: any) => {
+      if (where?.id === alice.id) return alice as any;
+      if (where?.id === bob.id) return bob as any;
+      if (where?.id === charlie.id) return charlie as any;
+      return null;
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -183,6 +189,7 @@ describe('Phase 4: Real-Time Chat, Calls & Notifications Tests', () => {
 
     it('POST /api/conversations/:id/read should mark unread messages as read', async () => {
       vi.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(mockConversation as any);
+      vi.spyOn(prisma.userBlock, 'findFirst').mockResolvedValue(null);
       vi.spyOn(prisma.message, 'updateMany').mockResolvedValue({ count: 3 });
 
       const res = await request(app)

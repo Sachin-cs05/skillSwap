@@ -17,12 +17,14 @@ describe('Phase 2.1: Cloudflare R2 Storage Integration & Provider Abstraction', 
     id: 'student-storage-alice',
     email: 'alice.storage@skillswap.edu',
     fullName: 'Alice Storage',
+    isEmailVerified: true,
   };
 
   const studentBob = {
     id: 'student-storage-bob',
     email: 'bob.storage@skillswap.edu',
     fullName: 'Bob Storage',
+    isEmailVerified: true,
   };
 
   let mockS3Client: any;
@@ -31,6 +33,7 @@ describe('Phase 2.1: Cloudflare R2 Storage Integration & Provider Abstraction', 
   beforeEach(() => {
     vi.restoreAllMocks();
     storageService.resetProvider();
+    vi.spyOn(prisma.user, 'findUnique').mockResolvedValue({ isEmailVerified: true } as any);
 
     mockS3Client = {
       send: vi.fn(),

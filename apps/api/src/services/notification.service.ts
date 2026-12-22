@@ -1,4 +1,5 @@
 import { prisma } from '../config/prisma.js';
+import type { Notification, Prisma } from '@prisma/client';
 import { AppError } from '../middleware/errorHandler.js';
 import { HTTP_STATUS } from '@skillswap/shared';
 import type { NotificationDto, NotificationType, PaginatedResult } from '@skillswap/shared';
@@ -14,7 +15,11 @@ export interface CreateNotificationParams {
   data?: Record<string, unknown> | null;
 }
 
-export function formatNotificationDto(notification: any): NotificationDto {
+interface NotificationRecord extends Notification {
+  actor?: { id?: string; fullName: string; avatarUrl: string | null } | null;
+}
+
+export function formatNotificationDto(notification: NotificationRecord): NotificationDto {
   return {
     id: notification.id,
     userId: notification.userId,
@@ -79,7 +84,7 @@ export async function createNotification(
       type,
       title,
       body,
-      data: (data as any) || undefined,
+      data: (data as Prisma.InputJsonValue) || undefined,
     },
     include: {
       actor: {
@@ -113,7 +118,7 @@ export async function getUserNotifications(
   pageSize = 20,
   unreadOnly = false
 ): Promise<PaginatedResult<NotificationDto>> {
-  const where: any = { userId };
+  const where: Prisma.NotificationWhereInput = { userId };
   if (unreadOnly) {
     where.isRead = false;
   }

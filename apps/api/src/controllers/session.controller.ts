@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { HTTP_STATUS } from '@skillswap/shared';
+import { HTTP_STATUS, type SessionStatus } from '@skillswap/shared';
 import { sendSuccess } from '../utils/apiResponse.js';
 import {
   createSession,
@@ -36,7 +36,7 @@ export async function handleListSessions(
 ): Promise<void> {
   try {
     const userId = req.user!.id;
-    const status = req.query.status as any;
+    const status = req.query.status as SessionStatus | undefined;
     const period = req.query.period as 'upcoming' | 'past' | undefined;
 
     const sessions = await listSessions(userId, { status, period });

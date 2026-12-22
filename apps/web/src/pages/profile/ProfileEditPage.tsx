@@ -1,21 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Plus, Save, Trash2 } from 'lucide-react';
 import {
-  ArrowLeft,
-  Save,
-  Plus,
-  Trash2,
-  Sparkles,
-  Target,
-  User,
-  Globe,
-  Lock,
-} from 'lucide-react';
-import { Card } from '../../components/ui/Card.js';
-import { Button } from '../../components/ui/Button.js';
-import { Input } from '../../components/ui/Input.js';
-import { Alert } from '../../components/ui/Alert.js';
-import { Spinner } from '../../components/ui/Spinner.js';
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  ConfirmDialog,
+  Dialog,
+  Input,
+  PageHeader,
+  SectionHeader,
+  Select,
+  Spinner,
+  Textarea,
+} from '../../components/ui/index.js';
+import { PageContainer } from '../../layouts/PageContainer.js';
 import { apiService } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.js';
 import type {
@@ -23,6 +24,7 @@ import type {
   ProfileVisibility,
   SkillProficiency,
   GoalPriority,
+  AvailabilitySlotDto,
 } from '@skillswap/shared';
 
 export const ProfileEditPage: React.FC = () => {
@@ -33,8 +35,9 @@ export const ProfileEditPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [isDirty, setIsDirty] = useState(false);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
 
-  // Form states
   const [fullName, setFullName] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [college, setCollege] = useState('');
@@ -47,14 +50,30 @@ export const ProfileEditPage: React.FC = () => {
   const [preferredLearningMode, setPreferredLearningMode] = useState<PreferredLearningMode>('HYBRID');
   const [visibility, setVisibility] = useState<ProfileVisibility>('PUBLIC');
 
-  // Teaching skills state
+  const [availabilityTimezone, setAvailabilityTimezone] = useState<string>(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  );
+  const [preferredSessionMinutes, setPreferredSessionMinutes] = useState<number>(60);
+  const [availabilitySlots, setAvailabilitySlots] = useState<AvailabilitySlotDto[]>([]);
+  const [newSlotDay, setNewSlotDay] = useState<number>(1);
+  const [newSlotStart, setNewSlotStart] = useState<string>('18:00');
+  const [newSlotEnd, setNewSlotEnd] = useState<string>('20:00');
+
+  // Privacy & Account Deletion (Task 7.4)
+  const [discoverable, setDiscoverable] = useState(true);
+  const [showOnlineStatus, setShowOnlineStatus] = useState(true);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const [teachingSkills, setTeachingSkills] = useState<
     { name: string; category?: string; proficiency: SkillProficiency }[]
   >([]);
   const [newSkillName, setNewSkillName] = useState('');
   const [newSkillProficiency, setNewSkillProficiency] = useState<SkillProficiency>('INTERMEDIATE');
 
-  // Learning goals state
   const [learningGoals, setLearningGoals] = useState<
     { name: string; category?: string; targetDescription?: string; priority: GoalPriority }[]
   >([]);
@@ -93,24 +112,62 @@ export const ProfileEditPage: React.FC = () => {
               priority: lg.priority,
             }))
           );
+          void apiService.availability.getMe().then((availResult) => {
+            if (availResult.data) {
+              setAvailabilityTimezone(availResult.data.timezone || 'UTC');
+              setPreferredSessionMinutes(availResult.data.preferredSessionMinutes || 60);
+              setAvailabilitySlots(availResult.data.slots || []);
+            }
+          });
+          void apiService.trust.getPrivacySettings().then((privRes) => {
+            if (privRes.data) {
+              setDiscoverable(privRes.data.discoverable);
+              setShowOnlineStatus(privRes.data.showOnlineStatus);
+            }
+          });
+          setIsDirty(false);
         } else {
-          setError(res.error || 'Failed to fetch profile details');
+          setError(res.error || 'Failed to load profile details.');
         }
       })
-      .catch((err) => setError(err.message))
+      .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load profile.'))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
+
+  const markDirty = () => {
+    if (!isDirty) setIsDirty(true);
+  };
+
+  const handleBackOrCancel = () => {
+    if (isDirty) {
+      setDiscardConfirmOpen(true);
+    } else {
+      navigate('/profile');
+    }
+  };
 
   const handleAddLanguage = () => {
     const trimmed = newLanguage.trim();
     if (trimmed && !languages.includes(trimmed)) {
       setLanguages([...languages, trimmed]);
       setNewLanguage('');
+      markDirty();
     }
   };
 
   const handleRemoveLanguage = (langToRemove: string) => {
     setLanguages(languages.filter((l) => l !== langToRemove));
+    markDirty();
   };
 
   const handleAddTeachingSkill = () => {
@@ -120,16 +177,15 @@ export const ProfileEditPage: React.FC = () => {
       setError('You have already added this teaching skill.');
       return;
     }
-    setTeachingSkills([
-      ...teachingSkills,
-      { name: trimmed, proficiency: newSkillProficiency },
-    ]);
+    setTeachingSkills([...teachingSkills, { name: trimmed, proficiency: newSkillProficiency }]);
     setNewSkillName('');
     setError(null);
+    markDirty();
   };
 
   const handleRemoveTeachingSkill = (index: number) => {
     setTeachingSkills(teachingSkills.filter((_, i) => i !== index));
+    markDirty();
   };
 
   const handleAddLearningGoal = () => {
@@ -150,54 +206,67 @@ export const ProfileEditPage: React.FC = () => {
     setNewGoalName('');
     setNewGoalDescription('');
     setError(null);
+    markDirty();
   };
 
   const handleRemoveLearningGoal = (index: number) => {
     setLearningGoals(learningGoals.filter((_, i) => i !== index));
+    markDirty();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+
     setError(null);
     setSuccess(null);
-    setSaving(true);
 
+    if (!fullName.trim() || !college.trim() || !degree.trim() || !branch.trim() || !semester.trim()) {
+      setError('Please fill in all required personal and academic fields.');
+      return;
+    }
+
+    setSaving(true);
     try {
-      // 1. Update basic profile fields
       const profileResult = await apiService.profile.updateMyProfile({
-        fullName,
+        fullName: fullName.trim(),
         avatarUrl: avatarUrl.trim() || null,
-        college,
-        degree,
-        branch,
-        semester,
+        college: college.trim(),
+        degree: degree.trim(),
+        branch: branch.trim(),
+        semester: semester.trim(),
         bio: bio.trim() || null,
         languages,
         preferredLearningMode,
         visibility,
       });
+      if (profileResult.error) throw new Error(profileResult.error);
 
-      if (profileResult.error) {
-        throw new Error(profileResult.error);
-      }
-
-      // 2. Sync teaching skills
       const skillsResult = await apiService.profile.setTeachingSkills(teachingSkills);
-      if (skillsResult.error) {
-        throw new Error(skillsResult.error);
-      }
+      if (skillsResult.error) throw new Error(skillsResult.error);
 
-      // 3. Sync learning goals
       const goalsResult = await apiService.profile.setLearningGoals(learningGoals);
-      if (goalsResult.error) {
-        throw new Error(goalsResult.error);
-      }
+      if (goalsResult.error) throw new Error(goalsResult.error);
+
+      const availSave = await apiService.availability.updateMe({
+        timezone: availabilityTimezone,
+        preferredSessionMinutes,
+        slots: availabilitySlots,
+      });
+      if (availSave.error) throw new Error(availSave.error);
+
+      const privSave = await apiService.trust.updatePrivacySettings({
+        discoverable,
+        showOnlineStatus,
+      });
+      if (privSave.error) throw new Error(privSave.error);
 
       await refreshUser();
-      setSuccess('Profile and skills updated successfully!');
-      setTimeout(() => navigate('/profile'), 1200);
+      setIsDirty(false);
+      setSuccess('Profile and skills saved successfully.');
+      setTimeout(() => navigate('/profile'), 800);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update profile');
+      setError(err instanceof Error ? err.message : 'Unable to save changes. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -205,34 +274,42 @@ export const ProfileEditPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center p-12">
-        <Spinner size="lg" label="Loading profile editor..." />
-      </div>
+      <PageContainer maxWidth="narrow">
+        <div className="flex items-center justify-center py-20">
+          <Spinner size="lg" label="Loading profile editor..." />
+        </div>
+      </PageContainer>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div className="flex items-center justify-between pb-4 border-b border-border">
-        <div>
-          <Link to="/profile" className="inline-flex items-center gap-1.5 text-xs text-foreground-secondary hover:text-foreground mb-1 font-medium transition-colors">
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Profile
-          </Link>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-            Edit Student Profile
-          </h1>
-        </div>
-
-        <Button
-          type="button"
-          variant="primary"
-          onClick={handleSubmit}
-          isLoading={saving}
-          leftIcon={<Save className="w-4 h-4" />}
-        >
-          Save All Changes
-        </Button>
-      </div>
+    <PageContainer maxWidth="narrow" className="space-y-6">
+      <PageHeader
+        title="Edit Academic Profile"
+        description="Update your academic background, privacy visibility, teaching skills, and learning goals."
+        backLink={
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleBackOrCancel}
+            leftIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />}
+            className="-ml-2"
+          >
+            Back to Profile
+          </Button>
+        }
+        actions={
+          <Button
+            type="button"
+            variant="primary"
+            onClick={handleSubmit}
+            isLoading={saving}
+            leftIcon={<Save className="w-4 h-4" aria-hidden="true" />}
+          >
+            Save Changes
+          </Button>
+        }
+      />
 
       {error && (
         <Alert variant="error" onClose={() => setError(null)}>
@@ -246,28 +323,33 @@ export const ProfileEditPage: React.FC = () => {
         </Alert>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-8">
-        {/* Basic & Academic Information */}
-        <Card className="border-border bg-card p-6 space-y-6 shadow-sm">
-          <div className="flex items-center gap-2 text-foreground font-bold text-lg border-b border-border pb-3">
-            <User className="w-5 h-5 text-foreground-secondary" />
-            <h3>Basic & Academic Credentials</h3>
-          </div>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Section 1: Personal & Academic Information */}
+        <Card className="space-y-5">
+          <SectionHeader
+            title="Personal & Academic Details"
+            description="Shown on your profile card according to your visibility setting."
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Full Name"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
+              onChange={(e) => {
+                setFullName(e.target.value);
+                markDirty();
+              }}
               required
             />
-
             <Input
               label="Avatar Image URL (Optional)"
               placeholder="https://..."
               value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
-              helperText="Paste a link to your student avatar or picture"
+              onChange={(e) => {
+                setAvatarUrl(e.target.value);
+                markDirty();
+              }}
+              helperText="Direct image URL, or leave blank for initials."
             />
           </div>
 
@@ -275,14 +357,19 @@ export const ProfileEditPage: React.FC = () => {
             <Input
               label="College or University"
               value={college}
-              onChange={(e) => setCollege(e.target.value)}
+              onChange={(e) => {
+                setCollege(e.target.value);
+                markDirty();
+              }}
               required
             />
-
             <Input
-              label="Degree / Course"
+              label="Degree"
               value={degree}
-              onChange={(e) => setDegree(e.target.value)}
+              onChange={(e) => {
+                setDegree(e.target.value);
+                markDirty();
+              }}
               required
             />
           </div>
@@ -291,269 +378,514 @@ export const ProfileEditPage: React.FC = () => {
             <Input
               label="Branch / Department"
               value={branch}
-              onChange={(e) => setBranch(e.target.value)}
+              onChange={(e) => {
+                setBranch(e.target.value);
+                markDirty();
+              }}
               required
             />
-
             <Input
               label="Semester / Year"
               value={semester}
-              onChange={(e) => setSemester(e.target.value)}
+              onChange={(e) => {
+                setSemester(e.target.value);
+                markDirty();
+              }}
               required
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-foreground-secondary">
-              Biography / Introduction
-            </label>
-            <textarea
-              rows={3}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              maxLength={500}
-              placeholder="Tell fellow students about your academic interests, study habits, or current projects..."
-              className="w-full rounded-xl border border-border bg-surface p-3 text-sm text-foreground placeholder:text-foreground-muted transition-colors focus:ring-1 focus:ring-ring outline-none"
-            />
-            <p className="text-right text-[11px] text-foreground-muted">{bio.length} / 500 characters</p>
-          </div>
+          <Textarea
+            label="Biography"
+            rows={3}
+            maxLength={500}
+            value={bio}
+            onChange={(e) => {
+              setBio(e.target.value);
+              markDirty();
+            }}
+            placeholder="Share your study focus, coursework, or preferred collaboration pace..."
+            helperText={`${bio.length} / 500 characters`}
+          />
         </Card>
 
-        {/* Preferences: Learning Mode & Visibility */}
-        <Card className="border-border bg-card p-6 space-y-6 shadow-sm">
-          <div className="flex items-center gap-2 text-foreground font-bold text-lg border-b border-border pb-3">
-            <Lock className="w-5 h-5 text-foreground-secondary" />
-            <h3>Study Preferences & Privacy Controls</h3>
+        {/* Section 2: Preferences & Privacy */}
+        <Card className="space-y-5">
+          <SectionHeader
+            title="Study Preferences & Privacy"
+            description="Control who can view your profile and how you prefer to study."
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Select
+              label="Preferred Learning Mode"
+              value={preferredLearningMode}
+              onChange={(e) => {
+                setPreferredLearningMode(e.target.value as PreferredLearningMode);
+                markDirty();
+              }}
+              options={[
+                { value: 'HYBRID', label: 'Hybrid (Online & In-Person)' },
+                { value: 'ONLINE', label: 'Online Study Sessions Only' },
+                { value: 'IN_PERSON', label: 'In-Person Campus Meetups Only' },
+              ]}
+            />
+
+            <Select
+              label="Profile Visibility"
+              value={visibility}
+              onChange={(e) => {
+                setVisibility(e.target.value as ProfileVisibility);
+                markDirty();
+              }}
+              options={[
+                { value: 'PUBLIC', label: 'Public (All PeerLume Students)' },
+                { value: 'CAMPUS_ONLY', label: 'Campus Only (Same College)' },
+                { value: 'CONNECTIONS_ONLY', label: 'Connections Only' },
+              ]}
+            />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-foreground-secondary">
-                Preferred Learning Mode
-              </label>
-              <select
-                value={preferredLearningMode}
-                onChange={(e) => setPreferredLearningMode(e.target.value as PreferredLearningMode)}
-                className="w-full rounded-xl border border-border bg-surface p-2.5 text-sm text-foreground focus:ring-1 focus:ring-ring outline-none"
-              >
-                <option value="HYBRID">Hybrid (Online & In-Person)</option>
-                <option value="ONLINE">Online Study Sessions Only</option>
-                <option value="IN_PERSON">In-Person Campus Meetups Only</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-foreground-secondary">
-                Profile Visibility
-              </label>
-              <select
-                value={visibility}
-                onChange={(e) => setVisibility(e.target.value as ProfileVisibility)}
-                className="w-full rounded-xl border border-border bg-surface p-2.5 text-sm text-foreground focus:ring-1 focus:ring-ring outline-none"
-              >
-                <option value="PUBLIC">Public (All SkillSwap Students)</option>
-                <option value="CAMPUS_ONLY">Campus Only (My College)</option>
-                <option value="CONNECTIONS_ONLY">Connections Only (Mutual Friends)</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Languages Spoken */}
-          <div className="space-y-2 pt-2">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-foreground-secondary flex items-center gap-1.5">
-              <Globe className="w-3.5 h-3.5 text-foreground-muted" /> Languages Spoken
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="e.g. English, Spanish, Hindi"
-                value={newLanguage}
-                onChange={(e) => setNewLanguage(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddLanguage();
-                  }
-                }}
-                className="flex-1 rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-foreground-muted focus:ring-1 focus:ring-ring outline-none"
-              />
-              <Button type="button" variant="secondary" size="sm" onClick={handleAddLanguage}>
+          <div className="space-y-2.5 pt-2">
+            <div className="flex flex-col sm:flex-row gap-2 items-end">
+              <div className="flex-1 w-full">
+                <Input
+                  label="Languages Spoken"
+                  placeholder="e.g. English, Spanish, Hindi"
+                  value={newLanguage}
+                  onChange={(e) => setNewLanguage(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddLanguage();
+                    }
+                  }}
+                />
+              </div>
+              <Button type="button" variant="secondary" size="md" onClick={handleAddLanguage}>
                 Add Language
               </Button>
             </div>
-            <div className="flex flex-wrap gap-2 pt-1">
-              {languages.map((lang) => (
-                <span
-                  key={lang}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-surface text-xs font-medium text-foreground border border-border"
-                >
-                  {lang}
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveLanguage(lang)}
-                    className="text-foreground-muted hover:text-foreground"
+
+            {languages.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {languages.map((lang) => (
+                  <span
+                    key={lang}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-muted border border-border text-xs font-medium text-foreground"
                   >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
+                    <span>{lang}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveLanguage(lang)}
+                      aria-label={`Remove ${lang}`}
+                      className="text-foreground-muted hover:text-foreground cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </Card>
 
-        {/* Skills I Can Teach Manager */}
-        <Card className="border-border bg-card p-6 space-y-4 shadow-sm">
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2 text-foreground font-bold text-lg">
-              <Sparkles className="w-5 h-5 text-foreground-secondary" />
-              <h3>Skills I Can Teach (Mentorship & Exchange)</h3>
-            </div>
-            <span className="text-xs text-foreground-muted">{teachingSkills.length} added</span>
-          </div>
+        {/* Section 3: Teaching Skills */}
+        <Card className="space-y-4">
+          <SectionHeader
+            title="Skills I Can Teach"
+            description="Topics you can mentor or explain to partners."
+            actions={<Badge variant="neutral" size="sm">{teachingSkills.length} added</Badge>}
+          />
 
-          {/* Add skill input form */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-surface border border-border">
-            <div className="sm:col-span-2">
-              <input
-                type="text"
-                placeholder="Skill name (e.g. Data Structures, React, Linear Algebra)"
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 rounded-lg bg-surface-muted border border-border-subtle items-end">
+            <div className="sm:col-span-7">
+              <Input
+                label="Skill Name"
+                placeholder="e.g. Data Structures, React, Linear Algebra"
                 value={newSkillName}
                 onChange={(e) => setNewSkillName(e.target.value)}
-                className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-foreground-muted focus:ring-1 focus:ring-ring outline-none"
               />
             </div>
-            <div className="flex gap-2">
-              <select
+            <div className="sm:col-span-3">
+              <Select
+                label="Proficiency"
                 value={newSkillProficiency}
                 onChange={(e) => setNewSkillProficiency(e.target.value as SkillProficiency)}
-                className="flex-1 rounded-xl border border-border bg-card px-2.5 py-2 text-xs text-foreground outline-none"
+                options={[
+                  { value: 'BEGINNER', label: 'Beginner' },
+                  { value: 'INTERMEDIATE', label: 'Intermediate' },
+                  { value: 'ADVANCED', label: 'Advanced' },
+                ]}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full"
+                onClick={handleAddTeachingSkill}
+                leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
               >
-                <option value="BEGINNER">Beginner</option>
-                <option value="INTERMEDIATE">Intermediate</option>
-                <option value="ADVANCED">Advanced</option>
-              </select>
-              <Button type="button" variant="primary" size="sm" onClick={handleAddTeachingSkill} leftIcon={<Plus className="w-3.5 h-3.5" />}>
                 Add
               </Button>
             </div>
           </div>
 
-          {/* Skill items list */}
-          <div className="space-y-2 pt-2">
-            {teachingSkills.map((skill, index) => (
-              <div
-                key={index}
-                className="p-3 rounded-xl bg-surface border border-border flex items-center justify-between"
-              >
-                <div>
-                  <span className="font-medium text-sm text-foreground">{skill.name}</span>
-                  <span className="ml-2 text-xs text-foreground-muted font-mono">({skill.proficiency})</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveTeachingSkill(index)}
-                  className="text-foreground-muted hover:text-foreground p-1 transition-colors"
-                  aria-label="Remove skill"
+          {teachingSkills.length > 0 && (
+            <ul className="space-y-2">
+              {teachingSkills.map((skill, index) => (
+                <li
+                  key={`${skill.name}-${index}`}
+                  className="p-3 rounded-lg bg-surface-muted border border-border-subtle flex items-center justify-between gap-2"
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
-          </div>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-medium text-sm text-foreground truncate">{skill.name}</span>
+                    <Badge variant="outline" size="sm">{skill.proficiency}</Badge>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleRemoveTeachingSkill(index)}
+                    aria-label={`Remove ${skill.name}`}
+                  >
+                    <Trash2 className="w-4 h-4 text-foreground-muted" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
 
-        {/* Skills I Want to Learn Manager */}
-        <Card className="border-border bg-card p-6 space-y-4 shadow-sm">
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2 text-foreground font-bold text-lg">
-              <Target className="w-5 h-5 text-foreground-secondary" />
-              <h3>Skills I Want to Learn (Learning Goals)</h3>
-            </div>
-            <span className="text-xs text-foreground-muted">{learningGoals.length} added</span>
-          </div>
+        {/* Section 4: Learning Goals */}
+        <Card className="space-y-4">
+          <SectionHeader
+            title="Learning Goals"
+            description="Courses or skills you want to focus on."
+            actions={<Badge variant="neutral" size="sm">{learningGoals.length} added</Badge>}
+          />
 
-          {/* Add goal input form */}
-          <div className="space-y-3 p-4 rounded-xl bg-surface border border-border">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-2">
-                <input
-                  type="text"
-                  placeholder="Topic or course goal (e.g. Operating Systems, System Design)"
+          <div className="space-y-3 p-4 rounded-lg bg-surface-muted border border-border-subtle">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="sm:col-span-8">
+                <Input
+                  label="Topic or Course Goal"
+                  placeholder="e.g. Operating Systems, System Design"
                   value={newGoalName}
                   onChange={(e) => setNewGoalName(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-foreground-muted focus:ring-1 focus:ring-ring outline-none"
                 />
               </div>
-              <div>
-                <select
+              <div className="sm:col-span-4">
+                <Select
+                  label="Priority"
                   value={newGoalPriority}
                   onChange={(e) => setNewGoalPriority(e.target.value as GoalPriority)}
-                  className="w-full rounded-xl border border-border bg-card px-2.5 py-2 text-xs text-foreground outline-none"
-                >
-                  <option value="LOW">Low Priority</option>
-                  <option value="MEDIUM">Medium Priority</option>
-                  <option value="HIGH">High Priority</option>
-                </select>
+                  options={[
+                    { value: 'LOW', label: 'Low Priority' },
+                    { value: 'MEDIUM', label: 'Medium Priority' },
+                    { value: 'HIGH', label: 'High Priority' },
+                  ]}
+                />
               </div>
             </div>
 
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Optional goal notes (e.g. Preparing for midterm exams / project collaboration)"
-                value={newGoalDescription}
-                onChange={(e) => setNewGoalDescription(e.target.value)}
-                className="flex-1 rounded-xl border border-border bg-card px-3 py-2 text-xs text-foreground placeholder:text-foreground-muted focus:ring-1 focus:ring-ring outline-none"
-              />
-              <Button type="button" variant="secondary" size="sm" onClick={handleAddLearningGoal} leftIcon={<Plus className="w-3.5 h-3.5" />}>
+            <div className="flex flex-col sm:flex-row gap-2 items-end">
+              <div className="flex-1 w-full">
+                <Input
+                  label="Goal Notes (Optional)"
+                  placeholder="e.g. Preparing for midterm exams"
+                  value={newGoalDescription}
+                  onChange={(e) => setNewGoalDescription(e.target.value)}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleAddLearningGoal}
+                leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+              >
                 Add Goal
               </Button>
             </div>
           </div>
 
-          {/* Goal items list */}
-          <div className="space-y-2 pt-2">
-            {learningGoals.map((goal, index) => (
-              <div
-                key={index}
-                className="p-3 rounded-xl bg-surface border border-border flex items-center justify-between"
-              >
-                <div>
-                  <span className="font-medium text-sm text-foreground">{goal.name}</span>
-                  <span className="ml-2 text-xs text-foreground-muted font-mono">({goal.priority} Priority)</span>
-                  {goal.targetDescription && (
-                    <p className="text-xs text-foreground-secondary mt-0.5">{goal.targetDescription}</p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveLearningGoal(index)}
-                  className="text-foreground-muted hover:text-foreground p-1 transition-colors"
-                  aria-label="Remove goal"
+          {learningGoals.length > 0 && (
+            <ul className="space-y-2">
+              {learningGoals.map((goal, index) => (
+                <li
+                  key={`${goal.name}-${index}`}
+                  className="p-3 rounded-lg bg-surface-muted border border-border-subtle flex items-center justify-between gap-2"
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-sm text-foreground truncate">{goal.name}</span>
+                      <Badge variant="outline" size="sm">{goal.priority}</Badge>
+                    </div>
+                    {goal.targetDescription && (
+                      <p className="text-xs text-foreground-secondary mt-0.5">{goal.targetDescription}</p>
+                    )}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleRemoveLearningGoal(index)}
+                    aria-label={`Remove ${goal.name}`}
+                  >
+                    <Trash2 className="w-4 h-4 text-foreground-muted" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        {/* Weekly Availability */}
+        <Card className="p-6 space-y-5">
+          <SectionHeader
+            title="Weekly Study Availability"
+            description="Set your recurring weekly study windows so compatible partners can see common meeting times."
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Your Timezone (IANA)"
+              value={availabilityTimezone}
+              onChange={(e) => {
+                setAvailabilityTimezone(e.target.value);
+                markDirty();
+              }}
+              placeholder="e.g. America/New_York or Asia/Kolkata"
+            />
+            <Select
+              label="Preferred Session Duration"
+              value={String(preferredSessionMinutes)}
+              onChange={(e) => {
+                setPreferredSessionMinutes(Number(e.target.value));
+                markDirty();
+              }}
+              options={[
+                { value: '30', label: '30 minutes' },
+                { value: '45', label: '45 minutes' },
+                { value: '60', label: '60 minutes' },
+                { value: '90', label: '90 minutes' },
+                { value: '120', label: '120 minutes' },
+              ]}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <Select
+              label="Weekday"
+              value={String(newSlotDay)}
+              onChange={(e) => setNewSlotDay(Number(e.target.value))}
+              options={[
+                { value: '0', label: 'Sunday' },
+                { value: '1', label: 'Monday' },
+                { value: '2', label: 'Tuesday' },
+                { value: '3', label: 'Wednesday' },
+                { value: '4', label: 'Thursday' },
+                { value: '5', label: 'Friday' },
+                { value: '6', label: 'Saturday' },
+              ]}
+            />
+            <Input
+              label="Start"
+              type="time"
+              value={newSlotStart}
+              onChange={(e) => setNewSlotStart(e.target.value)}
+            />
+            <Input
+              label="End"
+              type="time"
+              value={newSlotEnd}
+              onChange={(e) => setNewSlotEnd(e.target.value)}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                if (!newSlotStart || !newSlotEnd || newSlotStart === newSlotEnd) return;
+                setAvailabilitySlots((prev) => [
+                  ...prev,
+                  {
+                    dayOfWeek: newSlotDay,
+                    startTime: newSlotStart,
+                    endTime: newSlotEnd,
+                    isEnabled: true,
+                  },
+                ]);
+                markDirty();
+              }}
+              leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+            >
+              Add Window
+            </Button>
+          </div>
+
+          {availabilitySlots.length > 0 && (
+            <ul className="space-y-2">
+              {availabilitySlots.map((slot, idx) => {
+                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                return (
+                  <li
+                    key={idx}
+                    className="p-2.5 rounded-lg bg-surface-muted border border-border-subtle flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Badge variant="neutral" size="sm">
+                        {dayNames[slot.dayOfWeek] || 'Day'}
+                      </Badge>
+                      <span className="font-medium text-foreground">
+                        {slot.startTime} – {slot.endTime}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        setAvailabilitySlots((prev) => prev.filter((_, i) => i !== idx));
+                        markDirty();
+                      }}
+                      aria-label="Remove availability window"
+                    >
+                      <Trash2 className="w-4 h-4 text-foreground-muted" />
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+
+        {/* Privacy & Account Controls (Task 7.4) */}
+        <Card className="p-6 space-y-4">
+          <SectionHeader
+            title="Privacy & Account Controls"
+            description="Control how you appear in partner discovery and real-time presence."
+          />
+          <div className="space-y-3">
+            <Checkbox
+              label="Appear in partner discovery recommendations"
+              checked={discoverable}
+              onChange={(e) => {
+                setDiscoverable(e.target.checked);
+                markDirty();
+              }}
+            />
+            <Checkbox
+              label="Show my online status to connected study partners"
+              checked={showOnlineStatus}
+              onChange={(e) => {
+                setShowOnlineStatus(e.target.checked);
+                markDirty();
+              }}
+            />
+          </div>
+          <div className="pt-3 border-t border-border flex items-center justify-between gap-4">
+            <div className="text-xs text-foreground-secondary">
+              Permanently delete your account, profile, and personal learning history.
+            </div>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                setDeleteError(null);
+                setDeletePassword('');
+                setDeleteConfirmText('');
+                setDeleteDialogOpen(true);
+              }}
+            >
+              Delete Account
+            </Button>
           </div>
         </Card>
 
-        {/* Bottom Save Action */}
-        <div className="flex items-center justify-end gap-4 pt-4">
-          <Link to="/profile">
-            <Button variant="ghost">Cancel</Button>
-          </Link>
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <Button variant="ghost" onClick={handleBackOrCancel} disabled={saving}>
+            Cancel
+          </Button>
           <Button
             type="submit"
             variant="primary"
             size="lg"
             isLoading={saving}
-            leftIcon={<Save className="w-4 h-4" />}
+            leftIcon={<Save className="w-4 h-4" aria-hidden="true" />}
           >
             Save All Changes
           </Button>
         </div>
       </form>
-    </div>
+
+      <ConfirmDialog
+        isOpen={discardConfirmOpen}
+        onClose={() => setDiscardConfirmOpen(false)}
+        onConfirm={() => {
+          setDiscardConfirmOpen(false);
+          navigate('/profile');
+        }}
+        title="Discard Unsaved Changes?"
+        description="You have unsaved edits to your student profile. Leaving now will discard them."
+        confirmLabel="Discard Changes"
+        cancelLabel="Keep Editing"
+        variant="danger"
+      />
+
+      <Dialog
+        isOpen={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+        title="Delete Your Account?"
+        description="This permanently deletes your profile, availability, milestones, and active sessions. Type DELETE and enter your password to confirm."
+        size="sm"
+      >
+        <div className="space-y-4">
+          {deleteError && (
+            <Alert variant="error" onClose={() => setDeleteError(null)}>
+              {deleteError}
+            </Alert>
+          )}
+          <Input
+            label="Current Password"
+            type="password"
+            value={deletePassword}
+            onChange={(e) => setDeletePassword(e.target.value)}
+            placeholder="Enter your password"
+          />
+          <Input
+            label='Type "DELETE" to confirm'
+            value={deleteConfirmText}
+            onChange={(e) => setDeleteConfirmText(e.target.value)}
+            placeholder="DELETE"
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setDeleteDialogOpen(false)} disabled={deletingAccount}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              isLoading={deletingAccount}
+              disabled={deleteConfirmText !== 'DELETE' || !deletePassword}
+              onClick={async () => {
+                setDeletingAccount(true);
+                setDeleteError(null);
+                const res = await apiService.trust.deleteAccount(deletePassword);
+                setDeletingAccount(false);
+                if (res.error) {
+                  setDeleteError(res.error);
+                  return;
+                }
+                navigate('/');
+              }}
+            >
+              Permanently Delete
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+    </PageContainer>
   );
 };

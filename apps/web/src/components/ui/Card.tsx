@@ -2,7 +2,7 @@ import React, { type HTMLAttributes } from 'react';
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   hoverEffect?: boolean;
-  variant?: 'default' | 'glass' | 'elevated';
+  variant?: 'default' | 'muted' | 'elevated' | 'glass';
 }
 
 export const Card: React.FC<CardProps> = ({
@@ -12,18 +12,17 @@ export const Card: React.FC<CardProps> = ({
   variant = 'default',
   ...props
 }) => {
-  const variantStyles = {
+  const variantStyles: Record<NonNullable<CardProps['variant']>, string> = {
     default: 'bg-card border border-border shadow-xs',
-    glass: 'glass-panel shadow-glass',
+    muted: 'bg-surface-muted border border-border-subtle',
     elevated: 'bg-surface-elevated border border-border shadow-md',
+    glass: 'bg-surface-elevated border border-border shadow-md',
   };
 
   return (
     <div
-      className={`text-foreground rounded-xl sm:rounded-2xl p-5 sm:p-6 transition-all duration-200 border-t border-t-white/80 dark:border-t-white/10 ${variantStyles[variant]} ${
-        hoverEffect
-          ? 'hover:border-border-strong hover:bg-surface-hover/50 hover:-translate-y-1 hover:shadow-glow-sm cursor-pointer'
-          : ''
+      className={`text-foreground rounded-xl p-5 sm:p-6 transition-colors duration-150 ${variantStyles[variant]} ${
+        hoverEffect ? 'hover:border-border-strong hover:bg-surface-hover/50 cursor-pointer' : ''
       } ${className}`}
       {...props}
     >

@@ -56,9 +56,14 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return;
     }
 
-    // Determine backend origin
-    const apiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
-    const serverOrigin = apiUrl.replace(/\/api\/?$/, '');
+    // Determine backend origin (supports explicit socket URL, Vite API URL, or same-origin Nginx proxy in production)
+    const explicitSocketUrl = import.meta.env.VITE_SOCKET_URL?.trim();
+    const apiUrl =
+      import.meta.env.VITE_API_BASE_URL?.trim() ||
+      (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api');
+    const serverOrigin =
+      explicitSocketUrl?.replace(/\/+$/, '') ||
+      (apiUrl.startsWith('http') ? apiUrl.replace(/\/api\/?$/, '') : window.location.origin);
 
     const newSocket = io(serverOrigin, {
       withCredentials: true,

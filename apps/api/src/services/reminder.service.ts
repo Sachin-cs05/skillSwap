@@ -76,25 +76,26 @@ export async function checkAndDispatchReminders(): Promise<{ dispatchedCount: nu
             });
 
             dispatchedCount++;
-          } catch (err: any) {
+          } catch (err: unknown) {
             logger.error(
               `Failed to send session reminder to user ${participant.userId} for session ${session.id}:`,
-              err.message
+              err instanceof Error ? err.message : String(err)
             );
           }
         }
       }
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const errObj = err as { name?: string; message?: string; code?: string } | null;
     const isConnError =
-      err?.name === 'PrismaClientInitializationError' ||
-      err?.message?.includes("Can't reach database server") ||
-      err?.code === 'P1001';
+      errObj?.name === 'PrismaClientInitializationError' ||
+      errObj?.message?.includes("Can't reach database server") ||
+      errObj?.code === 'P1001';
 
     if (isConnError) {
       logger.warn('⚠️ Session reminder scheduler: database is currently unreachable. Will retry on next interval.');
     } else {
-      logger.error('Error during session reminder check:', err?.message || err);
+      logger.error('Error during session reminder check:', errObj?.message || err);
     }
   }
 

@@ -1,5 +1,5 @@
-export const APP_NAME = 'SkillSwap';
-export const APP_TAGLINE = 'Learn Together, Grow Together';
+export const APP_NAME = 'PeerLume';
+export const APP_TAGLINE = 'Learn together. Grow together.';
 export const APP_VERSION = '0.1.0';
 
 export const API_ENDPOINTS = {
@@ -163,6 +163,9 @@ export const SOCKET_EVENTS = {
   STUDY_ROOM_USER_LEFT: 'study-room:user-left',
   STUDY_ROOM_ENDED: 'study-room:ended',
   STUDY_ROOM_SIGNAL: 'study-room:signal',
+  STUDY_ROOM_MEDIA_JOIN: 'study-room:media-join',
+  STUDY_ROOM_MEDIA_LEAVE: 'study-room:media-leave',
+  STUDY_ROOM_MEDIA_STATE: 'study-room:media-state',
 
   WHITEBOARD_INIT: 'whiteboard:init',
   WHITEBOARD_DRAW_STEP: 'whiteboard:draw-step',
@@ -187,8 +190,8 @@ export const SUPPORTED_LANGUAGES = [
 ] as const;
 
 export const STARTER_TEMPLATES: Record<string, string> = {
-  typescript: `// SkillSwap Collaborative TypeScript Workspace
-// Learn Together, Grow Together
+  typescript: `// PeerLume Collaborative TypeScript Workspace
+// Learn together. Grow together.
 
 interface Student {
   name: string;
@@ -197,7 +200,7 @@ interface Student {
 }
 
 function greetStudent(student: Student): string {
-  return \`Welcome to SkillSwap, \${student.name}! Ready to master \${student.goals.join(', ')}?\`;
+  return \`Welcome to PeerLume, \${student.name}! Ready to master \${student.goals.join(', ')}?\`;
 }
 
 const learner: Student = {
@@ -208,8 +211,8 @@ const learner: Student = {
 
 console.log(greetStudent(learner));
 `,
-  javascript: `// SkillSwap Collaborative JavaScript Workspace
-// Learn Together, Grow Together
+  javascript: `// PeerLume Collaborative JavaScript Workspace
+// Learn together. Grow together.
 
 function calculatePeerSynergy(peerA, peerB) {
   const commonSkills = peerA.skills.filter(s => peerB.skills.includes(s));
@@ -224,8 +227,8 @@ const bob = { name: "Bob", skills: ["Python", "JavaScript", "React"] };
 
 console.log("Synergy:", calculatePeerSynergy(alice, bob));
 `,
-  python: `# SkillSwap Collaborative Python Workspace
-# Learn Together, Grow Together
+  python: `# PeerLume Collaborative Python Workspace
+# Learn together. Grow together.
 
 class LearningSession:
     def __init__(self, topic: str, duration_mins: int):
@@ -241,27 +244,27 @@ session = LearningSession("Algorithms & Data Structures", 60)
 session.add_peer("Alex")
 session.add_peer("Sam")
 `,
-  java: `// SkillSwap Collaborative Java Workspace
-// Learn Together, Grow Together
+  java: `// PeerLume Collaborative Java Workspace
+// Learn together. Grow together.
 
 public class Main {
     public static void main(String[] args) {
-        String greeting = "Welcome to SkillSwap!";
+        String greeting = "Welcome to PeerLume!";
         System.out.println(greeting);
-        System.out.println("Learn Together, Grow Together");
+        System.out.println("Learn together. Grow together.");
     }
 }
 `,
-  cpp: `// SkillSwap Collaborative C++ Workspace
-// Learn Together, Grow Together
+  cpp: `// PeerLume Collaborative C++ Workspace
+// Learn together. Grow together.
 
 #include <iostream>
 #include <vector>
 #include <string>
 
 int main() {
-    std::cout << "SkillSwap C++ Collaborative Workspace" << std::endl;
-    std::cout << "Learn Together, Grow Together" << std::endl;
+    std::cout << "PeerLume C++ Collaborative Workspace" << std::endl;
+    std::cout << "Learn together. Grow together." << std::endl;
     return 0;
 }
 `,
@@ -269,19 +272,19 @@ int main() {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>SkillSwap Collaborative Page</title>
+  <title>PeerLume Collaborative Page</title>
   <style>
     body { font-family: sans-serif; background: #0f172a; color: #f8fafc; padding: 2rem; }
     h1 { color: #6366f1; }
   </style>
 </head>
 <body>
-  <h1>SkillSwap</h1>
-  <p>Learn Together, Grow Together</p>
+  <h1>PeerLume</h1>
+  <p>Learn together. Grow together.</p>
 </body>
 </html>
 `,
-  css: `/* SkillSwap Collaborative CSS Workspace */
+  css: `/* PeerLume Collaborative CSS Workspace */
 
 :root {
   --primary-color: #6366f1;
@@ -298,9 +301,9 @@ body {
 }
 `,
   json: `{
-  "platform": "SkillSwap",
-  "tagline": "Learn Together, Grow Together",
-  "module": "Phase 6: Real-Time Collaborative Code Editor",
+  "platform": "PeerLume",
+  "tagline": "Learn together. Grow together.",
+  "module": "Collaborative Code Editor",
   "features": [
     "Monaco Editor",
     "Yjs CRDT Document Synchronization",
@@ -310,8 +313,8 @@ body {
   ]
 }
 `,
-  sql: `-- SkillSwap Collaborative SQL Workspace
--- Learn Together, Grow Together
+  sql: `-- PeerLume Collaborative SQL Workspace
+-- Learn together. Grow together.
 
 SELECT 
     p.user_id,
@@ -333,6 +336,7 @@ export const HTTP_STATUS = {
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
+  CONFLICT: 409,
   TOO_MANY_REQUESTS: 429,
   INTERNAL_SERVER_ERROR: 500,
   SERVICE_UNAVAILABLE: 503,

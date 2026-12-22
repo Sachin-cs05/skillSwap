@@ -5,6 +5,7 @@ import {
   getRecommendedPartners,
   searchStudents,
   getStudentPublicDetails,
+  type DiscoveryFilters,
 } from '../services/discovery.service.js';
 
 export async function handleGetRecommendedPartners(
@@ -14,7 +15,7 @@ export async function handleGetRecommendedPartners(
 ): Promise<void> {
   try {
     const currentUserId = req.user!.id;
-    const filters = req.query as any;
+    const filters = req.query as unknown as DiscoveryFilters;
     const recommendations = await getRecommendedPartners(currentUserId, filters);
     sendSuccess(res, recommendations, HTTP_STATUS.OK);
   } catch (error) {
@@ -29,7 +30,7 @@ export async function handleSearchStudents(
 ): Promise<void> {
   try {
     const currentUserId = req.user!.id;
-    const filters = req.query as any;
+    const filters = req.query as unknown as Parameters<typeof searchStudents>[1];
     const results = await searchStudents(currentUserId, filters);
     sendSuccess(res, results, HTTP_STATUS.OK);
   } catch (error) {

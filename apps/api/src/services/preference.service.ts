@@ -1,4 +1,5 @@
 import { prisma } from '../config/prisma.js';
+import type { UserPreference } from '@prisma/client';
 import { AppError } from '../middleware/errorHandler.js';
 import { HTTP_STATUS } from '@skillswap/shared';
 import type {
@@ -7,7 +8,7 @@ import type {
   AppTheme,
 } from '@skillswap/shared';
 
-export function formatPreferencesDto(p: any): UserPreferencesDto {
+export function formatPreferencesDto(p: UserPreference): UserPreferencesDto {
   return {
     id: p.id,
     userId: p.userId,

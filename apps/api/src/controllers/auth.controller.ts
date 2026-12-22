@@ -1,7 +1,12 @@
 import type { Request, Response, NextFunction } from 'express';
 import { HTTP_STATUS } from '@skillswap/shared';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
-import { setAuthCookies, clearAuthCookies, COOKIE_REFRESH_NAME } from '../utils/cookies.js';
+import {
+  setAuthCookies,
+  clearAuthCookies,
+  COOKIE_ACCESS_NAME,
+  COOKIE_REFRESH_NAME,
+} from '../utils/cookies.js';
 import {
   registerStudent,
   loginStudent,
@@ -57,7 +62,11 @@ export async function logout(
 ): Promise<void> {
   try {
     const refreshToken = req.cookies?.[COOKIE_REFRESH_NAME];
-    await logoutStudent(refreshToken);
+    const authHeader = req.headers.authorization;
+    const accessToken =
+      req.cookies?.[COOKIE_ACCESS_NAME] ||
+      (authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined);
+    await logoutStudent(refreshToken, accessToken);
     clearAuthCookies(res);
     sendSuccess(res, null, HTTP_STATUS.OK, 'Logged out successfully');
   } catch (error) {

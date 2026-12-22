@@ -121,13 +121,18 @@ export async function performGlobalSearch(
     }));
   }
 
-  // 3. Learning Sessions (Where user is organizer or participant)
+  // 3. Learning Sessions (Where user is organizer or ACCEPTED participant, excluding blocked organizers)
+  const blockedArr = Array.from(blockedUserIds);
   const shouldSearchSessions = type === 'all' || type === 'sessions';
   let sessionResults: SearchResultItem[] = [];
   if (shouldSearchSessions) {
     const sessions = await prisma.learningSession.findMany({
       where: {
-        OR: [{ organizerId: userId }, { participants: { some: { userId } } }],
+        OR: [
+          { organizerId: userId },
+          { participants: { some: { userId, status: 'ACCEPTED' } } },
+        ],
+        ...(blockedArr.length > 0 ? { organizerId: { notIn: blockedArr } } : {}),
         AND: [
           {
             OR: [
@@ -163,7 +168,7 @@ export async function performGlobalSearch(
     }));
   }
 
-  // 4. Learning Resources (Created by user, shared directly, or in sessions the user attends)
+  // 4. Learning Resources (Created by user, or public/shared items excluding blocked creators & pending session invites)
   const shouldSearchResources = type === 'all' || type === 'resources';
   let resourceResults: SearchResultItem[] = [];
   if (shouldSearchResources) {
@@ -171,11 +176,20 @@ export async function performGlobalSearch(
       where: {
         OR: [
           { creatorId: userId },
-          { targetUserId: userId },
           {
-            session: {
-              OR: [{ organizerId: userId }, { participants: { some: { userId } } }],
-            },
+            isPrivate: false,
+            ...(blockedArr.length > 0 ? { creatorId: { notIn: blockedArr } } : {}),
+            OR: [
+              { targetUserId: userId },
+              {
+                session: {
+                  OR: [
+                    { organizerId: userId },
+                    { participants: { some: { userId, status: 'ACCEPTED' } } },
+                  ],
+                },
+              },
+            ],
           },
         ],
         AND: [
@@ -208,13 +222,14 @@ export async function performGlobalSearch(
     }));
   }
 
-  // 5. Code Workspaces (Created by user or where participant)
+  // 5. Code Workspaces (Created by user or where participant, excluding blocked creators)
   const shouldSearchWorkspaces = type === 'all' || type === 'workspaces';
   let workspaceResults: SearchResultItem[] = [];
   if (shouldSearchWorkspaces) {
     const workspaces = await prisma.codeWorkspace.findMany({
       where: {
         OR: [{ creatorId: userId }, { participants: { some: { userId } } }],
+        ...(blockedArr.length > 0 ? { creatorId: { notIn: blockedArr } } : {}),
         AND: [
           {
             OR: [
@@ -243,13 +258,14 @@ export async function performGlobalSearch(
     }));
   }
 
-  // 6. Study Rooms (Created by user or where participant)
+  // 6. Study Rooms (Created by user or active participant, excluding blocked creators)
   const shouldSearchStudyRooms = type === 'all' || type === 'study_rooms';
   let studyRoomResults: SearchResultItem[] = [];
   if (shouldSearchStudyRooms) {
     const studyRooms = await prisma.studyRoom.findMany({
       where: {
-        OR: [{ creatorId: userId }, { participants: { some: { userId } } }],
+        OR: [{ creatorId: userId }, { participants: { some: { userId, leftAt: null } } }],
+        ...(blockedArr.length > 0 ? { creatorId: { notIn: blockedArr } } : {}),
         AND: [
           {
             OR: [

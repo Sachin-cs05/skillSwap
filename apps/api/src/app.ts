@@ -7,7 +7,7 @@ import { requestLogger } from './middleware/requestLogger.js';
 import { notFoundHandler } from './middleware/notFoundHandler.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { globalApiLimiter } from './middleware/rateLimiter.js';
-import { csrfProtection } from './middleware/csrf.js';
+import { csrfProtection, isAllowedOrigin } from './middleware/csrf.js';
 import { apiRoutes } from './routes/index.js';
 
 export function createApp(): Express {
@@ -23,12 +23,8 @@ export function createApp(): Express {
   app.use(
     cors({
       origin: (origin, callback) => {
-        // Allow requests with no origin (mobile, curl) or matching configured/dev origins
-        if (
-          !origin ||
-          origin === env.WEB_ORIGIN ||
-          (env.NODE_ENV === 'development' && /^http:\/\/localhost:(5173|5174|5175)$/.test(origin))
-        ) {
+        // Allow requests with no origin (mobile, curl, same-origin server calls) or matching allowed origins
+        if (!origin || isAllowedOrigin(origin)) {
           callback(null, true);
         } else {
           callback(null, false);
@@ -58,7 +54,7 @@ export function createApp(): Express {
   app.get('/', (_req, res) => {
     res.json({
       success: true,
-      name: 'SkillSwap API',
+      name: 'PeerLume API',
       status: 'online',
       health: '/api/health',
     });

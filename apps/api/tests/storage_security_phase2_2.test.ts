@@ -25,12 +25,14 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
     id: 'user-alice-sec22',
     email: 'alice.sec22@university.edu',
     fullName: 'Alice Security',
+    isEmailVerified: true,
   };
 
   const studentBob = {
     id: 'user-bob-sec22',
     email: 'bob.sec22@university.edu',
     fullName: 'Bob Security',
+    isEmailVerified: true,
   };
 
   const tokenAlice = generateAccessToken({ userId: studentAlice.id, email: studentAlice.email });
@@ -42,6 +44,9 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
   beforeEach(() => {
     vi.restoreAllMocks();
     storageService.resetProvider();
+    vi.spyOn(prisma.user, 'findUnique').mockResolvedValue({ isEmailVerified: true } as any);
+    vi.spyOn(prisma.userBlock, 'findFirst').mockResolvedValue(null);
+    vi.spyOn(prisma.userBlock, 'findMany').mockResolvedValue([]);
 
     mockS3Client = {
       send: vi.fn(),
@@ -264,7 +269,7 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
         session: {
           id: 'session-shared',
           organizerId: studentAlice.id,
-          participants: [{ userId: studentBob.id }],
+          participants: [{ userId: studentBob.id, status: 'ACCEPTED' }],
         },
       } as any);
 
@@ -287,7 +292,7 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
         session: {
           id: 'session-shared-1',
           organizerId: studentAlice.id,
-          participants: [{ userId: studentBob.id }],
+          participants: [{ userId: studentBob.id, status: 'ACCEPTED' }],
         },
       } as any);
 
@@ -975,7 +980,7 @@ describe('Phase 2.2: Comprehensive Secure File Upload & Download Lifecycle', () 
         session: {
           id: 'session-collab',
           organizerId: studentAlice.id,
-          participants: [{ userId: studentBob.id }], // Bob IS authorized participant
+          participants: [{ userId: studentBob.id, status: 'ACCEPTED' }], // Bob IS authorized participant
         },
       } as any);
 

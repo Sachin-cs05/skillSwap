@@ -3,6 +3,17 @@ import { HTTP_STATUS } from '@skillswap/shared';
 import { sendSuccess } from '../utils/apiResponse.js';
 import * as codeWorkspaceService from '../services/codeWorkspace.service.js';
 import { codeSyncService } from '../services/codeSync.service.js';
+import { authorizeCodeWorkspaceAccess } from '../services/codeWorkspaceAuth.service.js';
+import { AppError } from '../middleware/errorHandler.js';
+import {
+  addCodeParticipantBodySchema,
+  createCodeDocumentBodySchema,
+  createCodeWorkspaceBodySchema,
+  saveCodeDocumentBodySchema,
+  updateCodeDocumentBodySchema,
+  updateCodeParticipantRoleBodySchema,
+  updateCodeWorkspaceBodySchema,
+} from '../validations/codeWorkspace.validation.js';
 
 export async function handleCreateWorkspace(
   req: Request,
@@ -11,7 +22,15 @@ export async function handleCreateWorkspace(
 ): Promise<void> {
   try {
     const userId = req.user!.id;
-    const workspace = await codeWorkspaceService.createCodeWorkspace(userId, req.body);
+    const parsed = createCodeWorkspaceBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0]?.message || 'Invalid workspace payload', HTTP_STATUS.BAD_REQUEST);
+    }
+    const workspace = await codeWorkspaceService.createCodeWorkspace(userId, {
+      ...parsed.data,
+      description: parsed.data.description ?? undefined,
+      sessionId: parsed.data.sessionId ?? undefined,
+    });
     sendSuccess(res, workspace, HTTP_STATUS.CREATED, 'Code workspace created successfully');
   } catch (error) {
     next(error);
@@ -55,7 +74,14 @@ export async function handleUpdateWorkspace(
   try {
     const userId = req.user!.id;
     const workspaceId = req.params.workspaceId as string;
-    const updated = await codeWorkspaceService.updateCodeWorkspace(userId, workspaceId, req.body);
+    const parsed = updateCodeWorkspaceBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0]?.message || 'Invalid update payload', HTTP_STATUS.BAD_REQUEST);
+    }
+    const updated = await codeWorkspaceService.updateCodeWorkspace(userId, workspaceId, {
+      ...parsed.data,
+      description: parsed.data.description ?? undefined,
+    });
     sendSuccess(res, updated, HTTP_STATUS.OK, 'Workspace updated successfully');
   } catch (error) {
     next(error);
@@ -85,7 +111,11 @@ export async function handleAddParticipant(
   try {
     const userId = req.user!.id;
     const workspaceId = req.params.workspaceId as string;
-    const participant = await codeWorkspaceService.addWorkspaceParticipant(userId, workspaceId, req.body);
+    const parsed = addCodeParticipantBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0]?.message || 'Invalid collaborator payload', HTTP_STATUS.BAD_REQUEST);
+    }
+    const participant = await codeWorkspaceService.addWorkspaceParticipant(userId, workspaceId, parsed.data);
     sendSuccess(res, participant, HTTP_STATUS.CREATED, 'Collaborator added successfully');
   } catch (error) {
     next(error);
@@ -101,8 +131,16 @@ export async function handleUpdateParticipantRole(
     const userId = req.user!.id;
     const workspaceId = req.params.workspaceId as string;
     const participantId = req.params.participantId as string;
-    const { role } = req.body;
-    const updated = await codeWorkspaceService.updateParticipantRole(userId, workspaceId, participantId, role);
+    const parsed = updateCodeParticipantRoleBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0]?.message || 'Invalid participant role', HTTP_STATUS.BAD_REQUEST);
+    }
+    const updated = await codeWorkspaceService.updateParticipantRole(
+      userId,
+      workspaceId,
+      participantId,
+      parsed.data.role
+    );
     sendSuccess(res, updated, HTTP_STATUS.OK, 'Participant role updated successfully');
   } catch (error) {
     next(error);
@@ -133,7 +171,15 @@ export async function handleCreateDocument(
   try {
     const userId = req.user!.id;
     const workspaceId = req.params.workspaceId as string;
-    const doc = await codeWorkspaceService.createCodeDocument(userId, workspaceId, req.body);
+    const parsed = createCodeDocumentBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0]?.message || 'Invalid document payload', HTTP_STATUS.BAD_REQUEST);
+    }
+    const doc = await codeWorkspaceService.createCodeDocument(userId, workspaceId, {
+      title: parsed.data.title,
+      language: parsed.data.language || 'typescript',
+      content: parsed.data.content,
+    });
     sendSuccess(res, doc, HTTP_STATUS.CREATED, 'Document created successfully');
   } catch (error) {
     next(error);
@@ -149,7 +195,11 @@ export async function handleUpdateDocument(
     const userId = req.user!.id;
     const workspaceId = req.params.workspaceId as string;
     const documentId = req.params.documentId as string;
-    const updated = await codeWorkspaceService.updateCodeDocument(userId, workspaceId, documentId, req.body);
+    const parsed = updateCodeDocumentBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0]?.message || 'Invalid document update payload', HTTP_STATUS.BAD_REQUEST);
+    }
+    const updated = await codeWorkspaceService.updateCodeDocument(userId, workspaceId, documentId, parsed.data);
     sendSuccess(res, updated, HTTP_STATUS.OK, 'Document updated successfully');
   } catch (error) {
     next(error);
@@ -181,8 +231,19 @@ export async function handleSaveDocument(
     const userId = req.user!.id;
     const workspaceId = req.params.workspaceId as string;
     const documentId = req.params.documentId as string;
-    const { description } = req.body;
-    const result = await codeSyncService.saveDocumentNow(userId, workspaceId, documentId, description);
+    const parsed = saveCodeDocumentBodySchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0]?.message || 'Invalid save payload', HTTP_STATUS.BAD_REQUEST);
+    }
+
+    await authorizeCodeWorkspaceAccess(userId, workspaceId, 'SAVE_DOCUMENT', { documentId });
+
+    const result = await codeSyncService.saveDocumentNow(
+      userId,
+      workspaceId,
+      documentId,
+      parsed.data.description
+    );
     sendSuccess(res, result, HTTP_STATUS.OK, 'Document saved successfully');
   } catch (error) {
     next(error);

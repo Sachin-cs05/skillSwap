@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { env } from '../config/env.js';
+import { env, getAllowedWebOrigins } from '../config/env.js';
 import { HTTP_STATUS } from '@skillswap/shared';
 import { sendError } from '../utils/apiResponse.js';
 import { COOKIE_ACCESS_NAME, COOKIE_REFRESH_NAME } from '../utils/cookies.js';
@@ -11,9 +11,10 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  */
 export function isAllowedOrigin(origin: string | undefined): boolean {
   if (!origin) return false;
-  if (origin === env.WEB_ORIGIN) return true;
+  const normalizedOrigin = origin.trim().replace(/\/+$/, '');
+  if (getAllowedWebOrigins(env.WEB_ORIGIN).includes(normalizedOrigin)) return true;
   if (env.NODE_ENV === 'development' || env.NODE_ENV === 'test') {
-    if (/^http:\/\/localhost:(5173|5174|5175)$/.test(origin)) return true;
+    if (/^http:\/\/localhost:(5173|5174|5175)$/.test(normalizedOrigin)) return true;
   }
   return false;
 }
@@ -40,12 +41,13 @@ export function csrfProtection(req: Request, res: Response, next: NextFunction):
     req.cookies?.[COOKIE_ACCESS_NAME] || req.cookies?.[COOKIE_REFRESH_NAME]
   );
 
-  // If the request does not carry auth cookies, CSRF via ambient credentials is not possible
-  if (!hasAuthCookie) {
+  // Explicit Bearer-only requests (without auth cookies) are exempt from browser CSRF
+  const hasBearerHeader = Boolean(req.headers.authorization?.startsWith('Bearer '));
+  if (!hasAuthCookie && hasBearerHeader) {
     return next();
   }
 
-  // For cookie-authenticated mutating requests, inspect Origin or Referer header
+  // Extract browser-supplied Origin or Referer header
   let requestOrigin: string | undefined = req.headers.origin;
   if (!requestOrigin && req.headers.referer) {
     try {
@@ -53,6 +55,21 @@ export function csrfProtection(req: Request, res: Response, next: NextFunction):
     } catch {
       requestOrigin = 'invalid';
     }
+  }
+
+  // Even for unauthenticated entrypoints (e.g., login, register, refresh via form),
+  // block explicit untrusted browser Origin/Referer headers to prevent login CSRF.
+  if (!hasAuthCookie) {
+    if (requestOrigin && !isAllowedOrigin(requestOrigin)) {
+      sendError(
+        res,
+        HTTP_STATUS.FORBIDDEN,
+        'CSRF_FORBIDDEN',
+        'Cross-site request forgery protection: Untrusted request origin'
+      );
+      return;
+    }
+    return next();
   }
 
   // In test environments, allow requests without an explicit Origin header

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { useScrollReveal } from '../../hooks/useScrollReveal.js';
 
 interface FAQItem {
   id: string;
@@ -11,133 +10,81 @@ interface FAQItem {
 const FAQS: FAQItem[] = [
   {
     id: 'faq-1',
-    question: 'What is SkillSwap?',
+    question: 'Who is PeerLume designed for?',
     answer:
-      'SkillSwap is a dedicated peer-to-peer student collaboration platform. It helps students connect with study partners, schedule focused academic blocks, chat in real time, pair-program using a shared multi-cursor code editor, and collaborate on infinite digital whiteboards.',
+      'PeerLume is built for university and college students who want structured peer learning—connecting study partners by complementary teaching skills, learning goals, and academic context.',
   },
   {
     id: 'faq-2',
-    question: 'How does the partner discovery algorithm find matching peers?',
+    question: 'How does partner discovery rank potential study partners?',
     answer:
-      'SkillSwap matches students based on several academic dimensions: currently enrolled courses, shared learning goals, complementary skills (e.g. one student strong in Algorithms helping another who excels in Databases), university branch, semester, and overlapping availability.',
+      'Partner discovery evaluates overlapping goals, complementary skills, institution, branch, semester, language, and learning mode preferences, and displays concise reasons for each recommendation.',
   },
   {
     id: 'faq-3',
-    question: 'Can I connect with classmates from my own college?',
+    question: 'Can collaborators edit code and run programs inside code workspaces?',
     answer:
-      'Yes. When setting up your profile, you can specify your university or college. You can search specifically for peers within your own institution or connect with students across other colleges studying the same curriculum.',
+      'Code workspaces provide multi-file collaborative editing powered by Monaco Editor and Yjs synchronization, role-based access (Owner, Editor, Viewer), starter templates, and manual/auto revision history. Arbitrary server-side code execution is intentionally disabled for security.',
   },
   {
     id: 'faq-4',
-    question: 'Is SkillSwap free to use for students?',
+    question: 'What audio and video capabilities are currently supported?',
     answer:
-      'Yes, SkillSwap is completely free for students. Our mission is to democratize high-quality academic peer collaboration with zero subscription paywalls, ads, or commercial distractions.',
+      'Direct messages support one-to-one peer WebRTC audio and video calling. Study rooms include a local camera/microphone preview panel while full multi-party group video calling is scheduled for a future milestone.',
   },
   {
     id: 'faq-5',
-    question: 'Does SkillSwap support built-in audio and video calling?',
+    question: 'How are accounts and collaboration rooms protected?',
     answer:
-      'Yes. SkillSwap integrates native peer-to-peer WebRTC audio and video calling directly in your browser. You can talk through tough derivations and code reviews with sub-30ms latency without installing third-party meeting software.',
-  },
-  {
-    id: 'faq-6',
-    question: 'Can we write code collaboratively in real time?',
-    answer:
-      'Absolutely. SkillSwap includes a collaborative Monaco Editor (the same technology behind VS Code) powered by Yjs CRDT synchronization. Multiple students can edit the same files simultaneously with distinct color-coded cursors across 9+ programming languages including TypeScript, Python, C++, and Java.',
-  },
-  {
-    id: 'faq-7',
-    question: 'How does session scheduling work?',
-    answer:
-      'You can propose a study session with a specific topic, time, and agenda. Your partner receives an instant notification to accept, decline, or suggest an alternate time. Confirmed sessions automatically sync with calendar apps via .ics exports and dispatch timely reminder alerts.',
-  },
-  {
-    id: 'faq-8',
-    question: 'How does SkillSwap protect student privacy and account safety?',
-    answer:
-      'Student security is foundational. All passwords are encrypted using state-of-the-art Argon2id hashing, API endpoints are safeguarded with strict JWT session verification and Helmet headers, and personal contact details are never exposed to advertisers or third parties.',
+      'Passwords use Argon2id hashing, sessions rely on HttpOnly JWT cookies with refresh-session validation and CSRF checks, social and workspace features require a verified email address, and every whiteboard, code document, resource, and chat room validates membership and blocks on the server.',
   },
 ];
 
 export const FAQSection: React.FC = () => {
   const [openId, setOpenId] = useState<string | null>('faq-1');
-  const { ref, isVisible } = useScrollReveal({ threshold: 0.15 });
-
-  const toggleFAQ = (id: string) => {
-    setOpenId((prev) => (prev === id ? null : id));
-  };
 
   return (
-    <section id="faq" ref={ref} className="py-16 md:py-24 bg-background-secondary/30 border-b border-border/40 scroll-mt-16">
+    <section id="faq" className="py-14 sm:py-20 bg-background border-b border-border scroll-mt-16">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div
-          className={`text-center space-y-4 mb-12 transition-all duration-700 ease-out ${
-            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-          }`}
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-border bg-card text-foreground-secondary text-xs font-medium">
-            <span>Got Questions?</span>
-          </div>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight">
-            Frequently Asked Questions.
+        <div className="space-y-2 mb-8">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">FAQ</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+            Common student questions
           </h2>
-          <p className="text-base sm:text-lg text-foreground-secondary leading-relaxed font-normal">
-            Everything you need to know about the platform, collaborative features, and security.
-          </p>
         </div>
 
-        {/* Accordion List with CSS Grid Smooth Transition */}
-        <div
-          className={`space-y-3 transition-all duration-700 delay-150 ease-out ${
-            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-          }`}
-        >
+        <div className="divide-y divide-border rounded-xl border border-border bg-card overflow-hidden">
           {FAQS.map((faq) => {
             const isOpen = openId === faq.id;
             return (
-              <div
-                key={faq.id}
-                className={`rounded-xl border transition-all duration-200 overflow-hidden ${
-                  isOpen
-                    ? 'border-border-strong bg-card shadow-xs'
-                    : 'border-border bg-card/60 hover:bg-card hover:border-border-strong/70'
-                }`}
-              >
+              <div key={faq.id}>
                 <button
                   type="button"
                   id={`btn-${faq.id}`}
                   aria-expanded={isOpen}
                   aria-controls={`panel-${faq.id}`}
-                  onClick={() => toggleFAQ(faq.id)}
-                  className="w-full p-4 sm:p-5 flex items-center justify-between text-left gap-4 cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring focus:ring-inset"
+                  onClick={() => setOpenId((prev) => (prev === faq.id ? null : faq.id))}
+                  className="w-full px-5 py-4 flex items-center justify-between text-left gap-4 hover:bg-surface-hover/50 transition-colors cursor-pointer"
                 >
                   <span className="text-sm sm:text-base font-semibold text-foreground">
                     {faq.question}
                   </span>
-                  <div
-                    className={`w-7 h-7 rounded-lg bg-surface-hover border border-border flex items-center justify-center shrink-0 transition-transform duration-300 ease-out ${
-                      isOpen ? 'rotate-180 bg-surface-hover/90 border-foreground/30' : 'rotate-0'
+                  <ChevronDown
+                    className={`w-4 h-4 text-foreground-secondary shrink-0 transition-transform duration-150 ${
+                      isOpen ? 'rotate-180' : ''
                     }`}
-                  >
-                    <ChevronDown className="w-4 h-4 text-foreground" />
-                  </div>
+                    aria-hidden="true"
+                  />
                 </button>
 
-                {/* CSS Grid Smooth Expand / Collapse Container */}
                 <div
                   id={`panel-${faq.id}`}
                   role="region"
                   aria-labelledby={`btn-${faq.id}`}
-                  className={`accordion-grid overflow-hidden ${
-                    isOpen ? 'accordion-grid-expanded' : 'accordion-grid-collapsed'
-                  }`}
+                  hidden={!isOpen}
+                  className="px-5 pb-4 text-sm text-foreground-secondary leading-relaxed"
                 >
-                  <div className="min-h-0">
-                    <div className="px-4 pb-5 sm:px-5 sm:pb-6 text-xs sm:text-sm text-foreground-secondary leading-relaxed border-t border-border/40 pt-3">
-                      {faq.answer}
-                    </div>
-                  </div>
+                  {faq.answer}
                 </div>
               </div>
             );

@@ -1,51 +1,75 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-
 import type {
   FriendConnectionDto,
   FriendRequestDto,
   SavedPartnerDto,
   UserBlockDto,
   StudentSearchItem,
+  SkillExchangeDto,
 } from '@skillswap/shared';
 import {
-  Users,
-  UserPlus,
+  ArrowLeftRight,
   Bookmark,
-  ShieldAlert,
-  Search,
+  Calendar,
   Check,
-  X,
-  MessageSquare,
-  UserMinus,
   ExternalLink,
   GraduationCap,
+  MessageSquare,
   RefreshCw,
+  Search,
+  ShieldAlert,
+  UserMinus,
+  UserPlus,
+  Users,
+  X,
 } from 'lucide-react';
-import { Button } from '../../components/ui/Button.js';
-import { EmptyState } from '../../components/ui/EmptyState.js';
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  Dialog,
+  EmptyState,
+  FormLabel,
+  Input,
+  PageHeader,
+  Select,
+  Skeleton,
+  Tabs,
+} from '../../components/ui/index.js';
+import { PageContainer } from '../../layouts/PageContainer.js';
 import { StudentProfileModal } from '../../components/connections/StudentProfileModal.js';
+import { SkillExchangeModal } from '../../components/connections/SkillExchangeModal.js';
+import { useAuth } from '../../context/AuthContext.js';
 import { api } from '../../services/api.js';
 
 export const ConnectionsPage: React.FC = () => {
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'friends' | 'requests' | 'saved' | 'blocked'>('friends');
+  const [activeTab, setActiveTab] = useState<'friends' | 'requests' | 'exchanges' | 'saved' | 'blocked'>('friends');
   const [requestsSubTab, setRequestsSubTab] = useState<'incoming' | 'outgoing'>('incoming');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Data states
   const [friends, setFriends] = useState<FriendConnectionDto[]>([]);
   const [incomingRequests, setIncomingRequests] = useState<FriendRequestDto[]>([]);
   const [outgoingRequests, setOutgoingRequests] = useState<FriendRequestDto[]>([]);
+  const [exchanges, setExchanges] = useState<SkillExchangeDto[]>([]);
   const [savedPartners, setSavedPartners] = useState<SavedPartnerDto[]>([]);
   const [blockedStudents, setBlockedStudents] = useState<UserBlockDto[]>([]);
 
-  // Modal states
   const [selectedStudent, setSelectedStudent] = useState<StudentSearchItem | null>(null);
-  const [unfriendConfirmId, setUnfriendConfirmId] = useState<string | null>(null);
+  const [exchangeTarget, setExchangeTarget] = useState<StudentSearchItem | null>(null);
+  const [counterTarget, setCounterTarget] = useState<SkillExchangeDto | null>(null);
+  const [counterTime, setCounterTime] = useState('');
+  const [counterDuration, setCounterDuration] = useState(60);
+  const [counterNotes, setCounterNotes] = useState('');
+  const [unfriendConfirmTarget, setUnfriendConfirmTarget] = useState<{ id: string; name: string } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
 
   const fetchTabContent = useCallback(async () => {
@@ -63,8 +87,16 @@ export const ConnectionsPage: React.FC = () => {
         api.connections.getOutgoingRequests(),
       ]);
       setLoading(false);
+      if (inRes.error || outRes.error) {
+        setError(inRes.error || outRes.error);
+      }
       if (inRes.data) setIncomingRequests(inRes.data);
       if (outRes.data) setOutgoingRequests(outRes.data);
+    } else if (activeTab === 'exchanges') {
+      const res = await api.skillExchanges.list();
+      setLoading(false);
+      if (res.error) setError(res.error);
+      else if (res.data) setExchanges(res.data);
     } else if (activeTab === 'saved') {
       const res = await api.savedPartners.getSavedPartners();
       setLoading(false);
@@ -82,552 +114,602 @@ export const ConnectionsPage: React.FC = () => {
     fetchTabContent();
   }, [fetchTabContent]);
 
-  // Request actions
   const handleAcceptRequest = async (requestId: string) => {
     setActionLoading(true);
+    setError(null);
     const res = await api.connections.acceptRequest(requestId);
     setActionLoading(false);
-    if (!res.error) {
-      setIncomingRequests((prev) => prev.filter((r) => r.id !== requestId));
-      fetchTabContent();
+    if (res.error) {
+      setError(res.error);
+      return;
     }
+    setIncomingRequests((prev) => prev.filter((r) => r.id !== requestId));
+    fetchTabContent();
   };
 
   const handleDeclineRequest = async (requestId: string) => {
     setActionLoading(true);
+    setError(null);
     const res = await api.connections.declineRequest(requestId);
     setActionLoading(false);
-    if (!res.error) {
-      setIncomingRequests((prev) => prev.filter((r) => r.id !== requestId));
+    if (res.error) {
+      setError(res.error);
+      return;
     }
+    setIncomingRequests((prev) => prev.filter((r) => r.id !== requestId));
   };
 
   const handleCancelOutgoing = async (requestId: string) => {
     setActionLoading(true);
+    setError(null);
     const res = await api.connections.cancelRequest(requestId);
     setActionLoading(false);
-    if (!res.error) {
-      setOutgoingRequests((prev) => prev.filter((r) => r.id !== requestId));
+    if (res.error) {
+      setError(res.error);
+      return;
     }
+    setOutgoingRequests((prev) => prev.filter((r) => r.id !== requestId));
   };
 
-  const handleRemoveFriend = async (connectionId: string) => {
+  const handleConfirmRemoveFriend = async () => {
+    if (!unfriendConfirmTarget) return;
     setActionLoading(true);
-    const res = await api.connections.removeFriend(connectionId);
+    setError(null);
+    const res = await api.connections.removeFriend(unfriendConfirmTarget.id);
     setActionLoading(false);
-    setUnfriendConfirmId(null);
-    if (!res.error) {
-      setFriends((prev) => prev.filter((f) => f.id !== connectionId));
+    if (res.error) {
+      setError(res.error);
+      setUnfriendConfirmTarget(null);
+      return;
     }
+    setFriends((prev) => prev.filter((f) => f.id !== unfriendConfirmTarget.id));
+    setUnfriendConfirmTarget(null);
   };
 
   const handleRemoveSaved = async (studentId: string) => {
     setActionLoading(true);
+    setError(null);
     const res = await api.savedPartners.removeSavedPartner(studentId);
     setActionLoading(false);
-    if (!res.error) {
-      setSavedPartners((prev) => prev.filter((s) => s.savedStudentId !== studentId));
+    if (res.error) {
+      setError(res.error);
+      return;
     }
+    setSavedPartners((prev) => prev.filter((s) => s.savedStudentId !== studentId));
   };
 
   const handleUnblock = async (studentId: string) => {
     setActionLoading(true);
+    setError(null);
     const res = await api.blocks.unblockStudent(studentId);
     setActionLoading(false);
-    if (!res.error) {
-      setBlockedStudents((prev) => prev.filter((b) => b.blockedId !== studentId));
+    if (res.error) {
+      setError(res.error);
+      return;
     }
+    setBlockedStudents((prev) => prev.filter((b) => b.blockedId !== studentId));
   };
 
   return (
-    <div className="py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header Title */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-              Friends &amp; Connections
-            </h1>
-            <p className="text-xs sm:text-sm text-foreground-muted mt-1 font-normal">
-              Manage your peer learning network, study circles, and connection requests.
-            </p>
-          </div>
-
-          <button
+    <PageContainer className="space-y-6">
+      <PageHeader
+        title="Connections"
+        description="Manage connected study partners, pending requests, saved bookmarks, and blocked accounts."
+        actions={
+          <Button
+            variant="outline"
+            size="icon"
             onClick={fetchTabContent}
             disabled={loading}
-            className="self-start sm:self-auto p-2 rounded-lg bg-card border border-border text-foreground-muted hover:text-foreground shadow-xs transition-colors cursor-pointer"
+            aria-label="Refresh connections"
             title="Refresh"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
-        </div>
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+          </Button>
+        }
+      />
 
-        {error && (
-          <div className="p-3.5 rounded-lg bg-card border border-rose-500/30 text-rose-500 text-xs">
-            {error}
+      {error && (
+        <Alert variant="error" onClose={() => setError(null)}>
+          {error}
+        </Alert>
+      )}
+
+      <Tabs
+        activeTab={activeTab}
+        onChange={(tab) => setActiveTab(tab as typeof activeTab)}
+        ariaLabel="Connections categories"
+        tabs={[
+          { id: 'friends', label: 'Connected', icon: <Users className="w-4 h-4" />, badge: friends.length || undefined },
+          { id: 'requests', label: 'Requests', icon: <UserPlus className="w-4 h-4" />, badge: incomingRequests.length || undefined },
+          {
+            id: 'exchanges',
+            label: 'Skill Exchanges',
+            icon: <ArrowLeftRight className="w-4 h-4" />,
+            badge:
+              exchanges.filter(
+                (ex) =>
+                  (ex.status === 'PENDING' && ex.recipientId === user?.id) ||
+                  (ex.status === 'COUNTER_PROPOSED' && ex.respondedById !== user?.id)
+              ).length || undefined,
+          },
+          { id: 'saved', label: 'Saved', icon: <Bookmark className="w-4 h-4" />, badge: savedPartners.length || undefined },
+          { id: 'blocked', label: 'Blocked', icon: <ShieldAlert className="w-4 h-4" /> },
+        ]}
+      />
+
+      {/* Connected Students Tab */}
+      {activeTab === 'friends' && (
+        <div className="space-y-5">
+          <div className="max-w-md">
+            <Input
+              aria-label="Search connected students"
+              placeholder="Search connected students..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              leftIcon={<Search className="w-4 h-4" />}
+            />
           </div>
-        )}
 
-        {/* Tab Navigation */}
-        <div className="flex overflow-x-auto pb-1 scrollbar-none border-b border-border gap-2">
-          <button
-            onClick={() => setActiveTab('friends')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-md font-semibold text-xs sm:text-sm transition-all shrink-0 cursor-pointer ${
-              activeTab === 'friends'
-                ? 'bg-foreground text-background shadow-xs'
-                : 'text-foreground-secondary hover:text-foreground hover:bg-surface-hover'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span>Friends</span>
-            {friends.length > 0 && (
-              <span className="px-1.5 py-0.2 rounded font-mono text-[10px] bg-background text-foreground font-bold">
-                {friends.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('requests')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-md font-semibold text-xs sm:text-sm transition-all shrink-0 cursor-pointer ${
-              activeTab === 'requests'
-                ? 'bg-foreground text-background shadow-xs'
-                : 'text-foreground-secondary hover:text-foreground hover:bg-surface-hover'
-            }`}
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>Connection Requests</span>
-            {incomingRequests.length > 0 && (
-              <span className="px-1.5 py-0.2 rounded font-mono text-[10px] bg-background text-foreground font-bold">
-                {incomingRequests.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('saved')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-md font-semibold text-xs sm:text-sm transition-all shrink-0 cursor-pointer ${
-              activeTab === 'saved'
-                ? 'bg-foreground text-background shadow-xs'
-                : 'text-foreground-secondary hover:text-foreground hover:bg-surface-hover'
-            }`}
-          >
-            <Bookmark className="w-3.5 h-3.5" />
-            <span>Saved Partners</span>
-            {savedPartners.length > 0 && (
-              <span className="px-1.5 py-0.2 rounded font-mono text-[10px] bg-background text-foreground font-bold">
-                {savedPartners.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('blocked')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-md font-semibold text-xs sm:text-sm transition-all shrink-0 cursor-pointer ${
-              activeTab === 'blocked'
-                ? 'bg-foreground text-background shadow-xs'
-                : 'text-foreground-secondary hover:text-foreground hover:bg-surface-hover'
-            }`}
-          >
-            <ShieldAlert className="w-3.5 h-3.5" />
-            <span>Blocked</span>
-          </button>
-        </div>
-
-        {/* Tab 1: Friends List */}
-        {activeTab === 'friends' && (
-          <div className="space-y-5">
-            {/* Search Friends */}
-            <div className="relative max-w-md">
-              <Search className="w-3.5 h-3.5 text-foreground-muted absolute left-3 top-3" />
-              <input
-                type="text"
-                placeholder="Search within your connections..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-card border border-border text-xs sm:text-sm text-foreground placeholder:text-foreground-muted focus:outline-none focus:border-foreground transition-colors shadow-2xs"
-              />
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true">
+              {[...Array(3)].map((_, i) => (
+                <Card key={i} className="p-5 h-44 space-y-3">
+                  <Skeleton className="h-10 w-10 rounded-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-3 w-1/2" />
+                </Card>
+              ))}
             </div>
-
-            {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {[...Array(3)].map((_, i) => (
-                  <div key={i} className="animate-pulse bg-card rounded-xl p-5 h-44 border border-border shadow-xs" />
-                ))}
-              </div>
-            ) : friends.length === 0 ? (
-              <EmptyState
-                icon={<Users className="w-6 h-6" />}
-                title="No friends yet"
-                description="Find a study partner in Discover with mutual skills and learning goals."
-                action={{
-                  label: 'Find Study Partners',
-                  href: '/discover',
-                }}
-              />
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {friends.map((item) => (
-                  <div
-                    key={item.id}
-                    className="bg-card border border-border hover:border-border-strong rounded-xl p-5 shadow-xs transition-all flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-3 mb-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-lg bg-surface-hover border border-border flex items-center justify-center text-foreground font-bold text-sm shrink-0">
-                            {item.student.fullName.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <h3 className="font-bold text-foreground text-sm">{item.student.fullName}</h3>
-                            <div className="flex items-center gap-1.5 text-xs text-foreground-secondary">
-                              <GraduationCap className="w-3.5 h-3.5 text-foreground-muted shrink-0" />
-                              <span className="truncate max-w-[150px]">{item.student.college}</span>
-                            </div>
-                            <div className="text-[11px] text-foreground-muted">
-                              {item.student.branch} • {item.student.semester}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Chat Entry Point */}
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/chat?userId=${item.student.id}`)}
-                          className="p-2 rounded-lg bg-background hover:bg-surface-hover border border-border text-foreground transition-all cursor-pointer"
-                          title="Message student"
-                          aria-label="Message student"
-                        >
-                          <MessageSquare className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      {/* Skills Preview */}
-                      <div className="space-y-1.5 mb-3 text-xs">
-                        <span className="text-[10px] text-foreground-muted font-semibold uppercase tracking-wider block">
-                          Teaches
-                        </span>
-                        <div className="flex flex-wrap gap-1">
-                          {item.student.teachingSkills.slice(0, 3).map((s, idx) => (
-                            <span
-                              key={idx}
-                              className="px-2 py-0.5 rounded text-[11px] font-medium bg-surface-hover text-foreground border border-border"
-                            >
-                              {s.name}
-                            </span>
-                          ))}
+          ) : friends.length === 0 ? (
+            <EmptyState
+              icon={<Users className="w-6 h-6" />}
+              title="No connected partners yet"
+              description="Explore compatible study partners in Discover to send connection requests."
+              action={{ label: 'Find Study Partners', href: '/discover' }}
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {friends.map((item) => (
+                <Card key={item.id} className="p-5 flex flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Avatar src={item.student.avatarUrl} name={item.student.fullName} size="md" />
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-foreground text-sm truncate">
+                            {item.student.fullName}
+                          </h3>
+                          <p className="flex items-center gap-1 text-xs text-foreground-secondary truncate">
+                            <GraduationCap className="w-3.5 h-3.5 text-foreground-muted shrink-0" aria-hidden="true" />
+                            <span className="truncate">{item.student.college}</span>
+                          </p>
+                          <p className="text-xs text-foreground-muted truncate">
+                            {item.student.branch} · {item.student.semester}
+                          </p>
                         </div>
                       </div>
+
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => navigate(`/chat?userId=${encodeURIComponent(item.student.id)}`)}
+                        aria-label={`Message ${item.student.fullName}`}
+                        title="Message"
+                      >
+                        <MessageSquare className="w-4 h-4" />
+                      </Button>
                     </div>
 
-                    {/* Card Actions */}
-                    <div className="pt-3 border-t border-border flex items-center justify-between">
+                    {item.student.teachingSkills.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {item.student.teachingSkills.slice(0, 3).map((s, idx) => (
+                          <Badge key={idx} variant="neutral" size="sm">
+                            {s.name}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => setSelectedStudent(item.student)}
-                        leftIcon={<ExternalLink className="w-3.5 h-3.5" />}
-                        className="text-xs"
+                        leftIcon={<ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />}
                       >
                         Profile
                       </Button>
-
-                      {unfriendConfirmId === item.id ? (
-                        <div className="flex items-center gap-1.5 animate-fade-in">
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            isLoading={actionLoading}
-                            onClick={() => handleRemoveFriend(item.id)}
-                            className="text-xs px-2 py-1"
-                          >
-                            Confirm
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setUnfriendConfirmId(null)}
-                            className="text-xs px-2 py-1"
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setUnfriendConfirmId(item.id)}
-                          leftIcon={<UserMinus className="w-3.5 h-3.5" />}
-                          className="text-xs text-foreground-muted hover:text-rose-500"
-                        >
-                          Remove
-                        </Button>
-                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setExchangeTarget(item.student)}
+                        leftIcon={<ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />}
+                      >
+                        Exchange
+                      </Button>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Tab 2: Requests (Incoming & Outgoing) */}
-        {activeTab === 'requests' && (
-          <div className="space-y-5">
-            <div className="flex gap-2 border-b border-border pb-2">
-              <button
-                onClick={() => setRequestsSubTab('incoming')}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                  requestsSubTab === 'incoming'
-                    ? 'bg-surface-hover text-foreground border border-border'
-                    : 'text-foreground-secondary hover:text-foreground'
-                }`}
-              >
-                Incoming ({incomingRequests.length})
-              </button>
-              <button
-                onClick={() => setRequestsSubTab('outgoing')}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                  requestsSubTab === 'outgoing'
-                    ? 'bg-surface-hover text-foreground border border-border'
-                    : 'text-foreground-secondary hover:text-foreground'
-                }`}
-              >
-                Outgoing ({outgoingRequests.length})
-              </button>
-            </div>
-
-            {requestsSubTab === 'incoming' ? (
-              incomingRequests.length === 0 ? (
-                <EmptyState
-                  icon={<UserPlus className="w-6 h-6" />}
-                  title="No incoming requests"
-                  description="You have no pending requests. Connect with study partners in Discover to start collaborating."
-                  action={{
-                    label: 'Explore Partners',
-                    href: '/discover',
-                    variant: 'outline',
-                  }}
-                />
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {incomingRequests.map((req) => (
-                    <div
-                      key={req.id}
-                      className="bg-card border border-border rounded-xl p-5 shadow-xs space-y-3.5"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-surface-hover border border-border flex items-center justify-center font-bold text-foreground text-xs">
-                          {req.sender.fullName.charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-foreground text-xs sm:text-sm">{req.sender.fullName}</h4>
-                          <span className="text-xs text-foreground-muted block truncate max-w-[160px]">
-                            {req.sender.college}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="text-xs text-foreground-secondary">
-                        <span className="text-foreground-muted block mb-1">Teaches:</span>
-                        <div className="flex flex-wrap gap-1">
-                          {req.sender.teachingSkills.slice(0, 3).map((s, idx) => (
-                            <span
-                              key={idx}
-                              className="px-2 py-0.5 rounded bg-surface-hover border border-border text-foreground text-[10px] font-medium"
-                            >
-                              {s.name}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="pt-2 border-t border-border flex items-center justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          isLoading={actionLoading}
-                          onClick={() => handleDeclineRequest(req.id)}
-                          className="text-xs"
-                        >
-                          Decline
-                        </Button>
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          isLoading={actionLoading}
-                          onClick={() => handleAcceptRequest(req.id)}
-                          leftIcon={<Check className="w-3.5 h-3.5" />}
-                          className="text-xs"
-                        >
-                          Accept
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )
-            ) : outgoingRequests.length === 0 ? (
-              <EmptyState
-                icon={<UserPlus className="w-6 h-6" />}
-                title="No outgoing requests"
-                description="You haven't sent any friend requests yet. Discover students by skill or campus to connect."
-                action={{
-                  label: 'Discover Partners',
-                  href: '/discover',
-                  variant: 'outline',
-                }}
-              />
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {outgoingRequests.map((req) => (
-                  <div
-                    key={req.id}
-                    className="bg-card border border-border rounded-xl p-5 shadow-xs flex items-center justify-between"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-surface-hover border border-border flex items-center justify-center font-bold text-foreground text-xs">
-                        {req.receiver.fullName.charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-foreground text-xs sm:text-sm">{req.receiver.fullName}</h4>
-                        <span className="text-xs text-foreground-muted block truncate max-w-[150px]">
-                          {req.receiver.college}
-                        </span>
-                      </div>
-                    </div>
-
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
-                      isLoading={actionLoading}
-                      onClick={() => handleCancelOutgoing(req.id)}
-                      leftIcon={<X className="w-3.5 h-3.5" />}
-                      className="text-xs"
+                      onClick={() => setUnfriendConfirmTarget({ id: item.id, name: item.student.fullName })}
+                      leftIcon={<UserMinus className="w-3.5 h-3.5" aria-hidden="true" />}
+                      className="text-foreground-secondary hover:text-danger-foreground"
                     >
-                      Cancel
+                      Remove
                     </Button>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
-        {/* Tab 3: Saved Partners */}
-        {activeTab === 'saved' && (
-          <div className="space-y-5">
-            {savedPartners.length === 0 ? (
+      {/* Requests Tab (Incoming / Outgoing) */}
+      {activeTab === 'requests' && (
+        <div className="space-y-5">
+          <Tabs
+            activeTab={requestsSubTab}
+            onChange={(tab) => setRequestsSubTab(tab as 'incoming' | 'outgoing')}
+            ariaLabel="Request direction"
+            tabs={[
+              { id: 'incoming', label: 'Incoming', badge: incomingRequests.length },
+              { id: 'outgoing', label: 'Outgoing', badge: outgoingRequests.length },
+            ]}
+          />
+
+          {requestsSubTab === 'incoming' ? (
+            incomingRequests.length === 0 ? (
               <EmptyState
-                icon={<Bookmark className="w-6 h-6" />}
-                title="No saved learning partners"
-                description="Bookmark students on the Discover page to save them for quick reference later."
-                action={{
-                  label: 'Discover Students',
-                  href: '/discover',
-                }}
+                icon={<UserPlus className="w-6 h-6" />}
+                title="No incoming requests"
+                description="Incoming study partner invitations will appear here."
+                action={{ label: 'Discover Partners', href: '/discover', variant: 'outline' }}
               />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {savedPartners.map((item) => (
-                  <div
-                    key={item.id}
-                    className="bg-card border border-border rounded-xl p-5 shadow-xs flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="w-9 h-9 rounded-lg bg-surface-hover border border-border flex items-center justify-center font-bold text-foreground text-xs">
-                          {item.student.fullName.charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <h4 className="font-bold text-foreground text-xs sm:text-sm">{item.student.fullName}</h4>
-                          <span className="text-xs text-foreground-muted block truncate max-w-[160px]">
-                            {item.student.college}
-                          </span>
-                        </div>
+                {incomingRequests.map((req) => (
+                  <Card key={req.id} className="p-5 space-y-4">
+                    <div className="flex items-center gap-3">
+                      <Avatar src={req.sender.avatarUrl} name={req.sender.fullName} size="md" />
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-foreground text-sm truncate">
+                          {req.sender.fullName}
+                        </h3>
+                        <p className="text-xs text-foreground-muted truncate">{req.sender.college}</p>
                       </div>
-
-                      {item.notes && (
-                        <p className="text-xs text-foreground-secondary italic bg-background p-2.5 rounded-lg border border-border mb-3">
-                          "{item.notes}"
-                        </p>
-                      )}
                     </div>
 
-                    <div className="pt-3 border-t border-border flex items-center justify-between">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setSelectedStudent(item.student)}
-                        leftIcon={<ExternalLink className="w-3.5 h-3.5" />}
-                        className="text-xs"
-                      >
-                        Profile
-                      </Button>
+                    {req.sender.teachingSkills.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {req.sender.teachingSkills.slice(0, 3).map((s, idx) => (
+                          <Badge key={idx} variant="neutral" size="sm">
+                            {s.name}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
                       <Button
                         variant="ghost"
                         size="sm"
                         isLoading={actionLoading}
-                        onClick={() => handleRemoveSaved(item.savedStudentId)}
-                        className="text-xs text-foreground-muted hover:text-rose-500"
+                        onClick={() => handleDeclineRequest(req.id)}
                       >
-                        Remove
+                        Decline
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        isLoading={actionLoading}
+                        onClick={() => handleAcceptRequest(req.id)}
+                        leftIcon={<Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                      >
+                        Accept
                       </Button>
                     </div>
-                  </div>
+                  </Card>
                 ))}
               </div>
-            )}
-          </div>
-        )}
-
-        {/* Tab 4: Blocked Students */}
-        {activeTab === 'blocked' && (
-          <div className="space-y-5">
-            {blockedStudents.length === 0 ? (
-              <EmptyState
-                icon={<ShieldAlert className="w-6 h-6" />}
-                title="No blocked students"
-                description="You haven't blocked anyone. Students you block will not be able to connect or message you."
-              />
-            ) : (
-              <div className="max-w-2xl space-y-2.5">
-                {blockedStudents.map((item) => (
-                  <div
-                    key={item.id}
-                    className="bg-card border border-border rounded-lg p-4 flex items-center justify-between shadow-xs"
+            )
+          ) : outgoingRequests.length === 0 ? (
+            <EmptyState
+              icon={<UserPlus className="w-6 h-6" />}
+              title="No outgoing requests"
+              description="Connection requests you send to other students appear here until accepted."
+              action={{ label: 'Discover Partners', href: '/discover', variant: 'outline' }}
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {outgoingRequests.map((req) => (
+                <Card key={req.id} className="p-5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar src={req.receiver.avatarUrl} name={req.receiver.fullName} size="md" />
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-foreground text-sm truncate">
+                        {req.receiver.fullName}
+                      </h3>
+                      <p className="text-xs text-foreground-muted truncate">{req.receiver.college}</p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    isLoading={actionLoading}
+                    onClick={() => handleCancelOutgoing(req.id)}
+                    leftIcon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
                   >
-                    <div>
-                      <span className="font-semibold text-foreground text-sm block">
-                        {item.blockedStudent.fullName}
-                      </span>
-                      <span className="text-xs text-foreground-muted block">
-                        Blocked on {new Date(item.createdAt).toLocaleDateString()}
-                      </span>
-                      {item.reason && (
-                        <span className="text-[11px] text-foreground-secondary block italic">
-                          Reason: {item.reason}
+                    Cancel
+                  </Button>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Skill Exchanges Tab */}
+      {activeTab === 'exchanges' && (
+        <div className="space-y-4">
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-busy="true">
+              {[...Array(2)].map((_, i) => (
+                <Card key={i} className="p-5 h-44 space-y-3">
+                  <Skeleton className="h-5 w-1/2" />
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-4 w-1/3" />
+                </Card>
+              ))}
+            </div>
+          ) : exchanges.length === 0 ? (
+            <EmptyState
+              icon={<ArrowLeftRight className="w-6 h-6" />}
+              title="No skill exchanges yet"
+              description="Propose a structured skill exchange from any connected partner card to schedule a mutual learning session."
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {exchanges.map((ex) => {
+                const isProposer = ex.proposerId === user?.id;
+                const partnerName = isProposer ? ex.recipientName : ex.proposerName;
+                const canRespond =
+                  (ex.status === 'PENDING' && !isProposer) ||
+                  (ex.status === 'COUNTER_PROPOSED' && ex.respondedById !== user?.id);
+                const canCancel =
+                  (isProposer && ['PENDING', 'COUNTER_PROPOSED'].includes(ex.status)) ||
+                  ex.status === 'ACCEPTED';
+                const effectiveTime = ex.counterStartTime || ex.proposedStartTime;
+                const effectiveDuration = ex.counterDurationMinutes || ex.durationMinutes;
+
+                return (
+                  <Card key={ex.id} className="p-5 space-y-3 flex flex-col justify-between">
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-medium text-foreground-muted">
+                            {isProposer ? `To ${partnerName}` : `From ${partnerName}`}
+                          </p>
+                          <h3 className="text-sm font-semibold text-foreground">
+                            {ex.offeredSkill.name} ↔ {ex.requestedSkill.name}
+                          </h3>
+                        </div>
+                        <Badge
+                          variant={
+                            ex.status === 'ACCEPTED' || ex.status === 'COMPLETED'
+                              ? 'success'
+                              : ex.status === 'DECLINED' || ex.status === 'CANCELLED'
+                                ? 'danger'
+                                : 'warning'
+                          }
+                          size="sm"
+                        >
+                          {ex.status.replace('_', ' ')}
+                        </Badge>
+                      </div>
+
+                      <p className="text-xs text-foreground-secondary leading-relaxed">{ex.objectives}</p>
+
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-foreground-muted">
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar className="w-3.5 h-3.5" />
+                          {new Date(effectiveTime).toLocaleString()} ({effectiveDuration} min)
                         </span>
+                      </div>
+
+                      {ex.counterNotes && (
+                        <p className="text-xs text-foreground-secondary bg-surface-muted p-2 rounded border border-border-subtle">
+                          Counter-proposal note: {ex.counterNotes}
+                        </p>
                       )}
                     </div>
 
+                    <div className="pt-3 border-t border-border flex flex-wrap items-center gap-2">
+                      {canRespond && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            isLoading={actionLoading}
+                            onClick={async () => {
+                              setActionLoading(true);
+                              const res = await api.skillExchanges.accept(ex.id);
+                              setActionLoading(false);
+                              if (res.error) setError(res.error);
+                              else void fetchTabContent();
+                            }}
+                          >
+                            Accept & Schedule
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={actionLoading}
+                            onClick={() => {
+                              setCounterTarget(ex);
+                              setCounterDuration(effectiveDuration);
+                              setCounterNotes('');
+                              const d = new Date(Date.now() + 24 * 60 * 60 * 1000);
+                              const pad = (n: number) => String(n).padStart(2, '0');
+                              setCounterTime(
+                                `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+                              );
+                            }}
+                          >
+                            Counter-Propose
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={actionLoading}
+                            onClick={async () => {
+                              setActionLoading(true);
+                              const res = await api.skillExchanges.decline(ex.id);
+                              setActionLoading(false);
+                              if (res.error) setError(res.error);
+                              else void fetchTabContent();
+                            }}
+                          >
+                            Decline
+                          </Button>
+                        </>
+                      )}
+
+                      {ex.linkedSessionId && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => navigate(`/sessions/${ex.linkedSessionId}`)}
+                        >
+                          Open Linked Session
+                        </Button>
+                      )}
+
+                      {canCancel && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={actionLoading}
+                          onClick={async () => {
+                            setActionLoading(true);
+                            const res = await api.skillExchanges.cancel(ex.id);
+                            setActionLoading(false);
+                            if (res.error) setError(res.error);
+                            else void fetchTabContent();
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                      )}
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Saved Partners Tab */}
+      {activeTab === 'saved' && (
+        <div>
+          {savedPartners.length === 0 ? (
+            <EmptyState
+              icon={<Bookmark className="w-6 h-6" />}
+              title="No saved partners"
+              description="Bookmark potential study partners in Discover to review them here later."
+              action={{ label: 'Discover Students', href: '/discover' }}
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {savedPartners.map((item) => (
+                <Card key={item.id} className="p-5 flex flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3">
+                      <Avatar src={item.student.avatarUrl} name={item.student.fullName} size="md" />
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-foreground text-sm truncate">
+                          {item.student.fullName}
+                        </h3>
+                        <p className="text-xs text-foreground-muted truncate">{item.student.college}</p>
+                      </div>
+                    </div>
+                    {item.notes && (
+                      <p className="text-xs text-foreground-secondary bg-surface-muted p-2.5 rounded-lg border border-border-subtle">
+                        &ldquo;{item.notes}&rdquo;
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-border flex items-center justify-between gap-2">
                     <Button
-                      variant="outline"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelectedStudent(item.student)}
+                      leftIcon={<ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />}
+                    >
+                      Profile
+                    </Button>
+                    <Button
+                      variant="ghost"
                       size="sm"
                       isLoading={actionLoading}
-                      onClick={() => handleUnblock(item.blockedId)}
-                      className="text-xs"
+                      onClick={() => handleRemoveSaved(item.savedStudentId)}
+                      className="text-danger-foreground"
                     >
-                      Unblock
+                      Remove
                     </Button>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Blocked Students Tab */}
+      {activeTab === 'blocked' && (
+        <div>
+          {blockedStudents.length === 0 ? (
+            <EmptyState
+              icon={<ShieldAlert className="w-6 h-6" />}
+              title="No blocked accounts"
+              description="Students you block cannot send requests, message you, or view shared collaboration spaces."
+            />
+          ) : (
+            <div className="max-w-2xl space-y-3">
+              {blockedStudents.map((item) => (
+                <Card key={item.id} className="p-4 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-foreground text-sm truncate">
+                      {item.blockedStudent.fullName}
+                    </p>
+                    <p className="text-xs text-foreground-muted">
+                      Blocked on {new Date(item.createdAt).toLocaleDateString()}
+                    </p>
+                    {item.reason && (
+                      <p className="text-xs text-foreground-secondary mt-0.5">
+                        Reason: {item.reason}
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    isLoading={actionLoading}
+                    onClick={() => handleUnblock(item.blockedId)}
+                  >
+                    Unblock
+                  </Button>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {selectedStudent && (
         <StudentProfileModal
@@ -637,6 +719,101 @@ export const ConnectionsPage: React.FC = () => {
           onActionComplete={fetchTabContent}
         />
       )}
-    </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(unfriendConfirmTarget)}
+        onClose={() => setUnfriendConfirmTarget(null)}
+        onConfirm={handleConfirmRemoveFriend}
+        title="Remove Connection?"
+        description={`Remove ${unfriendConfirmTarget?.name || 'this student'} from your connected study partners? You can reconnect later by sending a new request.`}
+        confirmLabel="Remove Connection"
+        variant="danger"
+        isLoading={actionLoading}
+      />
+      {exchangeTarget && (
+        <SkillExchangeModal
+          recipient={exchangeTarget}
+          isOpen={Boolean(exchangeTarget)}
+          onClose={() => setExchangeTarget(null)}
+          onCreated={() => {
+            setActiveTab('exchanges');
+          }}
+        />
+      )}
+
+      {counterTarget && (
+        <Dialog
+          isOpen={Boolean(counterTarget)}
+          onClose={() => setCounterTarget(null)}
+          title="Counter-Propose Schedule"
+          size="sm"
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setActionLoading(true);
+              const res = await api.skillExchanges.counterPropose(counterTarget.id, {
+                counterStartTime: new Date(counterTime).toISOString(),
+                counterDurationMinutes: counterDuration,
+                counterNotes: counterNotes.trim() || undefined,
+              });
+              setActionLoading(false);
+              if (res.error) setError(res.error);
+              else {
+                setCounterTarget(null);
+                void fetchTabContent();
+              }
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <FormLabel htmlFor="counter-time" required>
+                Suggested date & time
+              </FormLabel>
+              <Input
+                id="counter-time"
+                type="datetime-local"
+                value={counterTime}
+                onChange={(e) => setCounterTime(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <FormLabel htmlFor="counter-duration" required>
+                Duration
+              </FormLabel>
+              <Select
+                id="counter-duration"
+                value={String(counterDuration)}
+                onChange={(e) => setCounterDuration(Number(e.target.value))}
+                options={[
+                  { value: '30', label: '30 minutes' },
+                  { value: '45', label: '45 minutes' },
+                  { value: '60', label: '60 minutes' },
+                  { value: '90', label: '90 minutes' },
+                ]}
+              />
+            </div>
+            <div>
+              <FormLabel htmlFor="counter-note">Note</FormLabel>
+              <Input
+                id="counter-note"
+                value={counterNotes}
+                onChange={(e) => setCounterNotes(e.target.value)}
+                placeholder="Reason for new time"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setCounterTarget(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" isLoading={actionLoading}>
+                Send Counter-Proposal
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+    </PageContainer>
   );
 };

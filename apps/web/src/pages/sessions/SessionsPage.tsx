@@ -6,17 +6,14 @@ import { SessionCard } from '../../components/sessions/SessionCard.js';
 import { SessionForm } from '../../components/sessions/SessionForm.js';
 import { CalendarView } from '../../components/sessions/CalendarView.js';
 import { RescheduleDialog } from '../../components/sessions/RescheduleDialog.js';
-import { Button } from '../../components/ui/Button.js';
-import { Alert } from '../../components/ui/Alert.js';
-import { EmptyState } from '../../components/ui/EmptyState.js';
+import { Alert, Button, Dialog, EmptyState, PageHeader, Tabs } from '../../components/ui/index.js';
+import { PageContainer } from '../../layouts/PageContainer.js';
 import {
   Calendar,
   Plus,
   Clock,
   Mail,
   History,
-  Sparkles,
-  X,
   Download,
 } from 'lucide-react';
 
@@ -33,6 +30,10 @@ export const SessionsPage: React.FC = () => {
   const [sessions, setSessions] = useState<LearningSessionDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<{
+    variant: 'success' | 'error';
+    message: string;
+  } | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
   // Modal states
@@ -41,10 +42,14 @@ export const SessionsPage: React.FC = () => {
 
   const handleExportCalendar = async () => {
     setIsExporting(true);
+    setActionFeedback(null);
     try {
       await apiService.calendarExport.downloadCalendarIcs();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Failed to export calendar');
+      setActionFeedback({
+        variant: 'error',
+        message: err instanceof Error ? err.message : 'Unable to export calendar (.ics). Please try again.',
+      });
     } finally {
       setIsExporting(false);
     }
@@ -78,48 +83,48 @@ export const SessionsPage: React.FC = () => {
 
   // Invitation actions
   const handleAccept = async (sessionId: string) => {
-    try {
-      const res = await apiService.sessions.accept(sessionId);
-      if (res.data) {
-        fetchSessions();
-      }
-    } catch {
-      // Handled
+    setActionFeedback(null);
+    const res = await apiService.sessions.accept(sessionId);
+    if (res.error) {
+      setActionFeedback({ variant: 'error', message: res.error });
+      return;
     }
+    setActionFeedback({ variant: 'success', message: 'Session invitation accepted.' });
+    fetchSessions();
   };
 
   const handleDecline = async (sessionId: string) => {
-    try {
-      const res = await apiService.sessions.decline(sessionId);
-      if (res.data) {
-        fetchSessions();
-      }
-    } catch {
-      // Handled
+    setActionFeedback(null);
+    const res = await apiService.sessions.decline(sessionId);
+    if (res.error) {
+      setActionFeedback({ variant: 'error', message: res.error });
+      return;
     }
+    setActionFeedback({ variant: 'success', message: 'Session invitation declined.' });
+    fetchSessions();
   };
 
   const handleCancelSession = async (sessionId: string) => {
     if (!window.confirm('Are you sure you want to cancel this learning session?')) return;
-    try {
-      const res = await apiService.sessions.cancel(sessionId);
-      if (res.data) {
-        fetchSessions();
-      }
-    } catch {
-      // Handled
+    setActionFeedback(null);
+    const res = await apiService.sessions.cancel(sessionId);
+    if (res.error) {
+      setActionFeedback({ variant: 'error', message: res.error });
+      return;
     }
+    setActionFeedback({ variant: 'success', message: 'Learning session cancelled.' });
+    fetchSessions();
   };
 
   const handleCompleteSession = async (sessionId: string) => {
-    try {
-      const res = await apiService.sessions.complete(sessionId);
-      if (res.data) {
-        fetchSessions();
-      }
-    } catch {
-      // Handled
+    setActionFeedback(null);
+    const res = await apiService.sessions.complete(sessionId);
+    if (res.error) {
+      setActionFeedback({ variant: 'error', message: res.error });
+      return;
     }
+    setActionFeedback({ variant: 'success', message: 'Session marked as completed.' });
+    fetchSessions();
   };
 
   const now = new Date();
@@ -138,103 +143,61 @@ export const SessionsPage: React.FC = () => {
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-border">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface border border-border text-foreground-secondary text-xs font-semibold mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Study Sessions</span>
+    <PageContainer className="space-y-6">
+      <PageHeader
+        title="Study Sessions"
+        description="Schedule, track invitations, export .ics calendars, and review completed sessions."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Download className="w-4 h-4" aria-hidden="true" />}
+              onClick={handleExportCalendar}
+              isLoading={isExporting}
+            >
+              Export Calendar (.ics)
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+              onClick={() => setIsCreateModalOpen(true)}
+            >
+              Schedule Session
+            </Button>
+          </>
+        }
+      />
+
+      {error && (
+        <Alert variant="error">
+          <div className="flex items-center justify-between gap-3">
+            <span>{error}</span>
+            <Button size="sm" variant="outline" onClick={fetchSessions}>
+              Retry
+            </Button>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
-            Learning Sessions
-          </h1>
-          <p className="text-sm text-foreground-secondary mt-1">
-            Schedule, manage, and collaborate in peer study sessions with friends.
-          </p>
-        </div>
+        </Alert>
+      )}
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            leftIcon={<Download className="w-4 h-4 text-foreground-muted" />}
-            onClick={handleExportCalendar}
-            isLoading={isExporting}
-          >
-            Export Calendar (.ics)
-          </Button>
-          <Button
-            variant="primary"
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={() => setIsCreateModalOpen(true)}
-          >
-            Schedule Session
-          </Button>
-        </div>
-      </div>
+      {actionFeedback && (
+        <Alert variant={actionFeedback.variant} onClose={() => setActionFeedback(null)}>
+          {actionFeedback.message}
+        </Alert>
+      )}
 
-      {error && <Alert variant="error">{error}</Alert>}
-
-      {/* Tabs navigation */}
-      <div className="flex items-center gap-2 border-b border-border pb-px overflow-x-auto">
-        <button
-          onClick={() => handleTabChange('upcoming')}
-          className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
-            activeTab === 'upcoming'
-              ? 'border-foreground text-foreground'
-              : 'border-transparent text-foreground-muted hover:text-foreground'
-          }`}
-        >
-          <Clock className="w-4 h-4" />
-          <span>Upcoming</span>
-          {upcomingSessions.length > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-xs bg-surface border border-border text-foreground font-bold">
-              {upcomingSessions.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => handleTabChange('calendar')}
-          className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
-            activeTab === 'calendar'
-              ? 'border-foreground text-foreground'
-              : 'border-transparent text-foreground-muted hover:text-foreground'
-          }`}
-        >
-          <Calendar className="w-4 h-4" />
-          <span>Calendar</span>
-        </button>
-
-        <button
-          onClick={() => handleTabChange('invitations')}
-          className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
-            activeTab === 'invitations'
-              ? 'border-foreground text-foreground'
-              : 'border-transparent text-foreground-muted hover:text-foreground'
-          }`}
-        >
-          <Mail className="w-4 h-4" />
-          <span>Invitations</span>
-          {pendingInvitations.length > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-xs bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold">
-              {pendingInvitations.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => handleTabChange('past')}
-          className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
-            activeTab === 'past'
-              ? 'border-foreground text-foreground'
-              : 'border-transparent text-foreground-muted hover:text-foreground'
-          }`}
-        >
-          <History className="w-4 h-4" />
-          <span>Session History</span>
-        </button>
-      </div>
+      <Tabs
+        activeTab={activeTab}
+        onChange={(tab) => handleTabChange(tab as typeof activeTab)}
+        ariaLabel="Study sessions categories"
+        tabs={[
+          { id: 'upcoming', label: 'Upcoming', icon: <Clock className="w-4 h-4" />, badge: upcomingSessions.length || undefined },
+          { id: 'calendar', label: 'Calendar', icon: <Calendar className="w-4 h-4" /> },
+          { id: 'invitations', label: 'Invitations', icon: <Mail className="w-4 h-4" />, badge: pendingInvitations.length || undefined },
+          { id: 'past', label: 'History', icon: <History className="w-4 h-4" /> },
+        ]}
+      />
 
       {/* Tab Contents */}
       {loading ? (
@@ -315,35 +278,22 @@ export const SessionsPage: React.FC = () => {
         )
       )}
 
-      {/* Create Session Modal */}
-      {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-card border border-border rounded-2xl w-full max-w-2xl p-6 sm:p-8 shadow-2xl relative my-8">
-            <button
-              onClick={() => setIsCreateModalOpen(false)}
-              className="absolute top-5 right-5 text-foreground-muted hover:text-foreground transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="mb-6">
-              <h2 className="text-2xl font-bold text-foreground">Create Learning Session</h2>
-              <p className="text-xs text-foreground-secondary mt-1">
-                Invite connected friends for a focused online or in-person study session.
-              </p>
-            </div>
-
-            <SessionForm
-              initialInviteeId={initialPartnerId}
-              onSuccess={() => {
-                setIsCreateModalOpen(false);
-                fetchSessions();
-              }}
-              onCancel={() => setIsCreateModalOpen(false)}
-            />
-          </div>
-        </div>
-      )}
+      <Dialog
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        title="Schedule Study Session"
+        description="Invite connected peers for an online or in-person study block."
+        size="xl"
+      >
+        <SessionForm
+          initialInviteeId={initialPartnerId}
+          onSuccess={() => {
+            setIsCreateModalOpen(false);
+            fetchSessions();
+          }}
+          onCancel={() => setIsCreateModalOpen(false)}
+        />
+      </Dialog>
 
       {/* Reschedule Proposal Dialog */}
       {reschedulingSession && (
@@ -354,6 +304,6 @@ export const SessionsPage: React.FC = () => {
           onSuccess={() => fetchSessions()}
         />
       )}
-    </div>
+    </PageContainer>
   );
 };

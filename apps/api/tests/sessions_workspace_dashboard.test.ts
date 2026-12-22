@@ -657,8 +657,14 @@ describe('Phase 5: Session Scheduling, Workspace & Dashboard Tests', () => {
         return [];
       });
 
+      vi.spyOn(prisma.userBlock, 'findMany').mockResolvedValue([]);
       vi.spyOn(prisma.learningResource, 'findMany').mockResolvedValue([]);
       vi.spyOn(prisma.learningResource, 'count').mockResolvedValue(5);
+      vi.spyOn(prisma.friendRequest, 'count').mockResolvedValue(0);
+      vi.spyOn(prisma.friendship, 'findMany').mockResolvedValue([]);
+      vi.spyOn(prisma.codeWorkspace, 'count').mockResolvedValue(0);
+      vi.spyOn(prisma.studyRoom, 'count').mockResolvedValue(0);
+      vi.spyOn(prisma.conversation, 'findMany').mockResolvedValue([]);
 
       const res = await request(app)
         .get('/api/dashboard/summary')

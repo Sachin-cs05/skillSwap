@@ -17,12 +17,14 @@ describe('Phase 2.4 — Tasks 3, 4, 5, 9: Upload Security, Download Authorizatio
     id: 'user-alice-phase24',
     email: 'alice.phase24@university.edu',
     fullName: 'Alice QA',
+    isEmailVerified: true,
   };
 
   const studentBob = {
     id: 'user-bob-phase24',
     email: 'bob.phase24@university.edu',
     fullName: 'Bob QA',
+    isEmailVerified: true,
   };
 
   const tokenAlice = generateAccessToken({ userId: studentAlice.id, email: studentAlice.email });
@@ -34,6 +36,7 @@ describe('Phase 2.4 — Tasks 3, 4, 5, 9: Upload Security, Download Authorizatio
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(prisma.user, 'findUnique').mockResolvedValue({ isEmailVerified: true } as any);
 
     mockS3Client = {
       send: vi.fn().mockResolvedValue({}),

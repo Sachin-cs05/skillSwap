@@ -1,6 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Button } from './Button.js';
+import { Button, ButtonLink } from './Button.js';
 
 export interface EmptyStateProps {
   icon?: React.ReactNode;
@@ -28,7 +27,10 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       className={`rounded-xl border border-border bg-card p-8 sm:p-10 text-center flex flex-col items-center justify-center space-y-4 max-w-md mx-auto shadow-xs ${className}`}
     >
       {icon && (
-        <div className="w-12 h-12 rounded-xl bg-surface-hover border border-border text-foreground flex items-center justify-center">
+        <div
+          className="w-12 h-12 rounded-xl bg-surface-muted border border-border text-foreground-secondary flex items-center justify-center"
+          aria-hidden="true"
+        >
           {icon}
         </div>
       )}
@@ -42,18 +44,17 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       </div>
 
       {action && (
-        <div className="pt-2">
+        <div className="pt-1">
           {action.href ? (
-            <Link to={action.href}>
-              <Button
-                variant={action.variant || 'primary'}
-                size="sm"
-                leftIcon={action.icon}
-                onClick={action.onClick}
-              >
-                {action.label}
-              </Button>
-            </Link>
+            <ButtonLink
+              to={action.href}
+              variant={action.variant || 'primary'}
+              size="sm"
+              leftIcon={action.icon}
+              onClick={action.onClick}
+            >
+              {action.label}
+            </ButtonLink>
           ) : (
             <Button
               variant={action.variant || 'primary'}

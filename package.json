@@ -2,7 +2,7 @@
   "name": "skillswap-monorepo",
   "version": "0.1.0",
   "private": true,
-  "description": "SkillSwap — A production-minded, scalable peer-to-peer learning platform for students. Learn Together, Grow Together",
+  "description": "PeerLume — A peer-to-peer learning and academic collaboration platform for students. Learn together. Grow together.",
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=10.0.0"
@@ -21,10 +21,14 @@
     "build:web": "npm run build --workspace=@skillswap/web",
     "typecheck": "npm run build:shared && npm run typecheck --workspace=@skillswap/shared && npm run typecheck --workspace=@skillswap/api && npm run typecheck --workspace=@skillswap/web",
     "lint": "eslint .",
-    "test": "npm run test --workspace=@skillswap/api",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test --workspace=@skillswap/api && npm run test --workspace=@skillswap/web",
+    "test:watch": "npm run test:watch --workspace=@skillswap/api",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "npm run seed --workspace=@skillswap/api",
     "storage:migrate:dry-run": "npm --workspace=@skillswap/api run storage:migrate:dry-run"
   },
   "devDependencies": {

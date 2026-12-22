@@ -19,9 +19,17 @@ export const Spinner: React.FC<SpinnerProps> = ({
   };
 
   return (
-    <div className={`inline-flex items-center gap-2 text-foreground ${className}`}>
-      <Loader2 className={`${sizeMap[size]} animate-spin text-current`} />
-      {label && <span className="text-xs sm:text-sm font-medium text-foreground-secondary">{label}</span>}
+    <div
+      role="status"
+      aria-live="polite"
+      className={`inline-flex items-center gap-2 text-primary ${className}`}
+    >
+      <Loader2 className={`${sizeMap[size]} animate-spin text-current`} aria-hidden="true" />
+      {label ? (
+        <span className="text-xs sm:text-sm font-medium text-foreground-secondary">{label}</span>
+      ) : (
+        <span className="sr-only">Loading</span>
+      )}
     </div>
   );
 };

@@ -174,10 +174,10 @@ export class ReconciliationScheduler {
           tasksFenced: result.fenced,
           tasksSkipped: result.skipped,
         };
-      } catch (err: any) {
+      } catch (err: unknown) {
         logger.error('[STORAGE_RECONCILIATION_WORKER_ERROR]', {
           workerId: this.workerId,
-          error: err?.message || String(err),
+          error: err instanceof Error ? err.message : String(err),
         });
         return { executed: false };
       } finally {

@@ -7,7 +7,8 @@ import { RescheduleDialog } from '../../components/sessions/RescheduleDialog.js'
 import { ResourceCard } from '../../components/workspace/ResourceCard.js';
 import { NoteEditor } from '../../components/workspace/NoteEditor.js';
 import { FileUpload } from '../../components/workspace/FileUpload.js';
-import { Button } from '../../components/ui/Button.js';
+import { SessionCompletionSection } from '../../components/sessions/SessionCompletionSection.js';
+import { Button, ButtonLink } from '../../components/ui/Button.js';
 import { Alert } from '../../components/ui/Alert.js';
 import { useAuth } from '../../context/AuthContext.js';
 import {
@@ -36,6 +37,10 @@ export const SessionDetailPage: React.FC = () => {
   const [resources, setResources] = useState<LearningResourceDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<{
+    variant: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   // Modals & sub-flows
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
@@ -61,8 +66,8 @@ export const SessionDetailPage: React.FC = () => {
       if (resourcesRes.data) {
         setResources(resourcesRes.data);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to load session details');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load session details');
     } finally {
       setLoading(false);
     }
@@ -123,42 +128,51 @@ export const SessionDetailPage: React.FC = () => {
   const canRespondProposal = pendingProposal && pendingProposal.proposerId !== user?.id;
 
   const handleRespondProposal = async (proposalId: string, action: 'ACCEPT' | 'REJECT') => {
-    try {
-      const res = await apiService.sessions.respondReschedule(session.id, proposalId, action);
-      if (res.data) {
-        fetchSessionData();
-      }
-    } catch {
-      // Handled
+    setActionFeedback(null);
+    const res = await apiService.sessions.respondReschedule(session.id, proposalId, action);
+    if (res.error) {
+      setActionFeedback({ variant: 'error', message: res.error });
+      return;
     }
+    setActionFeedback({
+      variant: 'success',
+      message: action === 'ACCEPT' ? 'Reschedule proposal accepted.' : 'Reschedule proposal declined.',
+    });
+    fetchSessionData();
   };
 
   const handleAccept = async () => {
-    try {
-      const res = await apiService.sessions.accept(session.id);
-      if (res.data) fetchSessionData();
-    } catch {
-      // Handled
+    setActionFeedback(null);
+    const res = await apiService.sessions.accept(session.id);
+    if (res.error) {
+      setActionFeedback({ variant: 'error', message: res.error });
+      return;
     }
+    setActionFeedback({ variant: 'success', message: 'Session invitation accepted.' });
+    fetchSessionData();
   };
 
   const handleDecline = async () => {
-    try {
-      const res = await apiService.sessions.decline(session.id);
-      if (res.data) fetchSessionData();
-    } catch {
-      // Handled
+    setActionFeedback(null);
+    const res = await apiService.sessions.decline(session.id);
+    if (res.error) {
+      setActionFeedback({ variant: 'error', message: res.error });
+      return;
     }
+    setActionFeedback({ variant: 'success', message: 'Session invitation declined.' });
+    fetchSessionData();
   };
 
   const handleCancelSession = async () => {
     if (!window.confirm('Are you sure you want to cancel this session?')) return;
-    try {
-      const res = await apiService.sessions.cancel(session.id);
-      if (res.data) fetchSessionData();
-    } catch {
-      // Handled
+    setActionFeedback(null);
+    const res = await apiService.sessions.cancel(session.id);
+    if (res.error) {
+      setActionFeedback({ variant: 'error', message: res.error });
+      return;
     }
+    setActionFeedback({ variant: 'success', message: 'Learning session cancelled.' });
+    fetchSessionData();
   };
 
   const [isExporting, setIsExporting] = useState(false);
@@ -166,26 +180,37 @@ export const SessionDetailPage: React.FC = () => {
   const handleExportIcs = async () => {
     if (!session) return;
     setIsExporting(true);
+    setActionFeedback(null);
     try {
       await apiService.calendarExport.downloadSessionIcs(session.id, session.title);
-    } catch (err: any) {
-      alert(err.message || 'Failed to export session calendar');
+    } catch (err: unknown) {
+      setActionFeedback({
+        variant: 'error',
+        message: err instanceof Error ? err.message : 'Unable to export session calendar.',
+      });
     } finally {
       setIsExporting(false);
     }
   };
 
   const handleCompleteSession = async () => {
-    try {
-      const res = await apiService.sessions.complete(session.id);
-      if (res.data) fetchSessionData();
-    } catch {
-      // Handled
+    setActionFeedback(null);
+    const res = await apiService.sessions.complete(session.id);
+    if (res.error) {
+      setActionFeedback({ variant: 'error', message: res.error });
+      return;
     }
+    setActionFeedback({ variant: 'success', message: 'Session marked as completed.' });
+    fetchSessionData();
   };
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {actionFeedback && (
+        <Alert variant={actionFeedback.variant} onClose={() => setActionFeedback(null)}>
+          {actionFeedback.message}
+        </Alert>
+      )}
       {/* Top Navigation & Status */}
       <div className="flex items-center justify-between">
         <Link to="/sessions">
@@ -309,27 +334,36 @@ export const SessionDetailPage: React.FC = () => {
             )}
 
             {session.status === 'ACCEPTED' && session.mode === 'ONLINE' && (
-              <Link to={session.meetingUrl || `/chat?sessionTopic=${encodeURIComponent(session.topic)}`}>
-                <Button variant="primary" size="sm" leftIcon={<Video className="w-4 h-4" />}>
-                  Join Video / Audio Call
-                </Button>
-              </Link>
+              <ButtonLink
+                to={session.meetingUrl || `/chat?sessionTopic=${encodeURIComponent(session.topic)}`}
+                variant="primary"
+                size="sm"
+                leftIcon={<Video className="w-4 h-4" aria-hidden="true" />}
+              >
+                Join Video / Audio Call
+              </ButtonLink>
             )}
 
             {session.status === 'ACCEPTED' && (
-              <Link to="/code">
-                <Button variant="outline" size="sm" leftIcon={<Code2 className="w-4 h-4" />}>
-                  Code Workspace
-                </Button>
-              </Link>
+              <ButtonLink
+                to="/code"
+                variant="outline"
+                size="sm"
+                leftIcon={<Code2 className="w-4 h-4" aria-hidden="true" />}
+              >
+                Code Workspace
+              </ButtonLink>
             )}
 
             {session.status === 'ACCEPTED' && (
-              <Link to={`/study-rooms?sessionId=${session.id}`}>
-                <Button variant="outline" size="sm" leftIcon={<Presentation className="w-4 h-4" />}>
-                  Study Room
-                </Button>
-              </Link>
+              <ButtonLink
+                to={`/study-rooms?sessionId=${session.id}`}
+                variant="outline"
+                size="sm"
+                leftIcon={<Presentation className="w-4 h-4" aria-hidden="true" />}
+              >
+                Study Room
+              </ButtonLink>
             )}
 
             <Button
@@ -378,8 +412,8 @@ export const SessionDetailPage: React.FC = () => {
         <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-surface border border-border text-foreground">
-                <RefreshCw className="w-5 h-5 animate-pulse" />
+              <div className="p-2.5 rounded-lg bg-surface border border-border text-primary">
+                <RefreshCw className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-foreground">Reschedule Proposal Pending</h3>
@@ -525,6 +559,8 @@ export const SessionDetailPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {user && <SessionCompletionSection session={session} currentUserId={user.id} />}
 
       {/* Reschedule Dialog Modal */}
       {isRescheduleOpen && (

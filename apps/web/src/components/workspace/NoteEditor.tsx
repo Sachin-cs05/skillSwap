@@ -82,8 +82,8 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
           setTimeout(() => onSuccess(res.data!), 600);
         }
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to save note');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save note');
       setSavingStatus('failed');
     }
   };
@@ -155,7 +155,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
       <div>
         <div className="flex items-center justify-between mb-1">
           <label className="block text-xs font-semibold text-foreground">
-            Note Content (Markdown supported)
+            Note Content (Plain text)
           </label>
           <span className="text-[11px] text-foreground-muted">
             {wordCount} words • {charCount} chars
@@ -163,7 +163,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
         </div>
         <textarea
           rows={10}
-          placeholder="# Study Notes&#10;&#10;- Key Concept 1: ...&#10;- Formula: ..."
+          placeholder="Write your study notes here..."
           value={content}
           onChange={(e) => setContent(e.target.value)}
           className="w-full bg-surface border border-border rounded-lg p-3.5 text-sm font-sans text-foreground placeholder-foreground-muted focus:outline-none focus:border-foreground transition-colors leading-relaxed font-mono resize-none"

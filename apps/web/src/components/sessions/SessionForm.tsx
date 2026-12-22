@@ -76,30 +76,40 @@ export const SessionForm: React.FC<SessionFormProps> = ({
 
   // Conflict detection whenever date, time or duration changes
   useEffect(() => {
-    if (!date || !startTime) return;
+    if (!date || !startTime || durationMinutes <= 0) return;
 
-    try {
-      const startIso = new Date(`${date}T${startTime}:00`).toISOString();
-      const endTimestamp = new Date(`${date}T${startTime}:00`).getTime() + durationMinutes * 60 * 1000;
-      const endIso = new Date(endTimestamp).toISOString();
+    const startDateTime = new Date(`${date}T${startTime}:00`);
+    if (Number.isNaN(startDateTime.getTime())) return;
 
-      apiService.sessions
-        .checkAvailability(startIso, endIso)
-        .then((res) => {
-          if (res.data?.hasConflict) {
-            setHasConflict(true);
-            const count = res.data.conflictingSessions.length;
-            setConflictMessage(
-              `You have ${count} overlapping session${count > 1 ? 's' : ''} during this time (${res.data.conflictingSessions[0]?.title}).`
-            );
-          } else {
-            setHasConflict(false);
-            setConflictMessage(null);
-          }
-        });
-    } catch {
-      // Invalid date parse
-    }
+    let active = true;
+    const startIso = startDateTime.toISOString();
+    const endIso = new Date(startDateTime.getTime() + durationMinutes * 60 * 1000).toISOString();
+
+    apiService.sessions
+      .checkAvailability(startIso, endIso)
+      .then((res) => {
+        if (!active) return;
+        if (res.data?.hasConflict) {
+          setHasConflict(true);
+          const count = res.data.conflictingSessions.length;
+          setConflictMessage(
+            `You have ${count} overlapping session${count > 1 ? 's' : ''} during this time (${res.data.conflictingSessions[0]?.title}).`
+          );
+        } else {
+          setHasConflict(false);
+          setConflictMessage(null);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setHasConflict(false);
+          setConflictMessage(null);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, [date, startTime, durationMinutes]);
 
   const handleToggleInvitee = (id: string) => {
@@ -129,7 +139,20 @@ export const SessionForm: React.FC<SessionFormProps> = ({
       return;
     }
 
+    if (!date || !startTime) {
+      setError('Please select a valid session date and start time');
+      return;
+    }
+
     const startDateTime = new Date(`${date}T${startTime}:00`);
+    if (Number.isNaN(startDateTime.getTime())) {
+      setError('Please enter a valid date and time');
+      return;
+    }
+    if (durationMinutes <= 0 || durationMinutes > 480) {
+      setError('Session duration must be between 1 and 480 minutes');
+      return;
+    }
     if (startDateTime.getTime() < Date.now()) {
       setError('Session start time cannot be in the past');
       return;
@@ -161,8 +184,8 @@ export const SessionForm: React.FC<SessionFormProps> = ({
       if (res.data) {
         onSuccess(res.data.id);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to create session');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to create session');
     } finally {
       setSubmitting(false);
     }

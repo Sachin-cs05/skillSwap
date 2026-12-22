@@ -15,8 +15,18 @@ import type {
 } from '@skillswap/shared';
 import { checkBlockBetween } from './chat.service.js';
 import { codeSyncService } from './codeSync.service.js';
+import {
+  authorizeCodeWorkspaceAccess,
+  type WorkspaceParticipantRecord,
+  type WorkspaceRecord,
+} from './codeWorkspaceAuth.service.js';
+import type { CodeDocument, DocumentRevision } from '@prisma/client';
 
-export function formatParticipantDto(p: any): CodeWorkspaceParticipantDto {
+interface RevisionWithCreator extends DocumentRevision {
+  createdBy?: { fullName: string } | null;
+}
+
+export function formatParticipantDto(p: WorkspaceParticipantRecord): CodeWorkspaceParticipantDto {
   return {
     id: p.id,
     userId: p.userId,
@@ -27,7 +37,7 @@ export function formatParticipantDto(p: any): CodeWorkspaceParticipantDto {
   };
 }
 
-export function formatDocumentDto(d: any): CodeDocumentDto {
+export function formatDocumentDto(d: CodeDocument): CodeDocumentDto {
   return {
     id: d.id,
     workspaceId: d.workspaceId,
@@ -40,7 +50,7 @@ export function formatDocumentDto(d: any): CodeDocumentDto {
   };
 }
 
-export function formatRevisionDto(r: any): DocumentRevisionDto {
+export function formatRevisionDto(r: RevisionWithCreator): DocumentRevisionDto {
   return {
     id: r.id,
     workspaceId: r.workspaceId,
@@ -54,9 +64,9 @@ export function formatRevisionDto(r: any): DocumentRevisionDto {
   };
 }
 
-export function formatCodeWorkspaceDto(w: any, currentUserId?: string): CodeWorkspaceDto {
+export function formatCodeWorkspaceDto(w: WorkspaceRecord, currentUserId?: string): CodeWorkspaceDto {
   const currentParticipant = currentUserId
-    ? w.participants?.find((p: any) => p.userId === currentUserId)
+    ? w.participants?.find((p) => p.userId === currentUserId)
     : undefined;
 
   return {
@@ -212,38 +222,9 @@ export async function getCodeWorkspaceById(
   userId: string,
   workspaceId: string
 ): Promise<CodeWorkspaceDto> {
-  const workspace = await prisma.codeWorkspace.findUnique({
-    where: { id: workspaceId },
-    include: {
-      creator: { select: { id: true, fullName: true, avatarUrl: true } },
-      session: { select: { id: true, title: true } },
-      participants: {
-        include: {
-          user: { select: { id: true, fullName: true, avatarUrl: true } },
-        },
-      },
-      documents: {
-        orderBy: { createdAt: 'asc' },
-      },
-    },
+  const { workspace } = await authorizeCodeWorkspaceAccess(userId, workspaceId, 'VIEW_WORKSPACE', {
+    includeDetails: true,
   });
-
-  if (!workspace) {
-    throw new AppError('Code workspace not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const isMember = workspace.participants.some((p) => p.userId === userId);
-  if (!isMember) {
-    throw new AppError('Access denied: You are not a collaborator in this workspace', HTTP_STATUS.FORBIDDEN);
-  }
-
-  // Block check with creator
-  if (workspace.creatorId !== userId) {
-    const isBlocked = await checkBlockBetween(userId, workspace.creatorId);
-    if (isBlocked) {
-      throw new AppError('Access denied: Block policy violation', HTTP_STATUS.FORBIDDEN);
-    }
-  }
 
   return formatCodeWorkspaceDto(workspace, userId);
 }
@@ -253,19 +234,7 @@ export async function updateCodeWorkspace(
   workspaceId: string,
   input: UpdateCodeWorkspaceInput
 ): Promise<CodeWorkspaceDto> {
-  const workspace = await prisma.codeWorkspace.findUnique({
-    where: { id: workspaceId },
-    include: { participants: true },
-  });
-
-  if (!workspace) {
-    throw new AppError('Code workspace not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const userParticipant = workspace.participants.find((p) => p.userId === userId);
-  if (!userParticipant || userParticipant.role !== 'OWNER') {
-    throw new AppError('Unauthorized: Only the workspace owner can update settings', HTTP_STATUS.FORBIDDEN);
-  }
+  await authorizeCodeWorkspaceAccess(userId, workspaceId, 'UPDATE_WORKSPACE');
 
   const updated = await prisma.codeWorkspace.update({
     where: { id: workspaceId },
@@ -289,23 +258,16 @@ export async function updateCodeWorkspace(
 }
 
 export async function deleteCodeWorkspace(userId: string, workspaceId: string): Promise<void> {
-  const workspace = await prisma.codeWorkspace.findUnique({
-    where: { id: workspaceId },
-    include: { participants: true },
-  });
+  await authorizeCodeWorkspaceAccess(userId, workspaceId, 'DELETE_WORKSPACE');
 
-  if (!workspace) {
-    throw new AppError('Code workspace not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const userParticipant = workspace.participants.find((p) => p.userId === userId);
-  if (!userParticipant || userParticipant.role !== 'OWNER') {
-    throw new AppError('Unauthorized: Only the workspace owner can delete this workspace', HTTP_STATUS.FORBIDDEN);
-  }
+  codeSyncService.evictWorkspace(workspaceId);
 
   await prisma.codeWorkspace.delete({
     where: { id: workspaceId },
   });
+
+  const { evictCodeWorkspaceSockets } = await import('../socket/index.js');
+  evictCodeWorkspaceSockets(workspaceId);
 }
 
 export async function addWorkspaceParticipant(
@@ -313,19 +275,7 @@ export async function addWorkspaceParticipant(
   workspaceId: string,
   input: AddWorkspaceParticipantInput
 ): Promise<CodeWorkspaceParticipantDto> {
-  const workspace = await prisma.codeWorkspace.findUnique({
-    where: { id: workspaceId },
-    include: { participants: true },
-  });
-
-  if (!workspace) {
-    throw new AppError('Code workspace not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const userParticipant = workspace.participants.find((p) => p.userId === userId);
-  if (!userParticipant || userParticipant.role !== 'OWNER') {
-    throw new AppError('Unauthorized: Only workspace owners can invite collaborators', HTTP_STATUS.FORBIDDEN);
-  }
+  const { workspace } = await authorizeCodeWorkspaceAccess(userId, workspaceId, 'MANAGE_PARTICIPANTS');
 
   const targetUserId = input.userId;
   if (!targetUserId) {
@@ -337,7 +287,7 @@ export async function addWorkspaceParticipant(
     throw new AppError('Cannot add collaborator due to block restriction', HTTP_STATUS.FORBIDDEN);
   }
 
-  const existing = workspace.participants.find((p) => p.userId === targetUserId);
+  const existing = workspace.participants.find((p: { userId: string }) => p.userId === targetUserId);
   if (existing) {
     throw new AppError('User is already a participant in this workspace', HTTP_STATUS.BAD_REQUEST);
   }
@@ -364,22 +314,15 @@ export async function updateParticipantRole(
   targetUserId: string,
   role: WorkspaceRole
 ): Promise<CodeWorkspaceParticipantDto> {
-  const workspace = await prisma.codeWorkspace.findUnique({
-    where: { id: workspaceId },
-    include: { participants: true },
-  });
-
-  if (!workspace) {
-    throw new AppError('Code workspace not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const requester = workspace.participants.find((p) => p.userId === userId);
-  if (!requester || requester.role !== 'OWNER') {
-    throw new AppError('Unauthorized: Only workspace owners can change participant roles', HTTP_STATUS.FORBIDDEN);
-  }
+  const { workspace } = await authorizeCodeWorkspaceAccess(userId, workspaceId, 'MANAGE_PARTICIPANTS');
 
   if (targetUserId === workspace.creatorId && role !== 'OWNER') {
     throw new AppError('The workspace owner role cannot be downgraded', HTTP_STATUS.BAD_REQUEST);
+  }
+
+  const targetParticipant = (workspace.participants || []).find((p) => p.userId === targetUserId);
+  if (!targetParticipant) {
+    throw new AppError('Target collaborator not found in this workspace', HTTP_STATUS.NOT_FOUND);
   }
 
   const updated = await prisma.codeWorkspaceParticipant.update({
@@ -403,23 +346,10 @@ export async function removeWorkspaceParticipant(
   workspaceId: string,
   targetUserId: string
 ): Promise<void> {
-  const workspace = await prisma.codeWorkspace.findUnique({
-    where: { id: workspaceId },
-    include: { participants: true },
-  });
-
-  if (!workspace) {
-    throw new AppError('Code workspace not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const requester = workspace.participants.find((p) => p.userId === userId);
-  if (!requester) {
-    throw new AppError('Access denied: You are not a participant', HTTP_STATUS.FORBIDDEN);
-  }
+  const { workspace, isOwner } = await authorizeCodeWorkspaceAccess(userId, workspaceId, 'VIEW_WORKSPACE');
 
   // Can remove if requester is OWNER, or if user is removing themselves
   const isSelf = userId === targetUserId;
-  const isOwner = requester.role === 'OWNER';
 
   if (!isSelf && !isOwner) {
     throw new AppError('Unauthorized: Only owners can remove other collaborators', HTTP_STATUS.FORBIDDEN);
@@ -437,6 +367,9 @@ export async function removeWorkspaceParticipant(
       },
     },
   });
+
+  const { evictUserFromCodeWorkspace } = await import('../socket/index.js');
+  evictUserFromCodeWorkspace(workspaceId, targetUserId);
 }
 
 export async function createCodeDocument(
@@ -444,19 +377,7 @@ export async function createCodeDocument(
   workspaceId: string,
   input: CreateCodeDocumentInput
 ): Promise<CodeDocumentDto> {
-  const workspace = await prisma.codeWorkspace.findUnique({
-    where: { id: workspaceId },
-    include: { participants: true },
-  });
-
-  if (!workspace) {
-    throw new AppError('Code workspace not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const participant = workspace.participants.find((p) => p.userId === userId);
-  if (!participant || participant.role === 'VIEWER') {
-    throw new AppError('Unauthorized: Viewers cannot create new documents', HTTP_STATUS.FORBIDDEN);
-  }
+  await authorizeCodeWorkspaceAccess(userId, workspaceId, 'CREATE_DOCUMENT');
 
   const title = input.title?.trim();
   if (!title) {
@@ -498,27 +419,7 @@ export async function updateCodeDocument(
   documentId: string,
   input: UpdateCodeDocumentInput
 ): Promise<CodeDocumentDto> {
-  const workspace = await prisma.codeWorkspace.findUnique({
-    where: { id: workspaceId },
-    include: { participants: true },
-  });
-
-  if (!workspace) {
-    throw new AppError('Code workspace not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const participant = workspace.participants.find((p) => p.userId === userId);
-  if (!participant || participant.role === 'VIEWER') {
-    throw new AppError('Unauthorized: Viewers cannot edit document properties', HTTP_STATUS.FORBIDDEN);
-  }
-
-  const document = await prisma.codeDocument.findFirst({
-    where: { id: documentId, workspaceId },
-  });
-
-  if (!document) {
-    throw new AppError('Code document not found in this workspace', HTTP_STATUS.NOT_FOUND);
-  }
+  await authorizeCodeWorkspaceAccess(userId, workspaceId, 'UPDATE_DOCUMENT', { documentId });
 
   const updated = await prisma.codeDocument.update({
     where: { id: documentId },
@@ -536,26 +437,16 @@ export async function deleteCodeDocument(
   workspaceId: string,
   documentId: string
 ): Promise<void> {
-  const workspace = await prisma.codeWorkspace.findUnique({
-    where: { id: workspaceId },
-    include: {
-      participants: true,
-      documents: true,
-    },
+  const { workspace } = await authorizeCodeWorkspaceAccess(userId, workspaceId, 'DELETE_DOCUMENT', {
+    includeDocuments: true,
+    documentId,
   });
 
-  if (!workspace) {
-    throw new AppError('Code workspace not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const participant = workspace.participants.find((p) => p.userId === userId);
-  if (!participant || participant.role === 'VIEWER') {
-    throw new AppError('Unauthorized: Viewers cannot delete documents', HTTP_STATUS.FORBIDDEN);
-  }
-
-  if (workspace.documents.length <= 1) {
+  if ((workspace.documents ?? []).length <= 1) {
     throw new AppError('Cannot delete the only remaining document in the workspace', HTTP_STATUS.BAD_REQUEST);
   }
+
+  codeSyncService.evictDocument(workspaceId, documentId);
 
   await prisma.codeDocument.delete({
     where: { id: documentId },
@@ -567,19 +458,7 @@ export async function listDocumentRevisions(
   workspaceId: string,
   documentId: string
 ): Promise<DocumentRevisionDto[]> {
-  const workspace = await prisma.codeWorkspace.findUnique({
-    where: { id: workspaceId },
-    include: { participants: true },
-  });
-
-  if (!workspace) {
-    throw new AppError('Code workspace not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const isMember = workspace.participants.some((p) => p.userId === userId);
-  if (!isMember) {
-    throw new AppError('Access denied: You are not a collaborator', HTTP_STATUS.FORBIDDEN);
-  }
+  await authorizeCodeWorkspaceAccess(userId, workspaceId, 'LIST_REVISIONS', { documentId });
 
   const revisions = await prisma.documentRevision.findMany({
     where: { workspaceId, documentId },
@@ -599,19 +478,7 @@ export async function restoreDocumentRevision(
   documentId: string,
   revisionId: string
 ): Promise<CodeDocumentDto> {
-  const workspace = await prisma.codeWorkspace.findUnique({
-    where: { id: workspaceId },
-    include: { participants: true },
-  });
-
-  if (!workspace) {
-    throw new AppError('Code workspace not found', HTTP_STATUS.NOT_FOUND);
-  }
-
-  const participant = workspace.participants.find((p) => p.userId === userId);
-  if (!participant || participant.role === 'VIEWER') {
-    throw new AppError('Unauthorized: Viewers cannot restore revisions', HTTP_STATUS.FORBIDDEN);
-  }
+  await authorizeCodeWorkspaceAccess(userId, workspaceId, 'RESTORE_REVISION', { documentId });
 
   const revision = await prisma.documentRevision.findFirst({
     where: { id: revisionId, workspaceId, documentId },
@@ -621,15 +488,16 @@ export async function restoreDocumentRevision(
     throw new AppError('Revision checkpoint not found', HTTP_STATUS.NOT_FOUND);
   }
 
-  // Update Yjs in-memory document if active
-  codeSyncService.setDocumentText(documentId, revision.content);
+  // Update Yjs in-memory document if active (scoped by workspaceId:documentId) and broadcast delta
+  const yjsState = codeSyncService.setDocumentText(workspaceId, documentId, revision.content);
 
-  // Update CodeDocument in DB and record new revision
+  // Update CodeDocument in DB (including yjsState) and record new revision
   const updatedDoc = await prisma.codeDocument.update({
     where: { id: documentId },
     data: {
       content: revision.content,
       language: revision.language,
+      ...(yjsState ? { yjsState: Buffer.from(yjsState) } : {}),
       version: { increment: 1 },
     },
   });

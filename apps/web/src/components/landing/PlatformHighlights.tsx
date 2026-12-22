@@ -20,7 +20,7 @@ const HIGHLIGHTS: HighlightItem[] = [
     icon: <Users className="w-5 h-5 text-foreground transition-transform duration-300 group-hover:scale-110" />,
     title: 'Connect with Students',
     description:
-      'Build your verified academic circle, track real-time study presence, and coordinate in direct chats.',
+      'Build your peer academic circle, track real-time study presence, and coordinate in direct chats.',
   },
   {
     icon: <Presentation className="w-5 h-5 text-foreground transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3" />,

@@ -1,4 +1,5 @@
 import { prisma } from '../config/prisma.js';
+import type { Message, Prisma } from '@prisma/client';
 import { AppError } from '../middleware/errorHandler.js';
 import { HTTP_STATUS, SOCKET_EVENTS } from '@skillswap/shared';
 import type {
@@ -10,9 +11,16 @@ import type {
 } from '@skillswap/shared';
 import { getCanonicalPair } from './connection.service.js';
 import { createNotification } from './notification.service.js';
-import { getSocketIO, sendToUser, isUserOnline } from '../socket/index.js';
+import { getSocketIO, sendToUser, isUserOnline, clearUserTypingInConversation } from '../socket/index.js';
 
-export function formatMessageDto(message: any): MessageDto {
+// Coalesces concurrent retries with the same (conversationId, senderId, clientTempId)
+const inFlightMessages = new Map<string, Promise<MessageDto>>();
+
+interface MessageRecord extends Message {
+  sender?: { id?: string; fullName: string; avatarUrl: string | null } | null;
+}
+
+export function formatMessageDto(message: MessageRecord): MessageDto {
   return {
     id: message.id,
     conversationId: message.conversationId,
@@ -25,6 +33,7 @@ export function formatMessageDto(message: any): MessageDto {
     isRead: message.isRead,
     readAt: message.readAt ? message.readAt.toISOString() : null,
     clientTempId: message.clientTempId || null,
+    deliveryStatus: message.isRead ? 'read' : 'sent',
     createdAt: message.createdAt.toISOString(),
   };
 }
@@ -210,23 +219,30 @@ export async function getUserConversations(userId: string): Promise<Conversation
     blocks.map((b) => (b.blockerId === userId ? b.blockedId : b.blockerId))
   );
 
-  const results: ConversationDto[] = [];
-
-  for (const conv of conversations) {
+  const visibleConversations = conversations.filter((conv) => {
     const otherUser = conv.user1Id === userId ? conv.user2 : conv.user1;
-    if (blockedUserIds.has(otherUser.id)) {
-      continue;
-    }
+    return !blockedUserIds.has(otherUser.id);
+  });
 
-    const unreadCount = await prisma.message.count({
-      where: {
-        conversationId: conv.id,
-        senderId: { not: userId },
-        isRead: false,
-      },
-    });
+  // Batch-fetch unread counts in a single groupBy query instead of N+1 count queries
+  const unreadRows =
+    visibleConversations.length > 0
+      ? await prisma.message.groupBy({
+          by: ['conversationId'],
+          where: {
+            conversationId: { in: visibleConversations.map((c) => c.id) },
+            senderId: { not: userId },
+            isRead: false,
+          },
+          _count: { _all: true },
+        })
+      : [];
 
-    results.push({
+  const unreadByConv = new Map(unreadRows.map((r) => [r.conversationId, r._count._all]));
+
+  const results: ConversationDto[] = visibleConversations.map((conv) => {
+    const otherUser = conv.user1Id === userId ? conv.user2 : conv.user1;
+    return {
       id: conv.id,
       participant: {
         id: otherUser.id,
@@ -236,11 +252,11 @@ export async function getUserConversations(userId: string): Promise<Conversation
         isOnline: isUserOnline(otherUser.id),
       },
       lastMessage: conv.messages[0] ? formatMessageDto(conv.messages[0]) : null,
-      unreadCount,
+      unreadCount: unreadByConv.get(conv.id) || 0,
       createdAt: conv.createdAt.toISOString(),
       updatedAt: conv.updatedAt.toISOString(),
-    });
-  }
+    };
+  });
 
   return results;
 }
@@ -271,13 +287,16 @@ export async function getConversationMessages(
 
   let cursorFilter = {};
   if (beforeMessageId) {
-    const refMsg = await prisma.message.findUnique({
-      where: { id: beforeMessageId },
-      select: { createdAt: true },
+    const refMsg = await prisma.message.findFirst({
+      where: { id: beforeMessageId, conversationId },
+      select: { id: true, createdAt: true },
     });
     if (refMsg) {
       cursorFilter = {
-        createdAt: { lt: refMsg.createdAt },
+        OR: [
+          { createdAt: { lt: refMsg.createdAt } },
+          { createdAt: refMsg.createdAt, id: { lt: refMsg.id } },
+        ],
       };
     }
   }
@@ -288,7 +307,7 @@ export async function getConversationMessages(
       ...cursorFilter,
     },
     take: Math.min(limit, 100),
-    orderBy: { createdAt: 'desc' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     include: {
       sender: {
         select: {
@@ -309,7 +328,7 @@ export async function sendMessage(
   conversationId: string,
   input: SendMessageInput
 ): Promise<MessageDto> {
-  const { content, type = 'TEXT', metadata, clientTempId } = input;
+  const { content, clientTempId } = input;
 
   if (!content || !content.trim()) {
     throw new AppError('Message content cannot be empty', HTTP_STATUS.BAD_REQUEST);
@@ -343,25 +362,58 @@ export async function sendMessage(
     throw new AppError('Cannot send message due to privacy restrictions', HTTP_STATUS.FORBIDDEN);
   }
 
-  // Idempotency: Prevent duplicate message if client retry with same clientTempId within 60s
+  // Idempotency: coalesce concurrent retries and prevent duplicate records for same clientTempId
   if (clientTempId) {
-    const recentDuplicate = await prisma.message.findFirst({
-      where: {
-        conversationId,
-        senderId,
-        clientTempId,
-        createdAt: { gte: new Date(Date.now() - 60 * 1000) },
-      },
-      include: {
-        sender: { select: { id: true, fullName: true, avatarUrl: true } },
-      },
-    });
+    const dedupKey = `${conversationId}:${senderId}:${clientTempId}`;
+    const existingFlight = inFlightMessages.get(dedupKey);
+    if (existingFlight) {
+      return existingFlight;
+    }
 
-    if (recentDuplicate) {
-      return formatMessageDto(recentDuplicate);
+    const persistPromise = (async (): Promise<MessageDto> => {
+      const existingDuplicate = await prisma.message.findFirst({
+        where: {
+          conversationId,
+          senderId,
+          clientTempId,
+        },
+        include: {
+          sender: { select: { id: true, fullName: true, avatarUrl: true } },
+        },
+      });
+
+      if (existingDuplicate) {
+        return formatMessageDto(existingDuplicate);
+      }
+
+      return persistAndBroadcastMessage(senderId, recipientId, conversation, input);
+    })();
+
+    inFlightMessages.set(dedupKey, persistPromise);
+    try {
+      return await persistPromise;
+    } finally {
+      inFlightMessages.delete(dedupKey);
     }
   }
 
+  return persistAndBroadcastMessage(senderId, recipientId, conversation, input);
+}
+
+async function persistAndBroadcastMessage(
+  senderId: string,
+  recipientId: string,
+  conversation: {
+    id: string;
+    user1Id: string;
+    user2Id: string;
+    user1: { id: string; fullName: string };
+    user2: { id: string; fullName: string };
+  },
+  input: SendMessageInput
+): Promise<MessageDto> {
+  const { content, type = 'TEXT', metadata, clientTempId } = input;
+  const conversationId = conversation.id;
   const now = new Date();
 
   // Create message and update conversation in transaction
@@ -372,7 +424,7 @@ export async function sendMessage(
         senderId,
         type,
         content: content.trim(),
-        metadata: (metadata as any) || undefined,
+        metadata: (metadata as Prisma.InputJsonValue) || undefined,
         clientTempId: clientTempId || null,
         createdAt: now,
       },
@@ -396,14 +448,18 @@ export async function sendMessage(
 
   const dto = formatMessageDto(createdMessage);
 
-  // Emit real-time events via Socket.IO
+  // Clear active typing indicator for sender upon sending
+  try {
+    clearUserTypingInConversation(senderId, conversationId);
+  } catch {
+    // Non-blocking
+  }
+
+  // Emit real-time events via Socket.IO directly to both participants' user rooms
+  // (every authenticated socket joins user:{userId}, avoiding duplicate delivery)
   try {
     const io = getSocketIO();
     if (io) {
-      // Emit to conversation room (for clients currently on the chat view)
-      io.to(`conversation:${conversationId}`).emit(SOCKET_EVENTS.MESSAGE_NEW, dto);
-
-      // Also deliver directly to both participants' user rooms (for conversation list badge updates)
       sendToUser(recipientId, SOCKET_EVENTS.MESSAGE_NEW, dto);
       sendToUser(senderId, SOCKET_EVENTS.MESSAGE_NEW, dto);
     }
@@ -448,6 +504,11 @@ export async function markConversationAsRead(
     throw new AppError('Unauthorized access to conversation', HTTP_STATUS.FORBIDDEN);
   }
 
+  const otherUserId = conversation.user1Id === userId ? conversation.user2Id : conversation.user1Id;
+  if (await checkBlockBetween(userId, otherUserId)) {
+    throw new AppError('Access to this conversation is restricted', HTTP_STATUS.FORBIDDEN);
+  }
+
   const now = new Date();
   const updateResult = await prisma.message.updateMany({
     where: {
@@ -461,7 +522,6 @@ export async function markConversationAsRead(
     },
   });
 
-  const otherUserId = conversation.user1Id === userId ? conversation.user2Id : conversation.user1Id;
   const readPayload = {
     conversationId,
     readerId: userId,
@@ -471,8 +531,8 @@ export async function markConversationAsRead(
   try {
     const io = getSocketIO();
     if (io) {
-      io.to(`conversation:${conversationId}`).emit(SOCKET_EVENTS.MESSAGE_READ, readPayload);
       sendToUser(otherUserId, SOCKET_EVENTS.MESSAGE_READ, readPayload);
+      sendToUser(userId, SOCKET_EVENTS.MESSAGE_READ, readPayload);
     }
   } catch {
     // Sockets failure should not break response

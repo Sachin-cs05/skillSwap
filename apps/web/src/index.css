@@ -4,42 +4,84 @@
 
 @layer base {
   :root {
-    /* Light Mode Tokens: Pure Minimalist B&W SaaS */
-    --color-bg: 255 255 255;               /* #FFFFFF - Main application background */
-    --color-bg-secondary: 250 250 250;     /* #FAFAFA - Secondary background */
-    --color-card: 244 244 245;             /* #F4F4F5 - Primary card background */
-    --color-surface: 255 255 255;          /* #FFFFFF - Elevated surface */
-    --color-surface-elevated: 255 255 255; /* #FFFFFF - Elevated card background */
-    --color-surface-hover: 237 237 239;    /* #EDEDEF - Hover background */
-    --color-border: 228 228 231;           /* #E4E4E7 - Primary border */
-    --color-border-subtle: 240 240 242;    /* #F0F0F2 - Subtle border */
-    --color-border-strong: 212 212 216;    /* #D4D4D8 - Strong active border */
-    --color-foreground: 17 17 19;          /* #111113 - Primary text (Near Black) */
-    --color-foreground-secondary: 82 82 91;/* #52525B - Secondary text (Dark Grey) */
-    --color-foreground-muted: 113 113 122; /* #71717A - Muted text (Grey) */
-    --color-ring: 17 17 19;                /* #111113 - Focus ring */
+    /* Light Theme — PeerLume Academic Collaboration System */
+    --color-bg: 247 248 250;                 /* #F7F8FA - Application canvas */
+    --color-bg-secondary: 241 243 246;       /* #F1F3F6 - Secondary canvas */
+    --color-surface: 255 255 255;            /* #FFFFFF - Surface & inputs */
+    --color-surface-elevated: 255 255 255;   /* #FFFFFF - Elevated dialogs & popovers */
+    --color-surface-muted: 241 243 246;      /* #F1F3F6 - Muted container fill */
+    --color-surface-hover: 235 238 242;      /* #EBEEF2 - Interactive hover fill */
+    --color-card: 255 255 255;               /* #FFFFFF - Card surface */
+
+    --color-border: 226 232 240;             /* #E2E8F0 - Standard 1px divider & stroke */
+    --color-border-subtle: 238 242 246;      /* #EEF2F6 - Subtle inner rule */
+    --color-border-strong: 203 213 225;      /* #CBD5E1 - Active / interactive border */
+
+    --color-foreground: 32 43 60;            /* #202B3C - Primary ink (>= 12:1 on #FFFFFF) */
+    --color-foreground-secondary: 82 96 116; /* #526074 - Secondary ink (>= 5.4:1 on #F1F3F6) */
+    --color-foreground-muted: 92 106 126;    /* #5C6A7E - Muted metadata (>= 4.8:1 on #F7F8FA) */
+
+    --color-primary: 79 70 229;              /* #4F46E5 - Indigo primary accent */
+    --color-primary-hover: 67 56 202;        /* #4338CA - Primary hover */
+    --color-primary-foreground: 255 255 255; /* #FFFFFF - Text on primary button */
+    --color-accent-bg: 238 242 255;          /* #EEF2FF - Tinted active background */
+    --color-accent-fg: 67 56 202;            /* #4338CA - Tinted accent ink */
+
+    --color-ring: 79 70 229;                 /* #4F46E5 - Focus ring */
+
+    --color-success: 22 131 107;             /* #16836B */
+    --color-success-bg: 236 253 245;         /* #ECFDF5 */
+    --color-success-fg: 15 110 89;           /* #0F6E59 */
+    --color-warning: 180 83 9;               /* #B45309 */
+    --color-warning-bg: 255 251 235;         /* #FFFBEB */
+    --color-warning-fg: 146 64 14;           /* #92400E */
+    --color-error: 220 38 38;                /* #DC2626 */
+    --color-error-bg: 254 242 242;           /* #FEF2F2 */
+    --color-error-fg: 185 28 28;             /* #B91C1C */
   }
 
   .dark {
-    /* Dark Mode Tokens: Deep Black & Dark Charcoal Monochrome SaaS */
-    --color-bg: 9 9 11;                    /* #09090B - Main application background (Deep Black) */
-    --color-bg-secondary: 15 15 16;        /* #0F0F10 - Secondary background (Near Black) */
-    --color-card: 24 24 27;                /* #18181B - Primary card background (Dark Charcoal) */
-    --color-surface: 32 32 35;             /* #202023 - Elevated card background (Dark Grey) */
-    --color-surface-elevated: 32 32 35;    /* #202023 - Elevated surface */
-    --color-surface-hover: 39 39 42;       /* #27272A - Hover background (Medium Dark Grey) */
-    --color-border: 63 63 70;              /* #3F3F46 - Primary border (Charcoal Grey) */
-    --color-border-subtle: 39 39 42;       /* #27272A - Subtle border (Dark Grey) */
-    --color-border-strong: 113 113 122;    /* #71717A - Strong active border */
-    --color-foreground: 250 250 250;       /* #FAFAFA - Primary text (Pure White) */
-    --color-foreground-secondary: 161 161 170; /* #A1A1AA - Secondary text (Light Grey) */
-    --color-foreground-muted: 113 113 122; /* #71717A - Muted text (Grey) */
-    --color-ring: 250 250 250;             /* #FAFAFA - Focus ring (White) */
+    /* Dark Theme — PeerLume Academic Collaboration System */
+    --color-bg: 16 19 24;                    /* #101318 - Application canvas */
+    --color-bg-secondary: 20 24 31;          /* #14181F - Secondary canvas */
+    --color-surface: 24 29 37;               /* #181D25 - Surface & inputs */
+    --color-surface-elevated: 32 38 49;      /* #202631 - Elevated dialogs & popovers */
+    --color-surface-muted: 32 38 49;         /* #202631 - Muted container fill */
+    --color-surface-hover: 38 45 58;         /* #262D3A - Interactive hover fill */
+    --color-card: 24 29 37;                  /* #181D25 - Card surface */
+
+    --color-border: 48 56 70;                /* #303846 - Standard 1px divider & stroke */
+    --color-border-subtle: 36 42 54;         /* #242A36 - Subtle inner rule */
+    --color-border-strong: 71 83 102;        /* #475366 - Active / interactive border */
+
+    --color-foreground: 241 245 249;         /* #F1F5F9 - Primary ink */
+    --color-foreground-secondary: 161 172 186; /* #A1ACBA - Secondary ink */
+    --color-foreground-muted: 140 152 168;   /* #8C98A8 - Muted metadata (>= 5.2:1 on #181D25) */
+
+    --color-primary: 129 140 248;            /* #818CF8 - Soft indigo dark-mode accent */
+    --color-primary-hover: 165 180 252;      /* #A5B4FC - Primary hover */
+    --color-primary-foreground: 16 19 24;    /* #101318 - High-contrast ink on #818CF8 */
+    --color-accent-bg: 37 40 77;             /* #25284D - Tinted active background */
+    --color-accent-fg: 199 210 254;          /* #C7D2FE - Tinted accent ink */
+
+    --color-ring: 129 140 248;               /* #818CF8 - Focus ring */
+
+    --color-success: 52 211 153;             /* #34D399 */
+    --color-success-bg: 16 58 46;            /* #103A2E */
+    --color-success-fg: 110 231 183;         /* #6EE7B7 */
+    --color-warning: 251 191 36;             /* #FBBF24 */
+    --color-warning-bg: 66 44 14;            /* #422C0E */
+    --color-warning-fg: 253 230 138;         /* #FDE68A */
+    --color-error: 248 113 113;              /* #F87171 */
+    --color-error-bg: 69 22 25;              /* #451619 */
+    --color-error-fg: 254 202 202;           /* #FECACA */
   }
 
   html {
     scroll-behavior: smooth;
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -47,10 +89,16 @@
   body {
     background-color: rgb(var(--color-bg));
     color: rgb(var(--color-foreground));
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 150ms ease, color 150ms ease;
+    overflow-x: clip;
   }
 
-  /* Custom Clean SaaS Scrollbars */
+  :focus-visible {
+    outline: 2px solid rgb(var(--color-ring));
+    outline-offset: 2px;
+  }
+
+  /* Subtle Scrollbars */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -59,11 +107,11 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgb(var(--color-border));
+    background: rgb(var(--color-border-strong));
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgb(var(--color-border-strong));
+    background: rgb(var(--color-foreground-muted));
   }
 }
 
@@ -76,101 +124,65 @@
   .saas-card-elevated {
     background-color: rgb(var(--color-surface-elevated));
     border: 1px solid rgb(var(--color-border));
+    box-shadow: 0 4px 12px -2px rgb(15 23 42 / 0.08);
   }
 
   .glass-card {
     background-color: rgb(var(--color-card));
     border: 1px solid rgb(var(--color-border));
-    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+    box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.04);
   }
 
   .glass-card-hover {
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: border-color 150ms ease, background-color 150ms ease;
   }
   .glass-card-hover:hover {
     border-color: rgb(var(--color-border-strong));
     background-color: rgb(var(--color-surface-hover));
-    transform: translateY(-2px);
   }
 
-  /* Ultra-Premium Glass Panel with Top Edge Hardware Sheen */
+  /* Calm elevated panel replacing heavy glassmorphism */
   .glass-panel {
-    background: rgba(24, 24, 27, 0.75);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.08) inset, 0 12px 36px -8px rgba(0, 0, 0, 0.4);
+    background-color: rgb(var(--color-surface-elevated));
+    border: 1px solid rgb(var(--color-border));
+    box-shadow: 0 8px 24px -6px rgb(15 23 42 / 0.14);
   }
 
   :root:not(.dark) .glass-panel {
-    background: rgba(255, 255, 255, 0.85);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.9) inset, 0 8px 24px -4px rgba(0, 0, 0, 0.06);
+    background-color: rgb(var(--color-surface));
+    border: 1px solid rgb(var(--color-border));
+    box-shadow: 0 8px 24px -6px rgb(15 23 42 / 0.08);
   }
 
-  /* Metallic Silver Gradient Text for Headers */
+  /* Typography helpers (replaces decorative gradient headings cleanly) */
   .gradient-heading {
-    background: linear-gradient(180deg, #FFFFFF 0%, #E4E4E7 60%, #A1A1AA 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: rgb(var(--color-foreground));
   }
 
-  :root:not(.dark) .gradient-heading {
-    background: linear-gradient(180deg, #111113 0%, #27272A 70%, #52525B 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  /* Electric Accent Gradient Text */
   .gradient-accent {
-    background: linear-gradient(135deg, #818CF8 0%, #6366F1 50%, #C084FC 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: rgb(var(--color-primary));
   }
 
-  /* Ambient Aura Lighting Orbs */
-  .ambient-glow-top {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 100%;
-    max-width: 900px;
-    height: 380px;
-    background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(99, 102, 241, 0.18), transparent 70%);
-    pointer-events: none;
-    z-index: 0;
-  }
-
+  /* Deprecated ambient orbs kept benign/invisible for legacy JSX safety */
+  .ambient-glow-top,
   .ambient-glow-subtle {
-    position: absolute;
-    width: 500px;
-    height: 500px;
-    border-radius: 9999px;
-    background: radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, transparent 70%);
-    filter: blur(50px);
-    pointer-events: none;
+    display: none;
   }
 
-  /* Top Edge Hardware Sheen */
   .border-sheen {
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
-  :root:not(.dark) .border-sheen {
-    border-top: 1px solid rgba(255, 255, 255, 0.8);
+    border-top: 1px solid rgb(var(--color-border));
   }
 
   .bg-subtle-grid {
     background-size: 28px 28px;
-    background-image: linear-gradient(to right, rgb(var(--color-border) / 0.4) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(var(--color-border) / 0.4) 1px, transparent 1px);
+    background-image: linear-gradient(to right, rgb(var(--color-border) / 0.35) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--color-border) / 0.35) 1px, transparent 1px);
   }
 
-  /* Smooth accordion grid animation */
+  /* Smooth accordion grid transition */
   .accordion-grid {
     display: grid;
-    transition: grid-template-rows 250ms cubic-bezier(0.4, 0, 0.2, 1);
+    transition: grid-template-rows 200ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   .accordion-grid-collapsed {
     grid-template-rows: 0fr;
@@ -179,21 +191,7 @@
     grid-template-rows: 1fr;
   }
 
-  /* Shimmer sweep animation */
-  @keyframes shimmerSweep {
-    0% {
-      transform: translateX(-150%);
-    }
-    50%, 100% {
-      transform: translateX(150%);
-    }
-  }
-
-  .animate-shimmer {
-    animation: shimmerSweep 5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-
-  /* Blinking cursor for code editor */
+  /* Purposeful indicator animations only */
   @keyframes cursorBlink {
     0%, 100% {
       opacity: 1;
@@ -204,71 +202,16 @@
   }
 
   .animate-cursor {
-    animation: cursorBlink 0.9s ease-in-out infinite;
+    animation: cursorBlink 1s step-end infinite;
   }
 
-  /* Subtle floating */
-  @keyframes floatSubtle {
-    0%, 100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-3px);
-    }
-  }
-
-  .animate-float-subtle {
-    animation: floatSubtle 4s ease-in-out infinite;
-  }
-
-  /* Pulse dot */
-  @keyframes pulseDot {
-    0%, 100% {
-      opacity: 1;
-      transform: scale(1);
-    }
-    50% {
-      opacity: 0.45;
-      transform: scale(0.85);
-    }
-  }
-
-  .animate-pulse-dot {
-    animation: pulseDot 2s ease-in-out infinite;
-  }
-
-  /* Bell swing animation for notifications */
-  @keyframes bellSwing {
-    0%, 100% {
-      transform: rotate(0deg);
-    }
-    20% {
-      transform: rotate(14deg);
-    }
-    40% {
-      transform: rotate(-14deg);
-    }
-    60% {
-      transform: rotate(8deg);
-    }
-    80% {
-      transform: rotate(-8deg);
-    }
-  }
-
-  .animate-bell-swing {
-    animation: bellSwing 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    transform-origin: top center;
-  }
-
-  /* Ripple wave for calling state */
   @keyframes rippleWave {
     0% {
       transform: scale(0.95);
-      opacity: 0.8;
+      opacity: 0.7;
     }
     100% {
-      transform: scale(1.3);
+      transform: scale(1.25);
       opacity: 0;
     }
   }
@@ -277,22 +220,17 @@
     animation: rippleWave 1.8s ease-out infinite;
   }
 
-  /* Flame breathing pulse */
-  @keyframes flamePulse {
-    0%, 100% {
-      transform: scale(1);
-    }
-    50% {
-      transform: scale(1.12);
-    }
-  }
-
+  /* Legacy decorative loop classes neutralized for calm UI */
+  .animate-shimmer,
+  .animate-float-subtle,
+  .animate-pulse-dot,
+  .animate-bell-swing,
   .animate-flame {
-    animation: flamePulse 2s ease-in-out infinite;
+    animation: none;
   }
 }
 
-/* Reduced motion preference support */
+/* Reduced motion preference support (OS setting + user app setting) */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -302,4 +240,13 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+html.reduce-motion *,
+html.reduce-motion ::before,
+html.reduce-motion ::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }

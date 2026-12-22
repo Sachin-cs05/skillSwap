@@ -17,6 +17,7 @@ import {
 import {
   generateAccessToken,
   generateRefreshToken,
+  verifyAccessToken,
   verifyRefreshToken,
 } from '../utils/jwt.js';
 import { emailService } from './email.service.js';
@@ -106,7 +107,7 @@ export async function registerStudent(
     });
     const sessionHashedToken = hashToken(refreshToken);
 
-    const session = await tx.refreshSession.create({
+    await tx.refreshSession.create({
       data: {
         id: sessionId,
         userId: user.id,
@@ -117,8 +118,8 @@ export async function registerStudent(
       },
     });
 
-    return { user, rawVerifyToken, refreshToken };
-  });
+    return { user, rawVerifyToken, refreshToken, sessionId };
+  }, { timeout: 15000 });
 
   // 6. Send verification email
   await emailService.sendVerificationEmail(
@@ -127,10 +128,11 @@ export async function registerStudent(
     result.user.fullName
   );
 
-  // 7. Generate JWT access token
+  // 7. Generate session-bound JWT access token
   const accessToken = generateAccessToken({
     userId: result.user.id,
     email: result.user.email,
+    sessionId: result.sessionId,
   });
 
   return {
@@ -178,7 +180,7 @@ export async function loginStudent(
   });
   const sessionHashedToken = hashToken(refreshToken);
 
-  const session = await prisma.refreshSession.create({
+  await prisma.refreshSession.create({
     data: {
       id: sessionId,
       userId: user.id,
@@ -192,6 +194,7 @@ export async function loginStudent(
   const accessToken = generateAccessToken({
     userId: user.id,
     email: user.email,
+    sessionId,
   });
 
   return {
@@ -201,19 +204,46 @@ export async function loginStudent(
   };
 }
 
-export async function logoutStudent(refreshToken?: string): Promise<void> {
-  if (!refreshToken) return;
+export async function logoutStudent(refreshToken?: string, accessToken?: string): Promise<void> {
+  const sessionIds = new Set<string>();
 
-  try {
-    const payload = verifyRefreshToken(refreshToken);
-    if (payload?.sessionId) {
+  if (refreshToken) {
+    try {
+      const payload = verifyRefreshToken(refreshToken);
+      if (payload?.sessionId) {
+        sessionIds.add(payload.sessionId);
+      }
+    } catch {
+      // Ignore malformed refresh token
+    }
+  }
+
+  if (accessToken) {
+    try {
+      const payload = verifyAccessToken(accessToken);
+      if (payload?.sessionId) {
+        sessionIds.add(payload.sessionId);
+      }
+    } catch {
+      // Ignore malformed/expired access token
+    }
+  }
+
+  for (const sessionId of sessionIds) {
+    try {
       await prisma.refreshSession.update({
-        where: { id: payload.sessionId },
+        where: { id: sessionId },
         data: { isRevoked: true },
       });
+    } catch {
+      // Silently proceed if session already missing
     }
-  } catch {
-    // Silently proceed on invalid token
+    try {
+      const { disconnectSessionSockets } = await import('../socket/index.js');
+      disconnectSessionSockets(sessionId);
+    } catch {
+      // Non-blocking if socket layer unavailable
+    }
   }
 }
 
@@ -305,7 +335,8 @@ export async function refreshAuthSession(
     );
   }
 
-  // Session rotation: Revoke old session and issue new one
+  // Atomic session rotation: revoke old session conditionally inside transaction
+  // so concurrent refresh requests with the same token cannot both rotate.
   const newSessionId = randomUUID();
   const newRefreshToken = generateRefreshToken({
     userId: session.user.id,
@@ -314,8 +345,24 @@ export async function refreshAuthSession(
   const newSessionHashedToken = hashToken(newRefreshToken);
   const sessionExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-  const [newSession] = await prisma.$transaction([
-    prisma.refreshSession.create({
+  await prisma.$transaction(async (tx) => {
+    const revoked = await tx.refreshSession.updateMany({
+      where: { id: session.id, isRevoked: false },
+      data: { isRevoked: true },
+    });
+
+    if (revoked.count === 0) {
+      logger.warn(
+        `[SECURITY] Concurrent or duplicate refresh attempt detected for session ${session.id}.`
+      );
+      throw new AppError(
+        'Session revoked. Please log in again.',
+        HTTP_STATUS.UNAUTHORIZED,
+        'REVOKED_SESSION'
+      );
+    }
+
+    await tx.refreshSession.create({
       data: {
         id: newSessionId,
         userId: session.user.id,
@@ -324,16 +371,13 @@ export async function refreshAuthSession(
         ipAddress: meta?.ipAddress || session.ipAddress,
         expiresAt: sessionExpiresAt,
       },
-    }),
-    prisma.refreshSession.update({
-      where: { id: session.id },
-      data: { isRevoked: true },
-    }),
-  ]);
+    });
+  });
 
   const accessToken = generateAccessToken({
     userId: session.user.id,
     email: session.user.email,
+    sessionId: newSessionId,
   });
 
   return {
@@ -409,6 +453,13 @@ export async function resetPassword(token: string, newPassword: string): Promise
       data: { isRevoked: true },
     }),
   ]);
+
+  try {
+    const { disconnectUserSockets } = await import('../socket/index.js');
+    disconnectUserSockets(resetToken.userId);
+  } catch {
+    // Non-blocking if socket layer unavailable
+  }
 }
 
 export async function verifyEmail(token: string): Promise<void> {

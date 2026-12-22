@@ -1,11 +1,11 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireVerifiedEmail } from '../middleware/auth.js';
 import * as controller from '../controllers/studyRoom.controller.js';
 
 const router = Router();
 
-// All study room endpoints require authentication
-router.use(requireAuth);
+// All study room endpoints require authentication and verified email
+router.use(requireAuth, requireVerifiedEmail);
 
 // Study Rooms CRUD & Lifecycle
 router.post('/', controller.handleCreateStudyRoom);

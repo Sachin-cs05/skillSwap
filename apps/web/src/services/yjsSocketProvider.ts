@@ -1,5 +1,10 @@
 import * as Y from 'yjs';
-import { Awareness, encodeAwarenessUpdate, applyAwarenessUpdate } from 'y-protocols/awareness';
+import {
+  Awareness,
+  encodeAwarenessUpdate,
+  applyAwarenessUpdate,
+  removeAwarenessStates,
+} from 'y-protocols/awareness';
 import type { Socket } from 'socket.io-client';
 import { SOCKET_EVENTS } from '@skillswap/shared';
 import type { WorkspaceRole } from '@skillswap/shared';
@@ -24,7 +29,7 @@ function getUserColor(userId: string): string {
   return PEER_COLORS[Math.abs(hash) % PEER_COLORS.length];
 }
 
-export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'error';
+export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'error';
 
 export interface YjsProviderUser {
   id: string;
@@ -33,11 +38,35 @@ export interface YjsProviderUser {
   role: WorkspaceRole;
 }
 
+interface CodeSyncInitPayload {
+  workspaceId?: string;
+  documentId?: string;
+  state?: number[];
+  role?: WorkspaceRole;
+}
+
+interface CodeUpdatePayload {
+  workspaceId?: string;
+  documentId?: string;
+  update?: number[];
+}
+
+interface CodeJoinAck {
+  success?: boolean;
+  role?: WorkspaceRole;
+}
+
+interface AwarenessChangeEvent {
+  added: number[];
+  updated: number[];
+  removed: number[];
+}
+
 export class SocketIoYjsProvider {
   public readonly doc: Y.Doc;
   public readonly awareness: Awareness;
   public status: ConnectionStatus = 'connecting';
-  public userRole: WorkspaceRole = 'EDITOR';
+  public userRole: WorkspaceRole = 'VIEWER';
 
   private socket: Socket;
   private workspaceId: string;
@@ -55,6 +84,7 @@ export class SocketIoYjsProvider {
     this.socket = socket;
     this.workspaceId = workspaceId;
     this.documentId = documentId;
+    this.userRole = user.role;
     this.doc = existingDoc || new Y.Doc();
     this.awareness = new Awareness(this.doc);
 
@@ -84,9 +114,9 @@ export class SocketIoYjsProvider {
   }
 
   private setupListeners(): void {
-    // 1. Local document edits -> emit to server
-    this.doc.on('update', (update: Uint8Array, origin: any) => {
-      if (origin !== this && !this.isDestroyed) {
+    // 1. Local document edits -> emit to server (only for OWNER/EDITOR)
+    this.doc.on('update', (update: Uint8Array, origin: unknown) => {
+      if (origin !== this && !this.isDestroyed && this.userRole !== 'VIEWER') {
         this.socket.emit(SOCKET_EVENTS.CODE_DOC_UPDATE, {
           workspaceId: this.workspaceId,
           documentId: this.documentId,
@@ -96,7 +126,7 @@ export class SocketIoYjsProvider {
     });
 
     // 2. Local awareness changes (cursors, selection) -> emit to server
-    this.awareness.on('update', ({ added, updated, removed }: any, origin: any) => {
+    this.awareness.on('update', ({ added, updated, removed }: AwarenessChangeEvent, origin: unknown) => {
       if (origin !== this && !this.isDestroyed) {
         const changedClients = added.concat(updated).concat(removed);
         const update = encodeAwarenessUpdate(this.awareness, changedClients);
@@ -131,7 +161,7 @@ export class SocketIoYjsProvider {
         workspaceId: this.workspaceId,
         documentId: this.documentId,
       },
-      (res: any) => {
+      (res: CodeJoinAck) => {
         if (res && res.success) {
           if (res.role) {
             this.userRole = res.role;
@@ -144,7 +174,7 @@ export class SocketIoYjsProvider {
     );
   }
 
-  private handleSyncInit = (payload: any): void => {
+  private handleSyncInit = (payload: CodeSyncInitPayload): void => {
     if (
       payload?.workspaceId === this.workspaceId &&
       payload?.documentId === this.documentId &&
@@ -163,7 +193,7 @@ export class SocketIoYjsProvider {
     }
   };
 
-  private handleDocUpdate = (payload: any): void => {
+  private handleDocUpdate = (payload: CodeUpdatePayload): void => {
     if (
       payload?.workspaceId === this.workspaceId &&
       payload?.documentId === this.documentId &&
@@ -178,7 +208,7 @@ export class SocketIoYjsProvider {
     }
   };
 
-  private handleAwarenessUpdate = (payload: any): void => {
+  private handleAwarenessUpdate = (payload: CodeUpdatePayload): void => {
     if (
       payload?.workspaceId === this.workspaceId &&
       payload?.documentId === this.documentId &&
@@ -198,7 +228,7 @@ export class SocketIoYjsProvider {
   };
 
   private handleDisconnect = (): void => {
-    this.setStatus('disconnected');
+    this.setStatus('reconnecting');
   };
 
   private handleError = (): void => {
@@ -208,6 +238,13 @@ export class SocketIoYjsProvider {
   public destroy(): void {
     if (this.isDestroyed) return;
     this.isDestroyed = true;
+
+    // Remove local awareness state so remote peers clear cursor/presence immediately
+    try {
+      removeAwarenessStates(this.awareness, [this.doc.clientID], 'local');
+    } catch {
+      // Ignore if already destroyed
+    }
 
     // Leave room
     this.socket.emit(SOCKET_EVENTS.CODE_LEAVE, {

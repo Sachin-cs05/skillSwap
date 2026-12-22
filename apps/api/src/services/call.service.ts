@@ -1,4 +1,5 @@
 import { prisma } from '../config/prisma.js';
+import type { CallSession, Prisma } from '@prisma/client';
 import { AppError } from '../middleware/errorHandler.js';
 import { HTTP_STATUS, SOCKET_EVENTS } from '@skillswap/shared';
 import type {
@@ -12,7 +13,12 @@ import { createNotification } from './notification.service.js';
 import { getSocketIO, sendToUser } from '../socket/index.js';
 import { env } from '../config/env.js';
 
-export function formatCallSessionDto(session: any): CallSessionDto {
+interface CallSessionRecord extends CallSession {
+  caller?: { fullName: string; avatarUrl: string | null } | null;
+  receiver?: { fullName: string; avatarUrl: string | null } | null;
+}
+
+export function formatCallSessionDto(session: CallSessionRecord): CallSessionDto {
   return {
     id: session.id,
     callerId: session.callerId,
@@ -105,6 +111,16 @@ export async function initiateCall(
   return dto;
 }
 
+const ALLOWED_CALL_TRANSITIONS: Record<CallStatus, CallStatus[]> = {
+  INITIATED: ['RINGING', 'ACCEPTED', 'REJECTED', 'MISSED', 'ENDED', 'FAILED'],
+  RINGING: ['ACCEPTED', 'REJECTED', 'MISSED', 'ENDED', 'FAILED'],
+  ACCEPTED: ['ENDED', 'FAILED'],
+  REJECTED: [],
+  MISSED: [],
+  ENDED: [],
+  FAILED: [],
+};
+
 export async function updateCallStatus(
   userId: string,
   callId: string,
@@ -126,8 +142,25 @@ export async function updateCallStatus(
     throw new AppError('Unauthorized access to call session', HTTP_STATUS.FORBIDDEN);
   }
 
+  const currentStatus = session.status as CallStatus;
+  if (currentStatus === status) {
+    return formatCallSessionDto(session);
+  }
+
+  const allowedNext = ALLOWED_CALL_TRANSITIONS[currentStatus] || [];
+  if (!allowedNext.includes(status)) {
+    throw new AppError(
+      `Invalid call status transition from ${currentStatus} to ${status}`,
+      HTTP_STATUS.BAD_REQUEST
+    );
+  }
+
+  if ((status === 'ACCEPTED' || status === 'REJECTED' || status === 'RINGING') && session.receiverId !== userId) {
+    throw new AppError('Only the call recipient can perform this action', HTTP_STATUS.FORBIDDEN);
+  }
+
   const now = new Date();
-  const updateData: any = { status };
+  const updateData: Prisma.CallSessionUpdateInput = { status };
 
   if (status === 'ACCEPTED' && !session.startedAt) {
     updateData.startedAt = now;

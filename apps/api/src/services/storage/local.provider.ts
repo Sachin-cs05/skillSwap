@@ -36,8 +36,11 @@ export class LocalStorageProvider implements StorageProvider {
     const filePath = this.getFilePath(fileKey);
     try {
       await fs.promises.writeFile(filePath, buffer);
-    } catch (err: any) {
-      throw new AppError(`Local storage write error: ${err.message}`, HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    } catch (err: unknown) {
+      throw new AppError(
+        `Local storage write error: ${err instanceof Error ? err.message : String(err)}`,
+        HTTP_STATUS.INTERNAL_SERVER_ERROR
+      );
     }
   }
 

@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import type { StudentSearchItem, PartnerRecommendation } from '@skillswap/shared';
 import {
-  GraduationCap,
   BookOpen,
-  Target,
-  UserPlus,
-  UserCheck,
-  Clock,
   Bookmark,
+  Clock,
   ExternalLink,
+  GraduationCap,
+  Target,
+  UserCheck,
+  UserPlus,
 } from 'lucide-react';
+import { Avatar } from '../ui/Avatar.js';
+import { Badge } from '../ui/Badge.js';
 import { Button } from '../ui/Button.js';
+import { Card } from '../ui/Card.js';
 import { MatchScoreBadge } from './MatchScoreBadge.js';
 import { MatchExplanationPill } from './MatchExplanationPill.js';
 import { StudentProfileModal } from '../connections/StudentProfileModal.js';
@@ -94,39 +97,25 @@ export const StudentCard: React.FC<StudentCardProps> = ({
 
   return (
     <>
-      <div className="relative group bg-card border border-border hover:border-border-strong rounded-xl p-5 shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between">
-        <div>
-          {/* Card Top: Avatar, Name & Match Score */}
-          <div className="flex items-start justify-between gap-3 mb-3.5">
-            <div className="flex items-center gap-3">
-              <div className="relative shrink-0">
-                <div className="w-10 h-10 rounded-lg bg-surface-hover border border-border flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform duration-200">
-                  {student.avatarUrl ? (
-                    <img src={student.avatarUrl} alt={student.fullName} className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-sm font-bold text-foreground">
-                      {student.fullName.charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                </div>
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-card ring-1 ring-emerald-500/30 animate-pulse-dot" />
-              </div>
-
-              <div>
-                <h3 className="font-bold text-foreground text-sm line-clamp-1 group-hover:text-foreground">
-                  {student.fullName}
-                </h3>
-                <div className="flex items-center gap-1.5 text-xs text-foreground-secondary mt-0.5">
-                  <GraduationCap className="w-3.5 h-3.5 text-foreground-muted shrink-0" />
-                  <span className="truncate max-w-[150px] sm:max-w-[180px]">{student.college}</span>
-                </div>
-                <div className="text-[11px] text-foreground-muted">
-                  {student.branch} • {student.semester}
-                </div>
+      <Card className="p-5 flex flex-col justify-between gap-4 hover:border-border-strong">
+        <div className="space-y-3.5">
+          {/* Student Header */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <Avatar src={student.avatarUrl} name={student.fullName} size="md" />
+              <div className="min-w-0">
+                <h3 className="font-semibold text-foreground text-sm truncate">{student.fullName}</h3>
+                <p className="flex items-center gap-1 text-xs text-foreground-secondary truncate mt-0.5">
+                  <GraduationCap className="w-3.5 h-3.5 text-foreground-muted shrink-0" aria-hidden="true" />
+                  <span className="truncate">{student.college}</span>
+                </p>
+                <p className="text-xs text-foreground-muted truncate">
+                  {student.branch} · {student.semester}
+                </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               {recommendation && (
                 <MatchScoreBadge
                   score={recommendation.matchScore}
@@ -135,56 +124,61 @@ export const StudentCard: React.FC<StudentCardProps> = ({
                 />
               )}
               <button
+                type="button"
                 onClick={handleToggleSave}
                 disabled={loading}
-                className={`p-1.5 rounded-md border transition-all duration-150 active:scale-95 hover:scale-105 cursor-pointer ${
+                aria-pressed={isSaved}
+                aria-label={isSaved ? 'Remove from saved partners' : 'Save learning partner'}
+                title={isSaved ? 'Remove from saved' : 'Save partner'}
+                className={`h-8 w-8 inline-flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
                   isSaved
-                    ? 'bg-foreground text-background border-foreground'
-                    : 'bg-background hover:bg-surface-hover border-border text-foreground-muted hover:text-foreground'
+                    ? 'bg-accent-subtle text-accent-foreground border-accent-border'
+                    : 'bg-surface hover:bg-surface-hover border-border text-foreground-muted hover:text-foreground'
                 }`}
-                title={isSaved ? 'Remove from saved' : 'Save learning partner'}
-                aria-label="Save partner"
               >
-                <Bookmark className="w-3.5 h-3.5 fill-current" />
+                <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          {/* Truthful Explanations */}
           {recommendation && recommendation.explanations.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-3">
+            <div className="flex flex-wrap gap-1.5">
               {recommendation.explanations.slice(0, 3).map((exp, idx) => (
                 <MatchExplanationPill key={idx} explanation={exp} />
               ))}
             </div>
           )}
 
-          {/* Bio Preview if present */}
+          {recommendation?.availability && recommendation.availability.status !== 'UNKNOWN' && (
+            <p className="text-xs text-foreground-secondary flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+              <span>{recommendation.availability.summaryLabel}</span>
+            </p>
+          )}
+
           {student.bio && (
-            <p className="text-xs text-foreground-secondary line-clamp-2 mb-3 leading-relaxed">
+            <p className="text-xs text-foreground-secondary line-clamp-2 leading-relaxed">
               {student.bio}
             </p>
           )}
 
-          {/* Skills They Teach */}
-          <div className="mb-2.5">
-            <span className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wider block mb-1 flex items-center gap-1">
-              <BookOpen className="w-3 h-3 text-foreground" /> Can Teach
+          {/* Skills Offered */}
+          <div className="space-y-1.5">
+            <span className="text-xs font-medium text-foreground-muted inline-flex items-center gap-1">
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Can teach</span>
             </span>
             {student.teachingSkills.length === 0 ? (
-              <span className="text-xs text-foreground-muted italic">No skills listed</span>
+              <p className="text-xs text-foreground-muted italic">No skills listed</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {student.teachingSkills.slice(0, 4).map((ts, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-surface-hover text-foreground border border-border transition-transform duration-150 hover:scale-105"
-                  >
+                  <Badge key={idx} variant="neutral" size="sm">
                     {ts.name}
-                  </span>
+                  </Badge>
                 ))}
                 {student.teachingSkills.length > 4 && (
-                  <span className="text-[10px] text-foreground-muted self-center">
+                  <span className="text-xs text-foreground-muted self-center">
                     +{student.teachingSkills.length - 4} more
                   </span>
                 )}
@@ -192,25 +186,23 @@ export const StudentCard: React.FC<StudentCardProps> = ({
             )}
           </div>
 
-          {/* Skills They Want to Learn */}
-          <div className="mb-3.5">
-            <span className="text-[11px] font-semibold text-foreground-muted uppercase tracking-wider block mb-1 flex items-center gap-1">
-              <Target className="w-3 h-3 text-foreground" /> Wants to Learn
+          {/* Learning Goals */}
+          <div className="space-y-1.5">
+            <span className="text-xs font-medium text-foreground-muted inline-flex items-center gap-1">
+              <Target className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Wants to learn</span>
             </span>
             {student.learningGoals.length === 0 ? (
-              <span className="text-xs text-foreground-muted italic">No goals listed</span>
+              <p className="text-xs text-foreground-muted italic">No goals listed</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {student.learningGoals.slice(0, 4).map((lg, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-background text-foreground-secondary border border-border transition-transform duration-150 hover:scale-105"
-                  >
+                  <Badge key={idx} variant="outline" size="sm">
                     {lg.name}
-                  </span>
+                  </Badge>
                 ))}
                 {student.learningGoals.length > 4 && (
-                  <span className="text-[10px] text-foreground-muted self-center">
+                  <span className="text-xs text-foreground-muted self-center">
                     +{student.learningGoals.length - 4} more
                   </span>
                 )}
@@ -219,30 +211,25 @@ export const StudentCard: React.FC<StudentCardProps> = ({
           </div>
         </div>
 
-        {/* Card Footer: Status & Actions */}
+        {/* Footer Actions */}
         <div className="pt-3 border-t border-border flex items-center justify-between gap-2">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setProfileModalOpen(true)}
-            leftIcon={<ExternalLink className="w-3.5 h-3.5" />}
-            className="text-xs"
+            leftIcon={<ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />}
           >
-            Profile
+            Preview
           </Button>
 
           <div className="flex items-center gap-2">
-            {feedback && (
-              <span className="text-[11px] text-foreground-secondary font-mono">
-                {feedback}
-              </span>
-            )}
+            {feedback && <span className="text-xs text-foreground-secondary">{feedback}</span>}
 
             {status === 'FRIENDS' && (
-              <span className="inline-flex items-center gap-1 text-xs text-foreground font-semibold px-2 py-0.5 rounded-md bg-surface-hover border border-border">
-                <UserCheck className="w-3.5 h-3.5" />
-                Friends
-              </span>
+              <Badge variant="success" size="sm">
+                <UserCheck className="w-3 h-3" aria-hidden="true" />
+                Connected
+              </Badge>
             )}
 
             {status === 'REQUEST_SENT' && (
@@ -251,10 +238,9 @@ export const StudentCard: React.FC<StudentCardProps> = ({
                 size="sm"
                 isLoading={loading}
                 onClick={handleCancelRequest}
-                leftIcon={<Clock className="w-3.5 h-3.5" />}
-                className="text-xs"
+                leftIcon={<Clock className="w-3.5 h-3.5" aria-hidden="true" />}
               >
-                Cancel
+                Cancel Request
               </Button>
             )}
 
@@ -264,8 +250,7 @@ export const StudentCard: React.FC<StudentCardProps> = ({
                 size="sm"
                 isLoading={loading}
                 onClick={handleAcceptRequest}
-                leftIcon={<UserCheck className="w-3.5 h-3.5" />}
-                className="text-xs"
+                leftIcon={<UserCheck className="w-3.5 h-3.5" aria-hidden="true" />}
               >
                 Accept
               </Button>
@@ -277,15 +262,14 @@ export const StudentCard: React.FC<StudentCardProps> = ({
                 size="sm"
                 isLoading={loading}
                 onClick={handleSendRequest}
-                leftIcon={<UserPlus className="w-3.5 h-3.5" />}
-                className="text-xs"
+                leftIcon={<UserPlus className="w-3.5 h-3.5" aria-hidden="true" />}
               >
                 Connect
               </Button>
             )}
           </div>
         </div>
-      </div>
+      </Card>
 
       {profileModalOpen && (
         <StudentProfileModal

@@ -3,21 +3,25 @@ import type { WhiteboardElement, WhiteboardTool, WhiteboardPoint } from '@skills
 import { useSocket } from '../../context/SocketContext.js';
 import { SOCKET_EVENTS } from '@skillswap/shared';
 
+export interface WhiteboardStepPayload {
+  type: 'element:add' | 'element:update' | 'element:delete' | 'clear';
+  element?: WhiteboardElement;
+  elementId?: string;
+  opId?: string;
+}
+
 interface WhiteboardCanvasProps {
   roomId: string;
   boardId: string;
   elements: WhiteboardElement[];
   onElementsChange: (elements: WhiteboardElement[]) => void;
+  onRemoteStep?: (step: WhiteboardStepPayload, version?: number) => void;
   tool: WhiteboardTool;
   color: string;
   strokeWidth: number;
   zoom: number;
   readOnly: boolean;
-  onCommitStep: (step: {
-    type: 'element:add' | 'element:update' | 'element:delete' | 'clear';
-    element?: WhiteboardElement;
-    elementId?: string;
-  }) => void;
+  onCommitStep: (step: WhiteboardStepPayload) => void;
 }
 
 interface RemoteCursor {
@@ -34,6 +38,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   boardId: _boardId,
   elements,
   onElementsChange,
+  onRemoteStep,
   tool,
   color,
   strokeWidth,
@@ -43,6 +48,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const lastCursorEmitRef = useRef<number>(0);
   const { socket } = useSocket();
 
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
@@ -52,35 +58,18 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
   const [textInput, setTextInput] = useState<{ x: number; y: number; text: string } | null>(null);
   const [remoteCursors, setRemoteCursors] = useState<Map<string, RemoteCursor>>(new Map());
 
-  // Socket listener for remote draw steps and cursors
+  // Socket listener for remote draw steps, cursors, and user leave cleanup
   useEffect(() => {
     if (!socket) return;
 
     const handleRemoteDrawStep = (data: {
       roomId: string;
       boardId: string;
-      step: {
-        type: 'element:add' | 'element:update' | 'element:delete' | 'clear';
-        element?: WhiteboardElement;
-        elementId?: string;
-      };
+      step: WhiteboardStepPayload;
       version: number;
     }) => {
       if (data.roomId !== roomId) return;
-
-      if (data.step.type === 'clear') {
-        onElementsChange([]);
-      } else if (data.step.type === 'element:delete' && data.step.elementId) {
-        onElementsChange(elements.filter((e) => e.id !== data.step.elementId));
-      } else if (data.step.element) {
-        const incoming = data.step.element;
-        const exists = elements.some((e) => e.id === incoming.id);
-        if (exists) {
-          onElementsChange(elements.map((e) => (e.id === incoming.id ? incoming : e)));
-        } else {
-          onElementsChange([...elements, incoming]);
-        }
-      }
+      onRemoteStep?.(data.step, data.version);
     };
 
     const handleRemoteCursor = (data: { roomId: string; userId: string; x: number; y: number }) => {
@@ -98,8 +87,19 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       });
     };
 
+    const handleUserLeft = (data: { roomId: string; userId: string }) => {
+      if (data.roomId !== roomId) return;
+      setRemoteCursors((prev) => {
+        if (!prev.has(data.userId)) return prev;
+        const next = new Map(prev);
+        next.delete(data.userId);
+        return next;
+      });
+    };
+
     socket.on(SOCKET_EVENTS.WHITEBOARD_DRAW_STEP, handleRemoteDrawStep);
     socket.on(SOCKET_EVENTS.WHITEBOARD_CURSOR, handleRemoteCursor);
+    socket.on(SOCKET_EVENTS.STUDY_ROOM_USER_LEFT, handleUserLeft);
 
     // Expire old remote cursors after 5 seconds
     const interval = setInterval(() => {
@@ -108,7 +108,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         let changed = false;
         const next = new Map();
         for (const [id, cursor] of prev.entries()) {
-          if (now - cursor.lastUpdated < 6000) {
+          if (now - cursor.lastUpdated < 5000) {
             next.set(id, cursor);
           } else {
             changed = true;
@@ -116,14 +116,15 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
         }
         return changed ? next : prev;
       });
-    }, 3000);
+    }, 2500);
 
     return () => {
       socket.off(SOCKET_EVENTS.WHITEBOARD_DRAW_STEP, handleRemoteDrawStep);
       socket.off(SOCKET_EVENTS.WHITEBOARD_CURSOR, handleRemoteCursor);
+      socket.off(SOCKET_EVENTS.STUDY_ROOM_USER_LEFT, handleUserLeft);
       clearInterval(interval);
     };
-  }, [socket, roomId, elements, onElementsChange]);
+  }, [socket, roomId, onRemoteStep]);
 
   // Transform coordinates accounting for DPI, Zoom, and Pan
   const getCanvasCoords = useCallback(
@@ -317,7 +318,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
     if (readOnly && tool !== 'select') return;
     const pt = getCanvasCoords(e.clientX, e.clientY);
 
-    if (tool === 'select' || e.button === 1 || (e as any).spaceKey) {
+    if (tool === 'select' || e.button === 1) {
       // Pan mode
       setIsDrawing(true);
       setStartPoint({ x: e.clientX - panOffset.x, y: e.clientY - panOffset.y });
@@ -344,26 +345,35 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
       });
 
       if (target) {
-        onCommitStep({ type: 'element:delete', elementId: target.id });
+        onCommitStep({ type: 'element:delete', elementId: target.id, element: target });
         onElementsChange(elements.filter((e) => e.id !== target.id));
       }
       return;
     }
 
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if unsupported
+    }
     setIsDrawing(true);
     setStartPoint(pt);
     setCurrentPoints([pt]);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    // Broadcast local cursor
+    // Throttle local cursor broadcasts to max once every 50ms
     const canvasPt = getCanvasCoords(e.clientX, e.clientY);
     if (socket && !readOnly) {
-      socket.emit(SOCKET_EVENTS.WHITEBOARD_CURSOR, {
-        roomId,
-        x: Math.round(canvasPt.x),
-        y: Math.round(canvasPt.y),
-      });
+      const now = Date.now();
+      if (now - lastCursorEmitRef.current >= 50) {
+        lastCursorEmitRef.current = now;
+        socket.emit(SOCKET_EVENTS.WHITEBOARD_CURSOR, {
+          roomId,
+          x: Math.round(canvasPt.x),
+          y: Math.round(canvasPt.y),
+        });
+      }
     }
 
     if (!isDrawing) return;

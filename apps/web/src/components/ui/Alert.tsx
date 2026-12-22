@@ -18,24 +18,24 @@ export const Alert: React.FC<AlertProps> = ({
 }) => {
   const config = {
     info: {
-      bg: 'bg-surface-hover/80 border-border text-foreground',
-      icon: <Info className="w-4 h-4 text-foreground-secondary shrink-0 mt-0.5" />,
+      bg: 'bg-surface-muted border-border text-foreground',
+      icon: <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" aria-hidden="true" />,
       titleColor: 'text-foreground',
     },
     success: {
-      bg: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-900 dark:text-emerald-200',
-      icon: <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />,
-      titleColor: 'text-emerald-900 dark:text-emerald-100',
+      bg: 'bg-success-subtle border-success/25 text-success-foreground',
+      icon: <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" aria-hidden="true" />,
+      titleColor: 'text-success-foreground',
     },
     warning: {
-      bg: 'bg-amber-500/10 border-amber-500/20 text-amber-900 dark:text-amber-200',
-      icon: <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />,
-      titleColor: 'text-amber-900 dark:text-amber-100',
+      bg: 'bg-warning-subtle border-warning/25 text-warning-foreground',
+      icon: <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" aria-hidden="true" />,
+      titleColor: 'text-warning-foreground',
     },
     error: {
-      bg: 'bg-rose-500/10 border-rose-500/20 text-rose-900 dark:text-rose-200',
-      icon: <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />,
-      titleColor: 'text-rose-900 dark:text-rose-100',
+      bg: 'bg-danger-subtle border-danger/25 text-danger-foreground',
+      icon: <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" aria-hidden="true" />,
+      titleColor: 'text-danger-foreground',
     },
   }[variant];
 
@@ -45,14 +45,15 @@ export const Alert: React.FC<AlertProps> = ({
       className={`flex items-start gap-3 rounded-lg border p-3.5 text-sm ${config.bg} ${className}`}
     >
       {config.icon}
-      <div className="flex-1">
+      <div className="flex-1 min-w-0">
         {title && <h5 className={`font-semibold text-xs mb-0.5 ${config.titleColor}`}>{title}</h5>}
         <div className="leading-relaxed text-xs sm:text-sm">{children}</div>
       </div>
       {onClose && (
         <button
+          type="button"
           onClick={onClose}
-          className="text-foreground-muted hover:text-foreground transition-colors cursor-pointer"
+          className="text-foreground-muted hover:text-foreground transition-colors cursor-pointer rounded p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Dismiss alert"
         >
           <X className="w-4 h-4" />

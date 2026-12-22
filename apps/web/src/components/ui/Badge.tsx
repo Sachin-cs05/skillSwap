@@ -16,30 +16,23 @@ export const Badge: React.FC<BadgeProps> = ({
   className = '',
 }) => {
   const variantStyles = {
-    brand:
-      'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 border-neutral-800 dark:border-neutral-200',
-    accent:
-      'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20 shadow-[0_0_12px_-2px_rgba(99,102,241,0.25)]',
-    neutral:
-      'bg-surface-hover text-foreground border-border',
-    outline:
-      'bg-transparent text-foreground border-border',
-    success:
-      'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 shadow-[0_0_12px_-2px_rgba(16,185,129,0.25)]',
-    warning:
-      'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
-    danger:
-      'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20',
+    brand: 'bg-primary text-primary-foreground border-transparent',
+    accent: 'bg-accent-subtle text-accent-foreground border-accent-border',
+    neutral: 'bg-surface-muted text-foreground border-border',
+    outline: 'bg-transparent text-foreground-secondary border-border',
+    success: 'bg-success-subtle text-success-foreground border-success/25',
+    warning: 'bg-warning-subtle text-warning-foreground border-warning/25',
+    danger: 'bg-danger-subtle text-danger-foreground border-danger/25',
   };
 
   const dotColors = {
-    brand: 'bg-white dark:bg-neutral-900',
-    accent: 'bg-indigo-500 animate-pulse',
+    brand: 'bg-primary-foreground',
+    accent: 'bg-primary',
     neutral: 'bg-foreground-muted',
     outline: 'bg-foreground-muted',
-    success: 'bg-emerald-500 animate-pulse',
-    warning: 'bg-amber-500',
-    danger: 'bg-rose-500',
+    success: 'bg-success',
+    warning: 'bg-warning',
+    danger: 'bg-danger',
   };
 
   const sizeStyles = {
@@ -51,7 +44,7 @@ export const Badge: React.FC<BadgeProps> = ({
     <span
       className={`inline-flex items-center gap-1.5 font-medium rounded-md border ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}
     >
-      {dot && <span className={`w-1.5 h-1.5 rounded-full ${dotColors[variant]}`} />}
+      {dot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColors[variant]}`} aria-hidden="true" />}
       {children}
     </span>
   );

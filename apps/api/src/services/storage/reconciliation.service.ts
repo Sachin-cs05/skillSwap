@@ -72,10 +72,10 @@ export class StorageReconciliationService {
         this.filePath = path.join(configuredPersistentDir, 'storage-reconciliation-store.json');
         this.isPersistentDiskConfigured = true;
         this.allowDiskFallback = true;
-      } catch (err: any) {
+      } catch (err: unknown) {
         logger.error('[STORAGE_RECONCILIATION] Failed to initialize configured persistent disk path', {
           path: configuredPersistentDir,
-          error: err.message,
+          error: err instanceof Error ? err.message : String(err),
         });
         this.isPersistentDiskConfigured = false;
         this.allowDiskFallback = false;
@@ -110,6 +110,25 @@ export class StorageReconciliationService {
       .substring(0, 1000);
   }
 
+  private getDbDelegate(): {
+    upsert: (args: Record<string, unknown>) => Promise<unknown>;
+    updateMany: (args: Record<string, unknown>) => Promise<{ count: number }>;
+    deleteMany: (args: Record<string, unknown>) => Promise<{ count: number }>;
+  } | null {
+    const isIsolatedTestDb =
+      Boolean(process.env.STORAGE_TEST_DATABASE_URL) || process.env.ISOLATED_TEST_DB === 'true';
+    const shouldAccessDb = process.env.NODE_ENV !== 'test' || isIsolatedTestDb;
+    if (!shouldAccessDb) return null;
+    const delegate = (prisma as unknown as Record<string, unknown>).storageReconciliation as
+      | {
+          upsert: (args: Record<string, unknown>) => Promise<unknown>;
+          updateMany: (args: Record<string, unknown>) => Promise<{ count: number }>;
+          deleteMany: (args: Record<string, unknown>) => Promise<{ count: number }>;
+        }
+      | undefined;
+    return delegate ?? null;
+  }
+
   /**
    * Loads persisted tasks from disk if fallback or persistent disk is active
    */
@@ -118,7 +137,13 @@ export class StorageReconciliationService {
     try {
       if (fs.existsSync(this.filePath)) {
         const content = fs.readFileSync(this.filePath, 'utf-8');
-        const tasks: any[] = JSON.parse(content);
+        const tasks: Array<
+          Omit<ReconciliationTask, 'createdAt' | 'updatedAt' | 'lockedAt'> & {
+            createdAt: string;
+            updatedAt: string;
+            lockedAt?: string | null;
+          }
+        > = JSON.parse(content);
         for (const t of tasks) {
           this.inMemoryCache.set(t.id, {
             ...t,
@@ -128,9 +153,9 @@ export class StorageReconciliationService {
           });
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       logger.warn('[STORAGE_RECONCILIATION] Failed to load store from disk', {
-        error: err.message,
+        error: err instanceof Error ? err.message : String(err),
       });
     }
   }
@@ -143,9 +168,9 @@ export class StorageReconciliationService {
     try {
       const tasks = Array.from(this.inMemoryCache.values());
       fs.writeFileSync(this.filePath, JSON.stringify(tasks, null, 2), 'utf-8');
-    } catch (err: any) {
+    } catch (err: unknown) {
       logger.warn('[STORAGE_RECONCILIATION] Failed to flush store to disk', {
-        error: err.message,
+        error: err instanceof Error ? err.message : String(err),
       });
     }
   }
@@ -181,13 +206,11 @@ export class StorageReconciliationService {
     }
 
     // 1. Database-level persistence
-    const isIsolatedTestDb = Boolean(process.env.STORAGE_TEST_DATABASE_URL) || process.env.ISOLATED_TEST_DB === 'true';
-    const shouldWriteToDb = (prisma as any).storageReconciliation &&
-      (process.env.NODE_ENV !== 'test' || isIsolatedTestDb);
+    const dbDelegate = this.getDbDelegate();
 
     try {
-      if (shouldWriteToDb) {
-        await (prisma as any).storageReconciliation.upsert({
+      if (dbDelegate) {
+        await dbDelegate.upsert({
           where: { id: task.id },
           create: {
             id: task.id,
@@ -214,7 +237,7 @@ export class StorageReconciliationService {
         task.storageTier = 'database';
         return { persisted: true, storage: 'database' };
       }
-    } catch (dbErr: any) {
+    } catch (dbErr: unknown) {
       const sanitized = this.sanitizeError(dbErr);
 
       if (this.isPersistentDiskConfigured) {
@@ -379,14 +402,12 @@ export class StorageReconciliationService {
     const pureWorkerId = workerId.includes(':') ? workerId.split(':')[0] : workerId;
     const leaseIdentity = `${pureWorkerId}:${leaseToken}`;
 
-    const isIsolatedTestDb = Boolean(process.env.STORAGE_TEST_DATABASE_URL) || process.env.ISOLATED_TEST_DB === 'true';
-    const shouldAccessDb = (prisma as any).storageReconciliation &&
-      (process.env.NODE_ENV !== 'test' || isIsolatedTestDb);
+    const dbDelegate = this.getDbDelegate();
 
     // 1. Try PostgreSQL atomic update if model is available and task was persisted in DB
-    if ((cachedTask?.storageTier === 'database' || !cachedTask) && shouldAccessDb) {
+    if ((cachedTask?.storageTier === 'database' || !cachedTask) && dbDelegate) {
       try {
-        const result = await (prisma as any).storageReconciliation.updateMany({
+        const result = await dbDelegate.updateMany({
           where: {
             id: taskId,
             OR: [
@@ -423,7 +444,7 @@ export class StorageReconciliationService {
         if (cachedTask?.storageTier === 'database') {
           return false;
         }
-      } catch (dbErr: any) {
+      } catch (dbErr: unknown) {
         if (process.env.NODE_ENV === 'production' && !this.isPersistentDiskConfigured) {
           logger.error('[STORAGE_RECONCILIATION_CRITICAL] Atomic claim failed due to PostgreSQL unavailability in production', {
             taskId,
@@ -512,14 +533,12 @@ export class StorageReconciliationService {
     const pureWorkerId = workerId.includes(':') ? workerId.split(':')[0] : workerId;
     const expectedIdentity = `${pureWorkerId}:${cleanToken}`;
 
-    const isIsolatedTestDb = Boolean(process.env.STORAGE_TEST_DATABASE_URL) || process.env.ISOLATED_TEST_DB === 'true';
-    const shouldAccessDb = (prisma as any).storageReconciliation &&
-      (process.env.NODE_ENV !== 'test' || isIsolatedTestDb);
+    const dbDelegate = this.getDbDelegate();
 
     // 1. Database-level atomic fencing update
-    if ((task?.storageTier === 'database' || !task) && shouldAccessDb) {
+    if ((task?.storageTier === 'database' || !task) && dbDelegate) {
       try {
-        const result = await (prisma as any).storageReconciliation.updateMany({
+        const result = await dbDelegate.updateMany({
           where: {
             id: taskId,
             status: 'PROCESSING',
@@ -542,7 +561,7 @@ export class StorageReconciliationService {
           });
           return false;
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         logger.warn('[STORAGE_RECONCILIATION] Failed to release task in database', {
           taskId,
           error: this.sanitizeError(err),
@@ -604,14 +623,12 @@ export class StorageReconciliationService {
     const pureWorkerId = workerId.includes(':') ? workerId.split(':')[0] : workerId;
     const expectedIdentity = `${pureWorkerId}:${cleanToken}`;
 
-    const isIsolatedTestDb = Boolean(process.env.STORAGE_TEST_DATABASE_URL) || process.env.ISOLATED_TEST_DB === 'true';
-    const shouldAccessDb = (prisma as any).storageReconciliation &&
-      (process.env.NODE_ENV !== 'test' || isIsolatedTestDb);
+    const dbDelegate = this.getDbDelegate();
 
     // 1. Database-level atomic fencing update
-    if ((task?.storageTier === 'database' || !task) && shouldAccessDb) {
+    if ((task?.storageTier === 'database' || !task) && dbDelegate) {
       try {
-        const result = await (prisma as any).storageReconciliation.updateMany({
+        const result = await dbDelegate.updateMany({
           where: {
             id: taskId,
             status: 'PROCESSING',
@@ -634,7 +651,7 @@ export class StorageReconciliationService {
           });
           return false;
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         logger.warn('[STORAGE_RECONCILIATION] Failed to update resolved state in database', {
           taskId,
           error: this.sanitizeError(err),
@@ -699,7 +716,7 @@ export class StorageReconciliationService {
    */
   async retryReconciliations(deps: {
     storageService: { deleteFile: (key: string) => Promise<void> };
-    prisma: { learningResource: { delete: (args: any) => Promise<any> } };
+    prisma: { learningResource: { delete: (args: { where: { id: string } }) => Promise<unknown> } };
     workerId?: string;
     force?: boolean;
     taskIds?: string[];
@@ -759,8 +776,8 @@ export class StorageReconciliationService {
             await deps.prisma.learningResource.delete({
               where: { id: task.resourceId },
             });
-          } catch (deleteErr: any) {
-            if (deleteErr?.code !== 'P2025') {
+          } catch (deleteErr: unknown) {
+            if ((deleteErr as { code?: string })?.code !== 'P2025') {
               throw deleteErr;
             }
           }
@@ -781,7 +798,7 @@ export class StorageReconciliationService {
             });
           }
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         const released = await this.releaseTask(taskId, workerId, err, leaseToken);
         if (released) {
           failed += 1;
@@ -805,13 +822,11 @@ export class StorageReconciliationService {
     if (this.allowDiskFallback) {
       this.flushToDisk();
     }
-    const isIsolatedTestDb = Boolean(process.env.STORAGE_TEST_DATABASE_URL) || process.env.ISOLATED_TEST_DB === 'true';
-    const shouldAccessDb = (prisma as any).storageReconciliation &&
-      (process.env.NODE_ENV !== 'test' || isIsolatedTestDb);
+    const dbDelegate = this.getDbDelegate();
 
-    if (shouldAccessDb) {
+    if (dbDelegate) {
       try {
-        const result = await (prisma as any).storageReconciliation.deleteMany({
+        const result = await dbDelegate.deleteMany({
           where: { id: { in: taskIds } },
         });
         return result.count;

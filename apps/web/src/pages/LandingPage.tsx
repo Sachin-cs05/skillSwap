@@ -1,65 +1,34 @@
 import React from 'react';
-import { ScrollProgressIndicator } from '../components/landing/ScrollProgressIndicator.js';
 import { LandingNavbar } from '../components/landing/LandingNavbar.js';
 import { HeroSection } from '../components/landing/HeroSection.js';
-import { PlatformHighlights } from '../components/landing/PlatformHighlights.js';
-import { ProblemSolutionSection } from '../components/landing/ProblemSolutionSection.js';
-import { FeaturesSection } from '../components/landing/FeaturesSection.js';
 import { HowItWorksSection } from '../components/landing/HowItWorksSection.js';
+import { FeaturesSection } from '../components/landing/FeaturesSection.js';
 import { ProductShowcase } from '../components/landing/ProductShowcase.js';
-import { WhyLearnPeerSection } from '../components/landing/WhyLearnPeerSection.js';
-import { AudienceSection } from '../components/landing/AudienceSection.js';
-import { BenefitsSection } from '../components/landing/BenefitsSection.js';
 import { FAQSection } from '../components/landing/FAQSection.js';
 import { FinalCTASection } from '../components/landing/FinalCTASection.js';
 import { LandingFooter } from '../components/landing/LandingFooter.js';
 
 export const LandingPage: React.FC = () => {
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground transition-colors duration-150 relative selection:bg-foreground selection:text-background">
-      {/* 1. Subtle Monochrome Scroll Progress Indicator */}
-      <ScrollProgressIndicator />
+    <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary/20 selection:text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-primary-foreground focus:text-sm focus:font-semibold focus:shadow-md"
+      >
+        Skip to main content
+      </a>
 
-      {/* 2. Sticky Glassmorphic Monochrome Navbar with Scroll Spy */}
       <LandingNavbar />
 
-      {/* 3. Main Landing Page Content */}
-      <main className="flex-1">
-        {/* Hero Section */}
+      <main id="main-content" className="flex-1">
         <HeroSection />
-
-        {/* Platform Highlights */}
-        <PlatformHighlights />
-
-        {/* Problem and Solution */}
-        <ProblemSolutionSection />
-
-        {/* 8-Feature Interactive Grid */}
-        <FeaturesSection />
-
-        {/* 4-Step How It Works Timeline */}
         <HowItWorksSection />
-
-        {/* Interactive Multi-Tab Product Tour */}
+        <FeaturesSection />
         <ProductShowcase />
-
-        {/* Why LearnPeer & Conceptual Values */}
-        <WhyLearnPeerSection />
-
-        {/* Student Audience Segments */}
-        <AudienceSection />
-
-        {/* Cognitive & Study Benefits */}
-        <BenefitsSection />
-
-        {/* Accessible Accordion FAQ */}
         <FAQSection />
-
-        {/* High-Contrast Conversion CTA */}
         <FinalCTASection />
       </main>
 
-      {/* 4. Complete Responsive Footer */}
       <LandingFooter />
     </div>
   );

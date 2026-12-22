@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../../../utils/logger.js';
-import { prisma as defaultPrisma } from '../../../config/prisma.js';
 import { storageService } from '../../storage.service.js';
 import { storageInventoryService } from './inventory.service.js';
 import type {
@@ -24,7 +23,7 @@ export class StorageMigrationService {
     const lines: string[] = [];
     lines.push(`# Phase 2.3 — Storage Migration to Cloudflare R2`);
     lines.push(`## ${modeTitle} Report\n`);
-    lines.push(`**Project:** SkillSwap — Learn Together, Grow Together  `);
+    lines.push(`**Project:** PeerLume — Learn together. Grow together.  `);
     lines.push(`**Execution Mode:** ${isDryRun ? 'Dry-Run (Zero Writes, Zero Side Effects)' : 'Live Execution'}  `);
     lines.push(`**Timestamp:** ${inventory.scannedAt.toISOString()}  `);
     lines.push(`**Scanned Legacy Directories:**\n`);
@@ -119,9 +118,9 @@ export class StorageMigrationService {
     try {
       await fs.promises.writeFile(reportPath, reportContent, 'utf-8');
       logger.info('[STORAGE_MIGRATION] Dry-run report written to file', { reportPath });
-    } catch (err: any) {
+    } catch (err: unknown) {
       logger.warn('[STORAGE_MIGRATION] Could not write dry-run report file', {
-        error: err.message,
+        error: err instanceof Error ? err.message : String(err),
       });
     }
 

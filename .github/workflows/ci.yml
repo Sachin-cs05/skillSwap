@@ -1,4 +1,4 @@
-name: SkillSwap CI
+name: PeerLume CI
 
 on:
   push:

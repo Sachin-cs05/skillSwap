@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireVerifiedEmail } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { sendRequestSchema } from '../validations/connection.validation.js';
 import {
@@ -15,14 +15,16 @@ import {
 
 const router = Router();
 
-router.post('/requests', requireAuth, validateBody(sendRequestSchema), handleSendRequest);
-router.get('/requests/incoming', requireAuth, handleGetIncomingRequests);
-router.get('/requests/outgoing', requireAuth, handleGetOutgoingRequests);
-router.post('/requests/:requestId/accept', requireAuth, handleAcceptRequest);
-router.post('/requests/:requestId/decline', requireAuth, handleDeclineRequest);
-router.delete('/requests/:requestId', requireAuth, handleCancelRequest);
+router.use(requireAuth, requireVerifiedEmail);
 
-router.get('/', requireAuth, handleGetConnections);
-router.delete('/:connectionId', requireAuth, handleRemoveConnection);
+router.post('/requests', validateBody(sendRequestSchema), handleSendRequest);
+router.get('/requests/incoming', handleGetIncomingRequests);
+router.get('/requests/outgoing', handleGetOutgoingRequests);
+router.post('/requests/:requestId/accept', handleAcceptRequest);
+router.post('/requests/:requestId/decline', handleDeclineRequest);
+router.delete('/requests/:requestId', handleCancelRequest);
+
+router.get('/', handleGetConnections);
+router.delete('/:connectionId', handleRemoveConnection);
 
 export const connectionRoutes = router;

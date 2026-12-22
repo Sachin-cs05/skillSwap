@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { apiService } from '../../services/api.js';
 import { useSocket } from '../../context/SocketContext.js';
@@ -11,11 +11,12 @@ import type {
 } from '@skillswap/shared';
 import { SOCKET_EVENTS } from '@skillswap/shared';
 import { WhiteboardToolbar } from '../../components/whiteboard/WhiteboardToolbar.js';
-import { WhiteboardCanvas } from '../../components/whiteboard/WhiteboardCanvas.js';
+import { WhiteboardCanvas, type WhiteboardStepPayload } from '../../components/whiteboard/WhiteboardCanvas.js';
 import { WhiteboardHistoryModal } from '../../components/whiteboard/WhiteboardHistoryModal.js';
 import { AccessibleBoardObjects } from '../../components/whiteboard/AccessibleBoardObjects.js';
 import { StudyRoomCallPanel } from '../../components/study-room/StudyRoomCallPanel.js';
 import { StudyRoomResourcesTab } from '../../components/study-room/StudyRoomResourcesTab.js';
+import { Alert, Avatar, Badge, Button, ConfirmDialog, Tabs } from '../../components/ui/index.js';
 import {
   ChevronLeft,
   LogOut,
@@ -25,6 +26,33 @@ import {
   Check,
 } from 'lucide-react';
 
+interface UndoRedoEntry {
+  undoStep: WhiteboardStepPayload;
+  redoStep: WhiteboardStepPayload;
+}
+
+function applyWhiteboardStep(
+  prev: WhiteboardElement[],
+  step: WhiteboardStepPayload
+): WhiteboardElement[] {
+  if (step.type === 'clear') {
+    return [];
+  }
+  if (step.type === 'element:delete') {
+    const targetId = step.elementId || step.element?.id;
+    return targetId ? prev.filter((e) => e.id !== targetId) : prev;
+  }
+  if (step.element) {
+    const incoming = step.element;
+    const exists = prev.some((e) => e.id === incoming.id);
+    if (exists) {
+      return prev.map((e) => (e.id === incoming.id ? incoming : e));
+    }
+    return [...prev, incoming];
+  }
+  return prev;
+}
+
 export const StudyRoomPage: React.FC = () => {
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
@@ -32,9 +60,11 @@ export const StudyRoomPage: React.FC = () => {
   const { socket, isConnected } = useSocket();
 
   const [room, setRoom] = useState<StudyRoomDto | null>(null);
+  const [activeBoardId, setActiveBoardId] = useState<string | null>(null);
   const [elements, setElements] = useState<WhiteboardElement[]>([]);
-  const [historyStack, setHistoryStack] = useState<WhiteboardElement[][]>([]);
-  const [redoStack, setRedoStack] = useState<WhiteboardElement[][]>([]);
+  const [localUndoStack, setLocalUndoStack] = useState<UndoRedoEntry[]>([]);
+  const [localRedoStack, setLocalRedoStack] = useState<UndoRedoEntry[]>([]);
+  const boardVersionRef = useRef<number>(1);
 
   // Toolbar State
   const [tool, setTool] = useState<WhiteboardTool>('pen');
@@ -42,6 +72,9 @@ export const StudyRoomPage: React.FC = () => {
   const [strokeWidth, setStrokeWidth] = useState(4);
   const [zoom, setZoom] = useState(1);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'dirty' | 'failed'>('saved');
+  const [endRoomConfirmOpen, setEndRoomConfirmOpen] = useState(false);
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const [endingRoom, setEndingRoom] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // Modals & Panels
@@ -53,10 +86,10 @@ export const StudyRoomPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Determine user role
+  // Determine user role safely (deny-by-default VIEWER unless verified OWNER or EDITOR)
   const participant = room?.participants?.find((p) => p.userId === user?.id && !p.leftAt);
   const isOwner = room?.creatorId === user?.id || participant?.role === 'OWNER';
-  const role: StudyRoomRole = isOwner ? 'OWNER' : participant?.role || 'EDITOR';
+  const role: StudyRoomRole = isOwner ? 'OWNER' : participant?.role ?? 'VIEWER';
   const isViewer = role === 'VIEWER';
 
   // Load study room and whiteboard
@@ -70,9 +103,12 @@ export const StudyRoomPage: React.FC = () => {
         if (res.data) {
           setRoom(res.data);
           const board = res.data.whiteboards?.[0];
+          if (board?.id) {
+            setActiveBoardId(board.id);
+          }
           if (board && Array.isArray(board.elements)) {
             setElements(board.elements);
-            setHistoryStack([board.elements]);
+            boardVersionRef.current = board.version || 1;
           }
         } else {
           setError(res.error || 'Failed to load study room');
@@ -86,17 +122,30 @@ export const StudyRoomPage: React.FC = () => {
   useEffect(() => {
     if (!socket || !roomId) return;
 
-    socket.emit(SOCKET_EVENTS.STUDY_ROOM_JOIN, { roomId }, (res: any) => {
-      if (res?.success) {
-        // Fetch current active whiteboard
-        socket.emit(SOCKET_EVENTS.WHITEBOARD_INIT, { roomId }, (initRes: any) => {
-          if (initRes?.success && Array.isArray(initRes.elements)) {
-            setElements(initRes.elements);
-            setHistoryStack([initRes.elements]);
-          }
-        });
-      }
-    });
+    const joinAndSyncBoard = () => {
+      socket.emit(SOCKET_EVENTS.STUDY_ROOM_JOIN, { roomId }, (res: { success?: boolean }) => {
+        if (res?.success) {
+          socket.emit(
+            SOCKET_EVENTS.WHITEBOARD_INIT,
+            { roomId },
+            (initRes: { success?: boolean; boardId?: string; version?: number; elements?: WhiteboardElement[] }) => {
+            if (initRes?.success) {
+              if (initRes.boardId) {
+                setActiveBoardId(initRes.boardId);
+              }
+              if (typeof initRes.version === 'number') {
+                boardVersionRef.current = initRes.version;
+              }
+              if (Array.isArray(initRes.elements)) {
+                setElements(initRes.elements);
+              }
+            }
+          });
+        }
+      });
+    };
+
+    joinAndSyncBoard();
 
     const handleSaved = (data: { roomId: string; version: number }) => {
       if (data.roomId === roomId) {
@@ -105,79 +154,173 @@ export const StudyRoomPage: React.FC = () => {
       }
     };
 
+    const handleElementsUpdate = (data: {
+      roomId: string;
+      boardId?: string;
+      elements: WhiteboardElement[];
+      version?: number;
+    }) => {
+      if (data.roomId !== roomId) return;
+      if (Array.isArray(data.elements)) {
+        setElements(data.elements);
+      }
+      if (typeof data.version === 'number') {
+        boardVersionRef.current = data.version;
+      }
+      setSaveStatus('saved');
+    };
+
     const handleRoomEnded = (data: { roomId: string }) => {
       if (data.roomId === roomId) {
         setRoom((prev) => (prev ? { ...prev, isActive: false } : prev));
       }
     };
 
+    const handleUserLeft = (data: { roomId: string; userId: string; removed?: boolean }) => {
+      if (data.roomId === roomId && data.userId === user?.id && data.removed) {
+        setError('You no longer have access to this study room.');
+        setRoom(null);
+      }
+    };
+
+    socket.on('connect', joinAndSyncBoard);
     socket.on(SOCKET_EVENTS.WHITEBOARD_SAVED, handleSaved);
+    socket.on(SOCKET_EVENTS.WHITEBOARD_ELEMENTS_UPDATE, handleElementsUpdate);
     socket.on(SOCKET_EVENTS.STUDY_ROOM_ENDED, handleRoomEnded);
+    socket.on(SOCKET_EVENTS.STUDY_ROOM_USER_LEFT, handleUserLeft);
 
     return () => {
       socket.emit(SOCKET_EVENTS.STUDY_ROOM_LEAVE, { roomId });
+      socket.off('connect', joinAndSyncBoard);
       socket.off(SOCKET_EVENTS.WHITEBOARD_SAVED, handleSaved);
+      socket.off(SOCKET_EVENTS.WHITEBOARD_ELEMENTS_UPDATE, handleElementsUpdate);
       socket.off(SOCKET_EVENTS.STUDY_ROOM_ENDED, handleRoomEnded);
+      socket.off(SOCKET_EVENTS.STUDY_ROOM_USER_LEFT, handleUserLeft);
     };
-  }, [socket, roomId]);
+  }, [socket, roomId, user?.id]);
 
-  const handleCommitStep = useCallback(
-    (step: {
-      type: 'element:add' | 'element:update' | 'element:delete' | 'clear';
-      element?: WhiteboardElement;
-      elementId?: string;
-    }) => {
-      if (isViewer) return;
+  const emitStepToServer = useCallback(
+    (step: WhiteboardStepPayload) => {
+      if (isViewer || !room?.isActive) return;
 
       setSaveStatus('dirty');
-      if (socket && roomId) {
-        const boardId = room?.whiteboards?.[0]?.id || 'main';
-        socket.emit(SOCKET_EVENTS.WHITEBOARD_DRAW_STEP, {
-          roomId,
-          boardId,
-          step,
-        });
+      const boardId = activeBoardId || room?.whiteboards?.[0]?.id;
+      if (socket && roomId && boardId) {
+        const opId =
+          step.opId ||
+          (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `op-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+        socket.emit(
+          SOCKET_EVENTS.WHITEBOARD_DRAW_STEP,
+          {
+            roomId,
+            boardId,
+            step: { ...step, opId },
+          },
+          (ack: { success?: boolean; version?: number }) => {
+            if (ack?.success && typeof ack.version === 'number') {
+              boardVersionRef.current = Math.max(boardVersionRef.current, ack.version);
+            }
+          }
+        );
       }
     },
-    [socket, roomId, room, isViewer]
+    [socket, roomId, room, activeBoardId, isViewer]
+  );
+
+  const handleCommitStep = useCallback(
+    (step: WhiteboardStepPayload) => {
+      if (isViewer || !room?.isActive) return;
+
+      if (step.type === 'element:add' && step.element) {
+        const el = step.element;
+        setLocalUndoStack((prev) => [
+          ...prev,
+          {
+            undoStep: { type: 'element:delete', elementId: el.id },
+            redoStep: { type: 'element:add', element: el },
+          },
+        ]);
+        setLocalRedoStack([]);
+      } else if (step.type === 'element:delete' && step.element) {
+        const deletedEl = step.element;
+        setLocalUndoStack((prev) => [
+          ...prev,
+          {
+            undoStep: { type: 'element:add', element: deletedEl },
+            redoStep: { type: 'element:delete', elementId: deletedEl.id },
+          },
+        ]);
+        setLocalRedoStack([]);
+      }
+
+      emitStepToServer(step);
+    },
+    [emitStepToServer, isViewer, room?.isActive]
+  );
+
+  const handleRemoteStep = useCallback(
+    (step: WhiteboardStepPayload, version?: number) => {
+      if (typeof version === 'number') {
+        // Detect version gap and resync full board state from server
+        if (version > boardVersionRef.current + 1 && socket && roomId) {
+          socket.emit(
+            SOCKET_EVENTS.WHITEBOARD_INIT,
+            { roomId },
+            (initRes: { success?: boolean; version?: number; elements?: WhiteboardElement[] }) => {
+            if (initRes?.success && Array.isArray(initRes.elements)) {
+              setElements(initRes.elements);
+              if (typeof initRes.version === 'number') {
+                boardVersionRef.current = initRes.version;
+              }
+            }
+          });
+          return;
+        }
+        boardVersionRef.current = Math.max(boardVersionRef.current, version);
+      }
+      setElements((prev) => applyWhiteboardStep(prev, step));
+    },
+    [socket, roomId]
   );
 
   const handleElementsChange = (newElements: WhiteboardElement[]) => {
-    setHistoryStack((prev) => [...prev, newElements]);
-    setRedoStack([]);
     setElements(newElements);
     setSaveStatus('dirty');
   };
 
+  // Collaborative per-user undo: only reverses this user's own operation without overwriting peers
   const handleUndo = () => {
-    if (historyStack.length <= 1 || isViewer) return;
-    const current = historyStack[historyStack.length - 1];
-    const previous = historyStack[historyStack.length - 2];
-
-    setRedoStack((prev) => [...prev, current]);
-    setHistoryStack((prev) => prev.slice(0, prev.length - 1));
-    setElements(previous);
-    handleCommitStep({ type: 'clear' });
-    previous.forEach((el) => handleCommitStep({ type: 'element:add', element: el }));
+    if (localUndoStack.length === 0 || isViewer) return;
+    const last = localUndoStack[localUndoStack.length - 1];
+    setLocalUndoStack((prev) => prev.slice(0, -1));
+    setLocalRedoStack((prev) => [...prev, last]);
+    setElements((prev) => applyWhiteboardStep(prev, last.undoStep));
+    emitStepToServer(last.undoStep);
   };
 
   const handleRedo = () => {
-    if (redoStack.length === 0 || isViewer) return;
-    const next = redoStack[redoStack.length - 1];
-
-    setHistoryStack((prev) => [...prev, next]);
-    setRedoStack((prev) => prev.slice(0, prev.length - 1));
-    setElements(next);
-    handleCommitStep({ type: 'clear' });
-    next.forEach((el) => handleCommitStep({ type: 'element:add', element: el }));
+    if (localRedoStack.length === 0 || isViewer) return;
+    const next = localRedoStack[localRedoStack.length - 1];
+    setLocalRedoStack((prev) => prev.slice(0, -1));
+    setLocalUndoStack((prev) => [...prev, next]);
+    setElements((prev) => applyWhiteboardStep(prev, next.redoStep));
+    emitStepToServer(next.redoStep);
   };
 
   const handleClear = () => {
     if (isViewer) return;
-    if (window.confirm('Are you sure you want to clear the entire whiteboard?')) {
-      handleElementsChange([]);
-      handleCommitStep({ type: 'clear' });
-    }
+    setClearConfirmOpen(true);
+  };
+
+  const confirmClearBoard = () => {
+    setClearConfirmOpen(false);
+    if (isViewer) return;
+    setElements([]);
+    setLocalUndoStack([]);
+    setLocalRedoStack([]);
+    emitStepToServer({ type: 'clear' });
   };
 
   const handleSave = async () => {
@@ -200,27 +343,22 @@ export const StudyRoomPage: React.FC = () => {
     if (res.data && Array.isArray(res.data.elements)) {
       const restored = res.data.elements;
       setElements(restored);
-      setHistoryStack((prev) => [...prev, restored]);
+      setLocalUndoStack([]);
+      setLocalRedoStack([]);
       setSaveStatus('saved');
     }
   };
 
-  const handleInsertMathTemplate = () => {
-    if (isViewer) return;
-    const mathTemplates = [
-      'f(x) = ∫ e^(-t²) dt',
-      '∇ × B = μ₀J + μ₀ε₀(∂E/∂t)',
-      'det(A - λI) = 0',
-      'E = mc²',
-    ];
-    const formula = mathTemplates[Math.floor(Math.random() * mathTemplates.length)];
+  const handleInsertMathTemplate = (formulaText: string) => {
+    const formula = formulaText.trim();
+    if (isViewer || !room?.isActive || !formula) return;
 
     const id = `formula-${Date.now()}`;
     const newElement: WhiteboardElement = {
       id,
       type: 'text',
-      x: 80 + Math.random() * 40,
-      y: 80 + Math.random() * 40,
+      x: 80 + ((elements.length % 5) * 20),
+      y: 80 + ((elements.length % 5) * 20),
       text: formula,
       color: '#a855f7',
       strokeWidth: 4,
@@ -243,10 +381,14 @@ export const StudyRoomPage: React.FC = () => {
   };
 
   const handleEndRoom = async () => {
-    if (!roomId || !isOwner) return;
-    if (window.confirm('Are you sure you want to end this study room for all participants?')) {
+    if (!roomId || !isOwner || endingRoom) return;
+    setEndingRoom(true);
+    try {
       await apiService.studyRooms.end(roomId);
       navigate('/study-rooms');
+    } finally {
+      setEndingRoom(false);
+      setEndRoomConfirmOpen(false);
     }
   };
 
@@ -277,7 +419,7 @@ export const StudyRoomPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col gap-3 min-h-[calc(100vh-4rem)]">
+    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col gap-3 flex-1 min-w-0">
       {/* Room Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 bg-card border border-border rounded-2xl shadow-sm text-foreground">
         <div className="flex items-center gap-3">
@@ -315,26 +457,14 @@ export const StudyRoomPage: React.FC = () => {
         {/* Status Indicators & Room Actions */}
         <div className="flex items-center gap-2 self-end md:self-auto flex-wrap">
           {/* Connection status */}
-          <span className="flex items-center gap-1.5 text-xs text-foreground-secondary bg-surface border border-border px-2.5 py-1 rounded-xl">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
-              }`}
-            />
-            <span>{isConnected ? 'Sync Active' : 'Disconnected'}</span>
-          </span>
+          <Badge variant={isConnected ? 'success' : 'danger'} size="sm" dot>
+            {isConnected ? 'Sync Active' : 'Disconnected'}
+          </Badge>
 
           {/* Save Status Badge */}
-          <span
-            className={`text-xs px-2.5 py-1 rounded-xl font-medium border ${
-              saveStatus === 'saving'
-                ? 'bg-surface text-foreground border-border animate-pulse'
-                : saveStatus === 'dirty'
-                ? 'bg-surface text-foreground-secondary border-border'
-                : saveStatus === 'failed'
-                ? 'bg-surface text-foreground border-border'
-                : 'bg-surface text-foreground-secondary border-border'
-            }`}
+          <Badge
+            variant={saveStatus === 'failed' ? 'danger' : saveStatus === 'dirty' ? 'warning' : 'neutral'}
+            size="sm"
           >
             {saveStatus === 'saving'
               ? 'Saving...'
@@ -343,39 +473,49 @@ export const StudyRoomPage: React.FC = () => {
               : saveStatus === 'failed'
               ? 'Save failed'
               : 'Saved'}
-          </span>
+          </Badge>
 
           {/* Copy link */}
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleCopyLink}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs rounded-xl border border-border hover:bg-surface text-foreground transition-colors"
+            leftIcon={copiedLink ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
             title="Copy room link"
           >
-            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-foreground-muted" />}
-            <span>{copiedLink ? 'Copied' : 'Share'}</span>
-          </button>
+            {copiedLink ? 'Copied' : 'Share'}
+          </Button>
 
           {/* Leave Room */}
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={handleLeaveRoom}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs rounded-xl border border-border hover:bg-surface text-foreground-secondary hover:text-foreground transition-colors"
+            leftIcon={<LogOut className="w-3.5 h-3.5" />}
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Leave</span>
-          </button>
+            Leave
+          </Button>
 
           {/* End Room (Owner only) */}
           {isOwner && room.isActive && (
-            <button
-              onClick={handleEndRoom}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs rounded-xl bg-surface border border-border text-foreground hover:bg-surface-hover font-medium transition-colors"
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => setEndRoomConfirmOpen(true)}
+              leftIcon={<Power className="w-3.5 h-3.5" />}
             >
-              <Power className="w-3.5 h-3.5" />
-              <span>End Room</span>
-            </button>
+              End Room
+            </Button>
           )}
         </div>
       </div>
+
+      {/* Role or inactive room status banner */}
+      {!room.isActive ? (
+        <Alert variant="warning">This study room is no longer available.</Alert>
+      ) : isViewer ? (
+        <Alert variant="info">You have view-only access.</Alert>
+      ) : null}
 
       {/* Main Study Room Split Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 flex-1">
@@ -388,8 +528,8 @@ export const StudyRoomPage: React.FC = () => {
             setColor={setColor}
             strokeWidth={strokeWidth}
             setStrokeWidth={setStrokeWidth}
-            canUndo={historyStack.length > 1}
-            canRedo={redoStack.length > 0}
+            canUndo={localUndoStack.length > 0}
+            canRedo={localRedoStack.length > 0}
             onUndo={handleUndo}
             onRedo={handleRedo}
             onClear={handleClear}
@@ -409,9 +549,10 @@ export const StudyRoomPage: React.FC = () => {
           <div className="flex-1 w-full relative">
             <WhiteboardCanvas
               roomId={room.id}
-              boardId={room.whiteboards?.[0]?.id || 'main'}
+              boardId={activeBoardId || room.whiteboards?.[0]?.id || ''}
               elements={elements}
               onElementsChange={handleElementsChange}
+              onRemoteStep={handleRemoteStep}
               tool={tool}
               color={color}
               strokeWidth={strokeWidth}
@@ -424,39 +565,17 @@ export const StudyRoomPage: React.FC = () => {
 
         {/* Right 1 Col: Collaboration Sidebar */}
         <div className="flex flex-col gap-3">
-          {/* Tab Selector */}
-          <div className="flex items-center gap-1 p-1 bg-card border border-border rounded-xl text-xs font-medium">
-            <button
-              onClick={() => setActiveSidebarTab('call')}
-              className={`flex-1 py-1.5 rounded-lg transition-colors ${
-                activeSidebarTab === 'call'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-foreground-secondary hover:text-foreground'
-              }`}
-            >
-              Call
-            </button>
-            <button
-              onClick={() => setActiveSidebarTab('resources')}
-              className={`flex-1 py-1.5 rounded-lg transition-colors ${
-                activeSidebarTab === 'resources'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-foreground-secondary hover:text-foreground'
-              }`}
-            >
-              Notes & Code
-            </button>
-            <button
-              onClick={() => setActiveSidebarTab('participants')}
-              className={`flex-1 py-1.5 rounded-lg transition-colors ${
-                activeSidebarTab === 'participants'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-foreground-secondary hover:text-foreground'
-              }`}
-            >
-              Peers ({room.participants?.filter((p) => !p.leftAt).length || 1})
-            </button>
-          </div>
+          <Tabs
+            activeTab={activeSidebarTab}
+            onChange={(tab) => setActiveSidebarTab(tab as typeof activeSidebarTab)}
+            ariaLabel="Study room panels"
+            className="w-full"
+            tabs={[
+              { id: 'call', label: 'Preview' },
+              { id: 'resources', label: 'Notes' },
+              { id: 'participants', label: 'Peers', badge: room.participants?.filter((p) => !p.leftAt).length || 1 },
+            ]}
+          />
 
           {/* Active Tab Content */}
           {activeSidebarTab === 'call' && (
@@ -475,9 +594,9 @@ export const StudyRoomPage: React.FC = () => {
           )}
 
           {activeSidebarTab === 'participants' && (
-            <div className="bg-card border border-border rounded-2xl p-4 shadow-sm text-foreground flex flex-col gap-3">
+            <div className="bg-card border border-border rounded-xl p-4 shadow-xs text-foreground flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium uppercase tracking-wider text-foreground-muted">
+                <span className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">
                   Collaborators ({room.participants?.filter((p) => !p.leftAt).length || 1})
                 </span>
               </div>
@@ -488,20 +607,17 @@ export const StudyRoomPage: React.FC = () => {
                   .map((p) => (
                     <div
                       key={p.userId}
-                      className="flex items-center justify-between p-2 rounded-xl bg-surface border border-border text-xs"
+                      className="flex items-center justify-between p-2.5 rounded-lg bg-surface-muted border border-border-subtle text-xs"
                     >
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-[10px]">
-                          {p.user?.fullName?.charAt(0) || 'P'}
-                        </div>
-                        <div>
-                          <p className="font-medium text-foreground">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Avatar src={p.user?.avatarUrl} name={p.user?.fullName} size="xs" />
+                        <div className="min-w-0">
+                          <p className="font-medium text-foreground truncate">
                             {p.user?.fullName} {p.userId === user?.id && '(You)'}
                           </p>
-                          <span className="text-[10px] text-foreground-muted capitalize">{p.role}</span>
+                          <span className="text-xs text-foreground-muted capitalize">{p.role.toLowerCase()}</span>
                         </div>
                       </div>
-                      <span className="w-2 h-2 rounded-full bg-emerald-500" title="Online" />
                     </div>
                   ))}
               </div>
@@ -524,6 +640,27 @@ export const StudyRoomPage: React.FC = () => {
         isOpen={accessibleListOpen}
         onClose={() => setAccessibleListOpen(false)}
         elements={elements}
+      />
+
+      <ConfirmDialog
+        isOpen={clearConfirmOpen}
+        onClose={() => setClearConfirmOpen(false)}
+        onConfirm={confirmClearBoard}
+        title="Clear Whiteboard?"
+        description="This will remove all elements from the shared whiteboard for everyone in the room."
+        confirmLabel="Clear Board"
+        variant="danger"
+      />
+
+      <ConfirmDialog
+        isOpen={endRoomConfirmOpen}
+        onClose={() => setEndRoomConfirmOpen(false)}
+        onConfirm={handleEndRoom}
+        title="End Study Room?"
+        description="Ending this study room makes the whiteboard read-only for all participants."
+        confirmLabel="End Room"
+        variant="danger"
+        isLoading={endingRoom}
       />
     </div>
   );

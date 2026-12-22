@@ -1,4 +1,5 @@
 import { prisma } from '../config/prisma.js';
+import type { LearningResource, Prisma } from '@prisma/client';
 import { AppError } from '../middleware/errorHandler.js';
 import { HTTP_STATUS } from '@skillswap/shared';
 import type {
@@ -12,7 +13,16 @@ import { storageReconciliation } from './storage/reconciliation.service.js';
 import { logger } from '../utils/logger.js';
 import { checkBlockBetween } from './chat.service.js';
 
-export function formatLearningResourceDto(r: any): LearningResourceDto {
+interface LearningResourceRecord extends LearningResource {
+  creator?: { fullName: string; avatarUrl: string | null } | null;
+  session?: { title: string } | null;
+}
+
+function getErrorMessage(err: unknown): string | undefined {
+  return err instanceof Error ? err.message : undefined;
+}
+
+export function formatLearningResourceDto(r: LearningResourceRecord): LearningResourceDto {
   return {
     id: r.id,
     creatorId: r.creatorId,
@@ -35,7 +45,7 @@ export function formatLearningResourceDto(r: any): LearningResourceDto {
     isPrivate: r.isPrivate,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
-  } as any;
+  } as LearningResourceDto;
 }
 
 function validateUrl(url: string): string {
@@ -71,9 +81,16 @@ export async function createResource(
       throw new AppError('Associated learning session not found', HTTP_STATUS.NOT_FOUND);
     }
     const isMember =
-      session.organizerId === creatorId || session.participants.some((p) => p.userId === creatorId);
+      session.organizerId === creatorId ||
+      session.participants.some((p) => p.userId === creatorId && p.status === 'ACCEPTED');
     if (!isMember) {
       throw new AppError('Unauthorized: You are not a participant in this session', HTTP_STATUS.FORBIDDEN);
+    }
+    if (session.organizerId !== creatorId) {
+      const blocked = await checkBlockBetween(creatorId, session.organizerId);
+      if (blocked) {
+        throw new AppError('Cannot share resource due to privacy settings or blocks', HTTP_STATUS.FORBIDDEN);
+      }
     }
   }
 
@@ -86,7 +103,8 @@ export async function createResource(
   }
 
   const rawType = ((type as string) === 'CODE_SNIPPET' ? 'CODE' : type) as ResourceType;
-  const effectiveLang = language || (input as any).codeLanguage || 'typescript';
+  const legacyInput = input as CreateResourceInput & { codeLanguage?: string };
+  const effectiveLang = language || legacyInput.codeLanguage || 'typescript';
 
   // Handle URL validation for LINK type
   let sanitizedUrl: string | null = null;
@@ -104,12 +122,15 @@ export async function createResource(
   }
 
   try {
-    const effectiveIsPrivate =
-      isPrivate !== undefined && isPrivate !== null
-        ? Boolean(isPrivate)
-        : !sessionId && !targetUserId
-          ? true
-          : false;
+    const parsedIsPrivate =
+      typeof isPrivate === 'string'
+        ? isPrivate === 'true'
+        : isPrivate !== undefined && isPrivate !== null
+          ? Boolean(isPrivate)
+          : !sessionId && !targetUserId
+            ? true
+            : false;
+    const effectiveIsPrivate = parsedIsPrivate;
 
     const resource = await prisma.learningResource.create({
       data: {
@@ -135,7 +156,7 @@ export async function createResource(
     });
 
     return formatLearningResourceDto(resource);
-  } catch (dbError: any) {
+  } catch (dbError: unknown) {
     // Compensating Transaction: Cleanup orphaned storage object if database persistence fails
     if (fileMeta?.fileKey) {
       try {
@@ -143,24 +164,24 @@ export async function createResource(
         logger.info('[STORAGE_COMPENSATION] Successfully rolled back storage object after DB error', {
           fileKey: fileMeta.fileKey,
         });
-      } catch (compensatingError: any) {
+      } catch (compensatingError: unknown) {
         // Compensating deletion failed! Register the orphaned key
         try {
           await storageReconciliation.recordOrphanStorageKey(
             fileMeta.fileKey,
             'COMPENSATING_CLEANUP_FAILED',
-            compensatingError?.message
+            getErrorMessage(compensatingError)
           );
-        } catch (reconcileErr: any) {
+        } catch (reconcileErr: unknown) {
           logger.error('[STORAGE_RECONCILIATION_CRITICAL] Failed to record orphan task during compensating failure', {
             fileKey: fileMeta.fileKey,
-            error: reconcileErr?.message,
+            error: getErrorMessage(reconcileErr),
           });
         }
         logger.error('[STORAGE_RECONCILIATION] Failed compensating cleanup of storage object after DB failure', {
           fileKey: fileMeta.fileKey,
-          dbError: dbError?.message,
-          compensatingError: compensatingError?.message,
+          dbError: getErrorMessage(dbError),
+          compensatingError: getErrorMessage(compensatingError),
         });
       }
     }
@@ -172,10 +193,23 @@ export async function listResources(
   userId: string,
   filters: { sessionId?: string; type?: ResourceType; notesOnly?: boolean } = {}
 ): Promise<LearningResourceDto[]> {
-  const where: any = {};
+  const blocks = await prisma.userBlock.findMany({
+    where: {
+      OR: [{ blockerId: userId }, { blockedId: userId }],
+    },
+    select: { blockerId: true, blockedId: true },
+  });
+  const blockedUserIds = Array.from(
+    new Set(blocks.map((b) => (b.blockerId === userId ? b.blockedId : b.blockerId)))
+  );
+
+  const nonBlockedCreatorCondition =
+    blockedUserIds.length > 0 ? { creatorId: { notIn: blockedUserIds } } : {};
+
+  const where: Prisma.LearningResourceWhereInput = {};
 
   if (filters.sessionId) {
-    // Check user is participant in session
+    // Check user is organizer or ACCEPTED participant in session
     const session = await prisma.learningSession.findUnique({
       where: { id: filters.sessionId },
       include: { participants: true },
@@ -184,38 +218,40 @@ export async function listResources(
       throw new AppError('Learning session not found', HTTP_STATUS.NOT_FOUND);
     }
     const isMember =
-      session.organizerId === userId || session.participants.some((p) => p.userId === userId);
+      session.organizerId === userId ||
+      session.participants.some((p) => p.userId === userId && p.status === 'ACCEPTED');
     if (!isMember) {
       throw new AppError('Unauthorized access to session workspace', HTTP_STATUS.FORBIDDEN);
     }
+    if (session.organizerId !== userId && blockedUserIds.includes(session.organizerId)) {
+      throw new AppError('Access denied due to block restrictions', HTTP_STATUS.FORBIDDEN);
+    }
 
     where.sessionId = filters.sessionId;
-  } else if (filters.notesOnly) {
-    where.type = 'NOTE';
     where.OR = [
       { creatorId: userId },
-      { targetUserId: userId },
-      {
-        session: {
-          OR: [
-            { organizerId: userId },
-            { participants: { some: { userId } } },
-          ],
-        },
-      },
+      { isPrivate: false, ...nonBlockedCreatorCondition },
     ];
   } else {
-    // General user workspace items
+    if (filters.notesOnly) {
+      where.type = 'NOTE';
+    }
     where.OR = [
       { creatorId: userId },
-      { targetUserId: userId },
       {
-        session: {
-          OR: [
-            { organizerId: userId },
-            { participants: { some: { userId } } },
-          ],
-        },
+        isPrivate: false,
+        ...nonBlockedCreatorCondition,
+        OR: [
+          { targetUserId: userId },
+          {
+            session: {
+              OR: [
+                { organizerId: userId },
+                { participants: { some: { userId, status: 'ACCEPTED' } } },
+              ],
+            },
+          },
+        ],
       },
     ];
   }
@@ -254,10 +290,13 @@ export async function getResourceById(userId: string, resourceId: string): Promi
   // Authorization check
   const isCreator = resource.creatorId === userId;
   const isTarget = resource.targetUserId === userId;
-  const isSessionMember =
+  const isSessionMember = Boolean(
     resource.session &&
-    (resource.session.organizerId === userId ||
-      resource.session.participants.some((p) => p.userId === userId));
+      (resource.session.organizerId === userId ||
+        resource.session.participants.some(
+          (p) => p.userId === userId && p.status === 'ACCEPTED'
+        ))
+  );
 
   if (!isCreator && !isTarget && !isSessionMember) {
     throw new AppError('Unauthorized access to this resource', HTTP_STATUS.FORBIDDEN);
@@ -266,6 +305,13 @@ export async function getResourceById(userId: string, resourceId: string): Promi
   // If marked private, strictly creator only
   if (resource.isPrivate && !isCreator) {
     throw new AppError('This resource is private to its author', HTTP_STATUS.FORBIDDEN);
+  }
+
+  if (!isCreator) {
+    const isBlocked = await checkBlockBetween(userId, resource.creatorId);
+    if (isBlocked) {
+      throw new AppError('Access to this resource is blocked', HTTP_STATUS.FORBIDDEN);
+    }
   }
 
   return formatLearningResourceDto(resource);
@@ -288,13 +334,16 @@ export async function updateResource(
     throw new AppError('Unauthorized: Only the creator can edit this resource', HTTP_STATUS.FORBIDDEN);
   }
 
-  const updateData: any = {};
+  const updateData: Prisma.LearningResourceUpdateInput = {};
   if (input.title?.trim()) updateData.title = input.title.trim();
   if (input.description !== undefined) updateData.description = input.description?.trim() || null;
   if (input.content !== undefined) updateData.content = input.content ? input.content.trim() : null;
   if (input.url && resource.type === 'LINK') updateData.url = validateUrl(input.url.trim());
   if (input.language && resource.type === 'CODE') updateData.language = input.language;
-  if (input.isPrivate !== undefined) updateData.isPrivate = Boolean(input.isPrivate);
+  if (input.isPrivate !== undefined) {
+    updateData.isPrivate =
+      typeof input.isPrivate === 'string' ? input.isPrivate === 'true' : Boolean(input.isPrivate);
+  }
 
   const updated = await prisma.learningResource.update({
     where: { id: resourceId },
@@ -332,7 +381,7 @@ export async function deleteResource(userId: string, resourceId: string): Promis
     await prisma.learningResource.delete({
       where: { id: resourceId },
     });
-  } catch (dbError: any) {
+  } catch (dbError: unknown) {
     // R2 object was deleted, but DB record deletion failed!
     // Best-effort clear fileKey so the record no longer points to a deleted storage object
     try {
@@ -349,20 +398,20 @@ export async function deleteResource(userId: string, resourceId: string): Promis
         resourceId,
         fileKey,
         'DB_DELETE_FAILED',
-        dbError?.message
+        getErrorMessage(dbError)
       );
-    } catch (reconcileErr: any) {
+    } catch (reconcileErr: unknown) {
       logger.error('[STORAGE_RECONCILIATION_CRITICAL] Failed to record dangling task during delete failure', {
         resourceId,
         fileKey,
-        error: reconcileErr?.message,
+        error: getErrorMessage(reconcileErr),
       });
     }
 
     logger.error('[STORAGE_RECONCILIATION] DB record deletion failed after storage deletion', {
       resourceId,
       fileKey,
-      error: dbError?.message,
+      error: getErrorMessage(dbError),
     });
 
     throw new AppError(

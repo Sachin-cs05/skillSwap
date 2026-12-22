@@ -36,7 +36,7 @@ interface WhiteboardToolbarProps {
   onSave: () => void;
   onShowHistory: () => void;
   onShowAccessibleList: () => void;
-  onInsertMathTemplate: () => void;
+  onInsertMathTemplate: (formula: string) => void;
   zoom: number;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -45,6 +45,15 @@ interface WhiteboardToolbarProps {
   saveStatus: 'saved' | 'saving' | 'dirty' | 'failed';
   readOnly: boolean;
 }
+
+const FORMULA_LIBRARY = [
+  { label: 'Gaussian Integral', formula: 'f(x) = ∫ e^(-t²) dt' },
+  { label: 'Quadratic Formula', formula: 'x = (-b ± √(b² - 4ac)) / (2a)' },
+  { label: 'Eigenvalue Equation', formula: 'det(A - λI) = 0' },
+  { label: 'Maxwell-Ampère Law', formula: '∇ × B = μ₀J + μ₀ε₀(∂E/∂t)' },
+  { label: 'Bayes Theorem', formula: 'P(A|B) = P(B|A)P(A) / P(B)' },
+  { label: 'Euler Identity', formula: 'e^(iπ) + 1 = 0' },
+];
 
 const PALETTE = [
   { id: '#6366f1', label: 'Indigo' },
@@ -88,6 +97,17 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
   saveStatus,
   readOnly,
 }) => {
+  const [formulaMenuOpen, setFormulaMenuOpen] = React.useState(false);
+  const [customFormula, setCustomFormula] = React.useState('');
+
+  const handleInsertFormula = (formulaText: string) => {
+    const trimmed = formulaText.trim();
+    if (!trimmed || readOnly) return;
+    onInsertMathTemplate(trimmed);
+    setCustomFormula('');
+    setFormulaMenuOpen(false);
+  };
+
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-card border border-border rounded-2xl shadow-sm text-foreground">
       {/* Tool Selection Group */}
@@ -265,16 +285,71 @@ export const WhiteboardToolbar: React.FC<WhiteboardToolbarProps> = ({
 
         <div className="h-4 w-px bg-border mx-1" />
 
-        {/* Math Template Button */}
-        <button
-          onClick={onInsertMathTemplate}
-          disabled={readOnly}
-          className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg bg-surface text-foreground hover:bg-surface-hover border border-border transition-colors"
-          title="Insert formula/diagram template"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-foreground-secondary" />
-          <span>Formula</span>
-        </button>
+        {/* Math Formula Picker */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setFormulaMenuOpen((prev) => !prev)}
+            disabled={readOnly}
+            className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg bg-surface text-foreground hover:bg-surface-hover border border-border transition-colors disabled:opacity-40"
+            title="Select or enter formula text to insert"
+            aria-expanded={formulaMenuOpen}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-foreground-secondary" />
+            <span>Formula</span>
+          </button>
+
+          {formulaMenuOpen && !readOnly && (
+            <div className="absolute right-0 mt-2 w-72 rounded-xl border border-border bg-card shadow-xl p-3 z-30 space-y-2.5">
+              <div className="text-[11px] font-semibold text-foreground-secondary uppercase tracking-wider">
+                Formula Library
+              </div>
+              <div className="space-y-1 max-h-48 overflow-y-auto">
+                {FORMULA_LIBRARY.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => handleInsertFormula(item.formula)}
+                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-surface-hover border border-transparent hover:border-border transition-colors"
+                  >
+                    <div className="text-[11px] font-medium text-foreground">{item.label}</div>
+                    <div className="text-xs font-mono text-foreground-secondary truncate">
+                      {item.formula}
+                    </div>
+                  </button>
+                ))}
+              </div>
+              <div className="pt-2 border-t border-border space-y-1.5">
+                <label className="block text-[11px] font-medium text-foreground-secondary">
+                  Custom formula / math text
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    placeholder="e.g., ∑ i = n(n+1)/2"
+                    value={customFormula}
+                    onChange={(e) => setCustomFormula(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleInsertFormula(customFormula);
+                      }
+                    }}
+                    className="flex-1 min-w-0 bg-surface border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:border-foreground"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleInsertFormula(customFormula)}
+                    disabled={!customFormula.trim()}
+                    className="px-2.5 py-1 rounded-lg bg-foreground text-background text-xs font-medium disabled:opacity-40"
+                  >
+                    Insert
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Accessible Objects Tree */}
         <button

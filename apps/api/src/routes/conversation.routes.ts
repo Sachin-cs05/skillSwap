@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireVerifiedEmail } from '../middleware/auth.js';
 import {
   handleGetUserConversations,
   handleGetOrCreateDirectConversation,
@@ -10,8 +10,8 @@ import {
 
 const router = Router();
 
-// All conversation routes require authentication
-router.use(requireAuth);
+// All conversation routes require authentication and verified email
+router.use(requireAuth, requireVerifiedEmail);
 
 router.get('/', handleGetUserConversations);
 router.post('/direct', handleGetOrCreateDirectConversation);
