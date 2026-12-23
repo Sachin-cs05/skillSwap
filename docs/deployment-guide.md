@@ -5,7 +5,7 @@
 SkillSwap runs as three coordinated services (configured in `docker-compose.yml`):
 
 1. **PostgreSQL 14+ (`postgres:16-alpine`)**: Primary relational database via Prisma ORM.
-2. **Backend API (`Dockerfile.api`, Node.js 20 Alpine)**: Express REST API, Socket.IO real-time server, Yjs/Whiteboard sync, and background reminder/storage reconciliation workers on port `5000` (non-root `USER node`, `dumb-init`).
+2. **Backend API (`Dockerfile.api`, Node.js 22 Alpine)**: Express REST API, Socket.IO real-time server, Yjs/Whiteboard sync, and background reminder/storage reconciliation workers on port `5000` (non-root `USER node`, `dumb-init`).
 3. **Frontend Web (`Dockerfile.web`, Nginx Alpine)**: Built Vite static SPA served via `nginx.conf`, proxying `/api/` and `/socket.io/` (WebSocket upgrade) to the API service on port `80`.
 
 ## 2. Environment Requirements

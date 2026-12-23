@@ -1,5 +1,5 @@
 # Production Dockerfile for SkillSwap Backend API & Migration Runner
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
@@ -25,7 +25,7 @@ RUN npx prisma generate
 RUN npm run build:api
 
 # Controlled migration target: retains Prisma CLI for `prisma migrate deploy` / `status`
-FROM node:20-alpine AS migrator
+FROM node:22-alpine AS migrator
 
 WORKDIR /app
 ENV NODE_ENV=production
@@ -39,7 +39,7 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/prisma ./prisma
 
 # Production API runtime stage: omits devDependencies, Prisma CLI, test tooling, and web dependencies
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production
@@ -73,7 +73,7 @@ USER node
 EXPOSE 5000
 
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=5 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:5000/api/health/ready').then(async(r)=>{const j=await r.json().catch(()=>null);process.exit(r.ok&&j?.success===true&&j?.data?.database?.status==='connected'?0:1)}).catch(()=>process.exit(1))"]
+  CMD ["node", "-e", "const port = process.env.PORT || 5000; fetch(`http://127.0.0.1:${port}/api/health/ready`).then(async(r)=>{const j=await r.json().catch(()=>null);process.exit(r.ok&&j?.success===true&&j?.data?.database?.status==='connected'?0:1)}).catch(()=>process.exit(1))"]
 
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["node", "apps/api/dist/server.js"]

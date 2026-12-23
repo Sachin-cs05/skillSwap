@@ -4,7 +4,7 @@
   "private": true,
   "description": "SkillSwap — A peer-to-peer learning and academic collaboration platform for students. Learn together. Grow together.",
   "engines": {
-    "node": ">=20.0.0",
+    "node": ">=22.0.0",
     "npm": ">=10.0.0"
   },
   "workspaces": [

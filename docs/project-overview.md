@@ -8,7 +8,7 @@ University and self-directed students often struggle to find compatible study pa
 
 - **Monorepo**: npm workspaces (`apps/web`, `apps/api`, `packages/shared`, `prisma`).
 - **Frontend (`apps/web`)**: React 18, TypeScript, Vite 6, Tailwind CSS 3, React Router 7, Monaco Editor, Yjs (`y-monaco`), Socket.IO Client, Lucide icons, and a modular domain API client (`apps/web/src/services/api/*`) with single-flight 401 refresh.
-- **Backend (`apps/api`)**: Node.js 20, Express.js, TypeScript, Zod validation, Prisma ORM, Argon2id + HttpOnly JWT cookies, modular Socket.IO handlers (`state.ts`, `auth.ts`, `chat`, `calls`, `code`, `studyRoom`), Yjs/Whiteboard sync services, Nodemailer/Resend email, and R2/local storage with lease-fenced reconciliation.
+- **Backend (`apps/api`)**: Node.js 22, Express.js, TypeScript, Zod validation, Prisma ORM, Argon2id + HttpOnly JWT cookies, modular Socket.IO handlers (`state.ts`, `auth.ts`, `chat`, `calls`, `code`, `studyRoom`), Yjs/Whiteboard sync services, Nodemailer/Resend email, and R2/local storage with lease-fenced reconciliation.
 - **Database (`prisma/schema.prisma`)**: PostgreSQL schema with 22+ models covering users, profiles, skills, availability slots, connections, skill exchanges, conversations, messages, calls, study sessions, outcomes, feedback, milestones, code workspaces, study rooms, whiteboards, reports, and reconciliation tasks.
 
 ## 3. Core Algorithms & Real-Time Systems
