@@ -55,6 +55,7 @@ services:
       ALLOW_LOCAL_HTTP_PRODUCTION: ${ALLOW_LOCAL_HTTP_PRODUCTION:-false}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-development}
       EMAIL_FROM: ${EMAIL_FROM:-SkillSwap <noreply@skillswap.local>}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}

@@ -35,9 +35,10 @@ Browser (HTTPS)
 | `JWT_ACCESS_SECRET` | Yes | `<32+ char random hex>` | Distinct HS256 signing secret (`openssl rand -hex 32`) |
 | `JWT_REFRESH_SECRET` | Yes | `<32+ char random hex>` | Distinct refresh token signing secret |
 | `COOKIE_SECRET` | Yes | `<32+ char random hex>` | Distinct cookie signing secret |
-| `EMAIL_PROVIDER` | Yes | `resend` | Email transport (`resend` \| `smtp` \| `development`) |
+| `EMAIL_PROVIDER` | Yes | `brevo` (or `resend`) | Email transport (`brevo` \| `resend` \| `smtp` \| `development`) |
+| `BREVO_API_KEY` | Yes (if `brevo`) | `xkeysib-...` | Brevo transactional email API key |
 | `RESEND_API_KEY` | Yes (if `resend`) | `re_...` | Resend API key |
-| `EMAIL_FROM` | Yes | `SkillSwap <noreply@yourdomain.com>` | Verified Resend sender address |
+| `EMAIL_FROM` | Yes | `SkillSwap <verified-sender@gmail.com>` | Verified sender address (`Name <email>`) |
 | `STORAGE_PROVIDER` | Yes | `b2` | Object storage backend (`b2` \| `r2` \| `local`) |
 | `B2_ENDPOINT` | Yes (if `b2`) | `https://s3.us-east-005.backblazeb2.com` | HTTPS Backblaze B2 S3 endpoint |
 | `B2_REGION` | Yes (if `b2`) | `us-east-005` | Backblaze B2 region |
@@ -63,7 +64,7 @@ Browser (HTTPS)
 - `STORAGE_RECONCILIATION_ENABLED` (`true`), `STORAGE_RECONCILIATION_INTERVAL_MS` (`60000`), `STORAGE_RECONCILIATION_PERSISTENT_DISK_PATH`, `LOCAL_UPLOADS_DIR`, `LEGACY_UPLOADS_DIR`, `MAX_ROOM_MEDIA_PARTICIPANTS` (`6`), `ALLOW_LOCAL_HTTP_PRODUCTION` (`false` — local Docker smoke tests only), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`.
 
 ### E. Test-Only Variables (Never Set in Production)
-- `B2_INTEGRATION_TESTS`, `B2_TEST_BUCKET`, `STORAGE_INTEGRATION_TESTS`, `STORAGE_TEST_BUCKET`.
+- `B2_INTEGRATION_TESTS`, `B2_TEST_BUCKET`, `STORAGE_INTEGRATION_TESTS`, `STORAGE_TEST_BUCKET`, `BREVO_INTEGRATION_TESTS`, `BREVO_TEST_RECIPIENT`.
 
 ---
 

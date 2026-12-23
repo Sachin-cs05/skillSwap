@@ -25,6 +25,71 @@ interface EmailContent {
   text: string;
 }
 
+export interface ParsedEmailSender {
+  name: string;
+  email: string;
+}
+
+export function parseEmailFrom(rawFrom: string): ParsedEmailSender {
+  const cleaned = (rawFrom || '').trim().replace(/^["']|["']$/g, '');
+  const angleMatch = cleaned.match(/^(.*?)<([^>]+)>$/);
+  const email = (angleMatch ? angleMatch[2] : cleaned).trim();
+  const rawName = (angleMatch ? angleMatch[1] : '').trim().replace(/^["']|["']$/g, '');
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('EMAIL_FROM must contain a valid sender email address');
+  }
+
+  return {
+    name: rawName || 'SkillSwap',
+    email,
+  };
+}
+
+function buildVerificationEmailContent(
+  to: string,
+  token: string,
+  fullName: string
+): EmailContent {
+  const url = `${env.APP_BASE_URL}/verify-email?token=${token}`;
+  return {
+    to,
+    subject: 'Verify your email for SkillSwap',
+    html: createEmailTemplate(
+      'Verify Your Email Address',
+      fullName,
+      'Welcome to SkillSwap! Please verify your email address to activate your account.',
+      'Verify Email Address',
+      url,
+      'This verification link will expire in 24 hours.',
+      'If you did not sign up for SkillSwap, you can safely ignore this email.'
+    ),
+    text: `Hello ${fullName || 'there'},\n\nWelcome to SkillSwap! Verify your email here:\n${url}\n\nThis link expires in 24 hours.`,
+  };
+}
+
+function buildPasswordResetEmailContent(
+  to: string,
+  token: string,
+  fullName: string
+): EmailContent {
+  const url = `${env.APP_BASE_URL}/reset-password?token=${token}`;
+  return {
+    to,
+    subject: 'Reset your password for SkillSwap',
+    html: createEmailTemplate(
+      'Reset Your Password',
+      fullName,
+      'We received a request to reset your SkillSwap account password.',
+      'Reset Password',
+      url,
+      'This password reset link will expire in 15 minutes.',
+      'If you did not request a password reset, you can safely ignore this email.'
+    ),
+    text: `Hello ${fullName || 'there'},\n\nReset your SkillSwap password here:\n${url}\n\nThis link expires in 15 minutes.`,
+  };
+}
+
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (character) => {
     const entities: Record<string, string> = {
@@ -302,22 +367,7 @@ class ResendEmailService implements EmailService {
     token: string,
     fullName: string
   ): Promise<boolean> {
-    const url = `${env.APP_BASE_URL}/verify-email?token=${token}`;
-
-    return this.sendEmail({
-      to,
-      subject: 'Verify your email for SkillSwap',
-      html: createEmailTemplate(
-        'Verify Your Email Address',
-        fullName,
-        'Welcome to SkillSwap! Please verify your email address to activate your account.',
-        'Verify Email Address',
-        url,
-        'This verification link will expire in 24 hours.',
-        'If you did not sign up for SkillSwap, you can safely ignore this email.'
-      ),
-      text: `Hello ${fullName || 'there'},\n\nWelcome to SkillSwap! Verify your email here:\n${url}\n\nThis link expires in 24 hours.`,
-    });
+    return this.sendEmail(buildVerificationEmailContent(to, token, fullName));
   }
 
   async sendPasswordResetEmail(
@@ -325,28 +375,166 @@ class ResendEmailService implements EmailService {
     token: string,
     fullName: string
   ): Promise<boolean> {
-    const url = `${env.APP_BASE_URL}/reset-password?token=${token}`;
+    return this.sendEmail(buildPasswordResetEmailContent(to, token, fullName));
+  }
+}
 
-    return this.sendEmail({
+export class BrevoEmailService implements EmailService {
+  private readonly apiKey: string;
+  private readonly sender: ParsedEmailSender;
+  private readonly timeoutMs: number;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(options?: {
+    apiKey?: string;
+    fromAddress?: string;
+    timeoutMs?: number;
+    fetchImpl?: typeof fetch;
+  }) {
+    const apiKey = (options?.apiKey ?? env.BREVO_API_KEY ?? '').trim();
+    if (!apiKey) {
+      throw new Error('BREVO_API_KEY is required for Brevo email provider');
+    }
+
+    const sender = parseEmailFrom(options?.fromAddress ?? env.EMAIL_FROM);
+    if (sender.email.toLowerCase().endsWith('@skillswap.local')) {
+      throw new Error('A verified sender email address is required for Brevo email provider');
+    }
+
+    this.apiKey = apiKey;
+    this.sender = sender;
+    this.timeoutMs = options?.timeoutMs ?? 20000;
+    this.fetchImpl = options?.fetchImpl ?? fetch;
+
+    logger.info('[EMAIL] BrevoEmailService initialized', {
+      senderDomain: sender.email.split('@')[1] || 'unknown',
+    });
+  }
+
+  private classifyBrevoError(status: number): string {
+    if (status === 401 || status === 403) return 'authentication_or_permission_error';
+    if (status === 400) return 'malformed_request';
+    if (status === 429) return 'rate_limit_or_quota_exceeded';
+    if (status >= 500) return 'provider_outage';
+    return 'unexpected_http_error';
+  }
+
+  async sendTransactionalEmail(
+    content: EmailContent
+  ): Promise<{ accepted: boolean; messageId?: string }> {
+    try {
+      const response = await this.fetchImpl('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': this.apiKey,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          sender: {
+            name: this.sender.name,
+            email: this.sender.email,
+          },
+          to: [{ email: content.to }],
+          subject: content.subject,
+          htmlContent: content.html,
+          textContent: content.text,
+        }),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+
+      const responseBody = await response.text();
+
+      if (!response.ok) {
+        let errorCode = 'unknown';
+        try {
+          const parsed = JSON.parse(responseBody) as { code?: string };
+          if (parsed.code) errorCode = parsed.code;
+        } catch {
+          // non-JSON error response
+        }
+
+        logger.error('[EMAIL] Brevo API request failed', {
+          status: response.status,
+          category: this.classifyBrevoError(response.status),
+          code: errorCode,
+        });
+        return { accepted: false };
+      }
+
+      let messageId = 'unknown';
+      try {
+        const result = JSON.parse(responseBody) as { messageId?: string };
+        if (result.messageId) {
+          messageId = result.messageId;
+        }
+      } catch {
+        // The API accepted the request; messageId was unavailable.
+      }
+
+      logger.info('[EMAIL] Brevo accepted transactional email', {
+        messageId,
+      });
+
+      return { accepted: true, messageId };
+    } catch (error) {
+      const reason = error instanceof Error ? error.name : 'UnknownError';
+      logger.error('[EMAIL] Brevo email delivery request failed', {
+        reason,
+      });
+      return { accepted: false };
+    }
+  }
+
+  async sendVerificationEmail(
+    to: string,
+    token: string,
+    fullName: string
+  ): Promise<boolean> {
+    const result = await this.sendTransactionalEmail(
+      buildVerificationEmailContent(to, token, fullName)
+    );
+    return result.accepted;
+  }
+
+  async sendPasswordResetEmail(
+    to: string,
+    token: string,
+    fullName: string
+  ): Promise<boolean> {
+    const result = await this.sendTransactionalEmail(
+      buildPasswordResetEmailContent(to, token, fullName)
+    );
+    return result.accepted;
+  }
+
+  async sendSyntheticTestEmail(
+    to: string
+  ): Promise<{ accepted: boolean; messageId?: string }> {
+    return this.sendTransactionalEmail({
       to,
-      subject: 'Reset your password for SkillSwap',
+      subject: 'SkillSwap Brevo Integration Verification',
       html: createEmailTemplate(
-        'Reset Your Password',
-        fullName,
-        'We received a request to reset your SkillSwap account password.',
-        'Reset Password',
-        url,
-        'This password reset link will expire in 15 minutes.',
-        'If you did not request a password reset, you can safely ignore this email.'
+        'Brevo Integration Verification',
+        'Verification Recipient',
+        'This is a synthetic transactional email sent by the SkillSwap Brevo integration test.',
+        'Open SkillSwap',
+        env.APP_BASE_URL,
+        'No action or token is required for this synthetic verification message.',
+        'SkillSwap automated transactional email verification.'
       ),
-      text: `Hello ${fullName || 'there'},\n\nReset your SkillSwap password here:\n${url}\n\nThis link expires in 15 minutes.`,
+      text: 'This is a synthetic transactional email sent by the SkillSwap Brevo integration test. No action is required.',
     });
   }
 }
 
-function createEmailService(): EmailService {
+export function createEmailService(): EmailService {
   if (env.NODE_ENV === 'test') {
     return new DevelopmentEmailService();
+  }
+
+  if (env.EMAIL_PROVIDER === 'brevo') {
+    return new BrevoEmailService();
   }
 
   if (env.EMAIL_PROVIDER === 'resend') {

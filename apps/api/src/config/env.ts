@@ -63,10 +63,11 @@ const envSchema = z.object({
 
   // Email Configuration
   EMAIL_PROVIDER: z
-    .enum(['development', 'smtp', 'resend'])
+    .enum(['development', 'smtp', 'resend', 'brevo'])
     .default('development'),
 
   RESEND_API_KEY: z.string().optional(),
+  BREVO_API_KEY: z.string().optional(),
 
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.string().optional(),
@@ -190,6 +191,29 @@ const envSchema = z.object({
       message: 'RESEND_API_KEY is required when EMAIL_PROVIDER is resend',
       path: ['RESEND_API_KEY'],
     });
+  }
+
+  // Brevo API Key & Verified Sender Validation
+  if (data.EMAIL_PROVIDER === 'brevo') {
+    if (!data.BREVO_API_KEY?.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'BREVO_API_KEY is required when EMAIL_PROVIDER is brevo',
+        path: ['BREVO_API_KEY'],
+      });
+    }
+
+    const rawFrom = (data.EMAIL_FROM || '').trim().replace(/^["']|["']$/g, '');
+    const angleMatch = rawFrom.match(/<([^>]+)>$/);
+    const senderEmail = (angleMatch ? angleMatch[1] : rawFrom).trim();
+    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(senderEmail);
+    if (!isValidEmail || senderEmail.toLowerCase().endsWith('@skillswap.local')) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'EMAIL_FROM must contain a valid verified sender email address when EMAIL_PROVIDER is brevo',
+        path: ['EMAIL_FROM'],
+      });
+    }
   }
 
   // SMTP Configuration Validation
