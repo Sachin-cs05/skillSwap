@@ -17,6 +17,7 @@ import {
 } from './storage/storage.types.js';
 import { LocalStorageProvider } from './storage/local.provider.js';
 import { R2StorageProvider } from './storage/r2.provider.js';
+import { B2StorageProvider } from './storage/b2.provider.js';
 import { validateFileSignature } from './storage/validator.js';
 
 export {
@@ -64,6 +65,35 @@ function createDefaultProvider(): StorageProvider {
     });
   }
 
+  if (providerType === 'b2') {
+    if (
+      !env.B2_ENDPOINT ||
+      !env.B2_REGION ||
+      !env.B2_BUCKET_NAME ||
+      !env.B2_ACCESS_KEY_ID ||
+      !env.B2_SECRET_ACCESS_KEY
+    ) {
+      const errorMsg =
+        'STORAGE_PROVIDER is configured as "b2", but required B2 configuration or credentials are missing or incomplete.';
+      logger.error('[STORAGE] ' + errorMsg);
+      throw new AppError(errorMsg, HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    }
+
+    logger.info('[STORAGE] Initialized Backblaze B2 storage provider', {
+      bucket: env.B2_BUCKET_NAME,
+      region: env.B2_REGION,
+      endpoint: env.B2_ENDPOINT,
+    });
+
+    return new B2StorageProvider({
+      endpoint: env.B2_ENDPOINT,
+      region: env.B2_REGION,
+      bucketName: env.B2_BUCKET_NAME,
+      accessKeyId: env.B2_ACCESS_KEY_ID,
+      secretAccessKey: env.B2_SECRET_ACCESS_KEY,
+    });
+  }
+
   // In production, allow local storage with a warning for ephemeral platforms like Render
   if (env.NODE_ENV === 'production') {
     logger.warn(
@@ -104,7 +134,7 @@ export const storageService = {
    * Checks whether the current provider is a cloud-based provider
    */
   isCloudStorage(): boolean {
-    return activeProvider.name === 'r2';
+    return activeProvider.name === 'r2' || activeProvider.name === 'b2';
   },
 
   /**

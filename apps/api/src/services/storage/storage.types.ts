@@ -31,6 +31,14 @@ export interface R2Config {
   publicUrl?: string;
 }
 
+export interface B2Config {
+  endpoint: string;
+  region: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  bucketName: string;
+}
+
 export const PERMITTED_MIME_TYPES: Record<string, string> = {
   'application/pdf': '.pdf',
   'text/plain': '.txt',

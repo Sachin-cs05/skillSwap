@@ -86,13 +86,18 @@ const envSchema = z.object({
   TURN_USERNAME: z.string().optional(),
   TURN_CREDENTIAL: z.string().optional(),
 
-  // Cloud Storage Configuration (Cloudflare R2 - S3-compatible API)
-  STORAGE_PROVIDER: z.enum(['local', 'r2']).default('local'),
+  // Cloud Storage Configuration (Cloudflare R2 or Backblaze B2 - S3-compatible API)
+  STORAGE_PROVIDER: z.enum(['local', 'r2', 'b2']).default('local'),
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),
   R2_BUCKET_NAME: z.string().optional(),
   R2_PUBLIC_URL: z.string().optional(),
+  B2_ENDPOINT: z.string().optional(),
+  B2_REGION: z.string().optional(),
+  B2_BUCKET_NAME: z.string().optional(),
+  B2_ACCESS_KEY_ID: z.string().optional(),
+  B2_SECRET_ACCESS_KEY: z.string().optional(),
 
   // Storage Background Reconciliation Worker & Migration
   STORAGE_RECONCILIATION_ENABLED: z
@@ -215,6 +220,46 @@ const envSchema = z.object({
           code: 'custom',
           message: `${name} is required when STORAGE_PROVIDER is r2`,
           path: [name],
+        });
+      }
+    }
+  }
+
+  // Backblaze B2 Validation
+  if (data.STORAGE_PROVIDER === 'b2') {
+    const b2Fields = [
+      { name: 'B2_ENDPOINT', value: data.B2_ENDPOINT },
+      { name: 'B2_REGION', value: data.B2_REGION },
+      { name: 'B2_BUCKET_NAME', value: data.B2_BUCKET_NAME },
+      { name: 'B2_ACCESS_KEY_ID', value: data.B2_ACCESS_KEY_ID },
+      { name: 'B2_SECRET_ACCESS_KEY', value: data.B2_SECRET_ACCESS_KEY },
+    ];
+
+    for (const { name, value } of b2Fields) {
+      if (!value || value.trim().length === 0) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `${name} is required when STORAGE_PROVIDER is b2`,
+          path: [name],
+        });
+      }
+    }
+
+    if (data.B2_ENDPOINT && data.B2_ENDPOINT.trim().length > 0) {
+      try {
+        const parsed = new URL(data.B2_ENDPOINT.trim());
+        if (parsed.protocol !== 'https:') {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'B2_ENDPOINT must use HTTPS',
+            path: ['B2_ENDPOINT'],
+          });
+        }
+      } catch {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'B2_ENDPOINT must be a valid URL',
+          path: ['B2_ENDPOINT'],
         });
       }
     }

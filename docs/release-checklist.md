@@ -27,6 +27,8 @@
 ## Gate 5 — Production Infrastructure
 - [x] Production `env.ts` secret/origin guards, `/api/health/live` & `/api/health/ready` (`503` on DB disconnect), `Dockerfile.api` `/app/uploads`, and `docker-compose.yml` (`migrate` job, `uploads_data`, no fallback secrets) implemented & tested
 - [ ] Live Docker stack build/run (`docker` CLI unavailable locally)
+- [x] Live Backblaze B2 storage provider integration (`tests/storage_integration_b2.test.ts`: `4/4` tests passed in `10.72s` — upload/metadata, SHA-256 download, `300s` presigned URL, deletion & version cleanup)
+- [ ] Production Backblaze B2 cutover (`STORAGE_PROVIDER=b2`) & existing file migration (integration verified; cutover and file migration not yet performed)
 - [ ] Live Cloudflare R2 integration (`R2_*` credentials absent locally)
 
 ## Gate 6 — Release Documentation
