@@ -83,13 +83,13 @@ export const LandingNavbar: React.FC = () => {
             href="#hero"
             onClick={(e) => handleNavClick(e, '#hero')}
             className="flex items-center gap-2.5 rounded-lg p-1 -ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="PeerLume home"
+            aria-label="SkillSwap home"
           >
             <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0">
               <Layers className="w-4 h-4" aria-hidden="true" />
             </div>
             <span className="text-base sm:text-lg font-bold tracking-tight text-foreground">
-              Peer<span className="text-primary font-semibold">Lume</span>
+              Skill<span className="text-primary font-semibold">Swap</span>
             </span>
           </a>
 

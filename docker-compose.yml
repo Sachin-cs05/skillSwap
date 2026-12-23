@@ -54,7 +54,7 @@ services:
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost}
       ALLOW_LOCAL_HTTP_PRODUCTION: ${ALLOW_LOCAL_HTTP_PRODUCTION:-false}
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-development}
-      EMAIL_FROM: ${EMAIL_FROM:-PeerLume <noreply@peerlume.local>}
+      EMAIL_FROM: ${EMAIL_FROM:-SkillSwap <noreply@skillswap.local>}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}

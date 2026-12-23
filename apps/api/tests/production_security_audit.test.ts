@@ -219,12 +219,12 @@ describe('Phase 8: Production Security Audit & Reliability Tests', () => {
   describe('5. Production Environment Guard Validation', () => {
     const validProdEnv = {
       NODE_ENV: 'production',
-      DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/peerlume',
+      DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/skillswap',
       JWT_ACCESS_SECRET: 'alpha_prod_access_secret_key_over_32_characters_1',
       JWT_REFRESH_SECRET: 'beta_prod_refresh_secret_key_over_32_characters_2',
       COOKIE_SECRET: 'gamma_prod_cookie_secret_key_over_32_characters_3',
-      WEB_ORIGIN: 'https://peerlume.example.com',
-      APP_BASE_URL: 'https://peerlume.example.com',
+      WEB_ORIGIN: 'https://skillswap.example.com',
+      APP_BASE_URL: 'https://skillswap.example.com',
     };
 
     it('accepts valid distinct HTTPS production configuration', () => {

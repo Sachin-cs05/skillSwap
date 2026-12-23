@@ -1,4 +1,4 @@
-# PeerLume Final Security Audit (Phase 9)
+# SkillSwap Final Security Audit (Phase 9)
 
 ## 1. Scope
 

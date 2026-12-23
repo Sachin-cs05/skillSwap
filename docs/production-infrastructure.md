@@ -1,4 +1,4 @@
-# PeerLume Production Infrastructure & Hardening (Phase 11)
+# SkillSwap Production Infrastructure & Hardening (Phase 11)
 
 ## 1. Environment & Secret Validation (`apps/api/src/config/env.ts`)
 

@@ -1,4 +1,4 @@
-# PeerLume UI Component Guide
+# SkillSwap UI Component Guide
 
 All core reusable primitives live under `apps/web/src/components/ui/` and are re-exported from `apps/web/src/components/ui/index.ts`.
 

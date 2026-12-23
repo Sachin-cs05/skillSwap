@@ -37,12 +37,12 @@ describe('Task 4.4 — Backblaze B2 Storage Provider & Security Regression', () 
   describe('1. Environment validation & provider initialization', () => {
     const baseProdEnv = {
       NODE_ENV: 'production',
-      DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/peerlume',
+      DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/skillswap',
       JWT_ACCESS_SECRET: 'a'.repeat(40),
       JWT_REFRESH_SECRET: 'b'.repeat(40),
       COOKIE_SECRET: 'c'.repeat(40),
-      WEB_ORIGIN: 'https://peerlume.example.com',
-      APP_BASE_URL: 'https://peerlume.example.com',
+      WEB_ORIGIN: 'https://skillswap.example.com',
+      APP_BASE_URL: 'https://skillswap.example.com',
     };
 
     it('accepts valid STORAGE_PROVIDER=b2 configuration', () => {
@@ -107,7 +107,7 @@ describe('Task 4.4 — Backblaze B2 Storage Provider & Security Regression', () 
           R2_ACCOUNT_ID: 'acc-123',
           R2_ACCESS_KEY_ID: 'key-123',
           R2_SECRET_ACCESS_KEY: 'secret-123',
-          R2_BUCKET_NAME: 'peerlume-r2',
+          R2_BUCKET_NAME: 'skillswap-r2',
         }).success
       ).toBe(true);
     });
@@ -282,8 +282,8 @@ describe('Task 4.4 — Backblaze B2 Storage Provider & Security Regression', () 
   });
 
   describe('3. Resource API authorization & reconciliation with active B2 provider', () => {
-    const owner = { userId: 'b2-owner-1', email: 'owner@peerlume.edu' };
-    const intruder = { userId: 'b2-intruder-2', email: 'intruder@peerlume.edu' };
+    const owner = { userId: 'b2-owner-1', email: 'owner@skillswap.edu' };
+    const intruder = { userId: 'b2-intruder-2', email: 'intruder@skillswap.edu' };
     const ownerToken = generateAccessToken(owner);
     const intruderToken = generateAccessToken(intruder);
 

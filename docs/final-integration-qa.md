@@ -1,4 +1,4 @@
-# PeerLume Final Integration & Regression QA (Phase 11)
+# SkillSwap Final Integration & Regression QA (Phase 11)
 
 ## 1. Automated Unit & Integration Suite (`npm test`)
 

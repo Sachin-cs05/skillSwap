@@ -1,4 +1,4 @@
-name: PeerLume Docker Verification
+name: SkillSwap Docker Verification
 
 on:
   workflow_dispatch:
@@ -197,8 +197,8 @@ jobs:
 
           curl -fsS http://localhost/api/health/live | grep -q '"status":"ok"'
           curl -fsS http://localhost/api/health/ready | grep -q '"connected"'
-          curl -fsS http://localhost/ | grep -qi 'PeerLume'
-          curl -fsS http://localhost/login | grep -qi 'PeerLume'
+          curl -fsS http://localhost/ | grep -qi 'SkillSwap'
+          curl -fsS http://localhost/login | grep -qi 'SkillSwap'
           curl -fsSI http://localhost/sw.js | grep -qi 'no-cache'
           echo "STATUS_HEALTH_NGINX=PASSED" >> "$GITHUB_ENV"
 
@@ -212,7 +212,7 @@ jobs:
       - name: Verify registration, auth, upload & persistence across API container recreation
         run: |
           set -euo pipefail
-          TEST_EMAIL="docker_qa_$(date +%s)@peerlume.test"
+          TEST_EMAIL="docker_qa_$(date +%s)@skillswap.test"
           TEST_PASS="DockerQaTest!Password1"
 
           cat << 'EOF' > /tmp/docker_e2e_verify.mjs
@@ -256,7 +256,7 @@ jobs:
               email,
               password,
               fullName: 'Docker QA Student',
-              college: 'PeerLume Test University',
+              college: 'SkillSwap Test University',
               degree: 'B.S.',
               branch: 'Computer Science',
               semester: '6',
@@ -354,7 +354,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "## PeerLume Docker Verification Summary"
+            echo "## SkillSwap Docker Verification Summary"
             echo ""
             echo "| Check | Status |"
             echo "|---|---|"

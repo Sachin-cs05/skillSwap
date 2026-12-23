@@ -42,7 +42,7 @@ export const ForgotPasswordPage: React.FC = () => {
             Reset Password
           </h1>
           <p className="text-sm text-foreground-secondary">
-            Request a single-use password reset link for your PeerLume account.
+            Request a single-use password reset link for your SkillSwap account.
           </p>
         </div>
 

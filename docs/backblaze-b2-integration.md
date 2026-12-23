@@ -2,7 +2,7 @@
 
 ## 1. Storage Architecture
 
-PeerLume uses a provider-agnostic `StorageProvider` interface ([storage.types.ts](file:///d:/Sachin%20Drive/Projects/SkillSwap/apps/api/src/services/storage/storage.types.ts)) managed by [storage.service.ts](file:///d:/Sachin%20Drive/Projects/SkillSwap/apps/api/src/services/storage.service.ts), supporting three backends:
+SkillSwap uses a provider-agnostic `StorageProvider` interface ([storage.types.ts](file:///d:/Sachin%20Drive/Projects/SkillSwap/apps/api/src/services/storage/storage.types.ts)) managed by [storage.service.ts](file:///d:/Sachin%20Drive/Projects/SkillSwap/apps/api/src/services/storage.service.ts), supporting three backends:
 
 - `local` — [local.provider.ts](file:///d:/Sachin%20Drive/Projects/SkillSwap/apps/api/src/services/storage/local.provider.ts) (development/testing or ephemeral container disk)
 - `r2` — [r2.provider.ts](file:///d:/Sachin%20Drive/Projects/SkillSwap/apps/api/src/services/storage/r2.provider.ts) (Cloudflare R2 S3-compatible API)
@@ -34,7 +34,7 @@ B2_SECRET_ACCESS_KEY=<your_b2_application_key>
 ```
 
 - Validated in [env.ts](file:///d:/Sachin%20Drive/Projects/SkillSwap/apps/api/src/config/env.ts).
-- If `STORAGE_PROVIDER=b2` is set with missing credentials, a missing bucket/region, or a non-HTTPS/invalid `B2_ENDPOINT`, PeerLume fails fast on startup and **never** silently falls back to `local` or `r2`.
+- If `STORAGE_PROVIDER=b2` is set with missing credentials, a missing bucket/region, or a non-HTTPS/invalid `B2_ENDPOINT`, SkillSwap fails fast on startup and **never** silently falls back to `local` or `r2`.
 - Templates are provided in [.env.example](file:///d:/Sachin%20Drive/Projects/SkillSwap/.env.example) and [docker-compose.yml](file:///d:/Sachin%20Drive/Projects/SkillSwap/docker-compose.yml).
 
 ---
@@ -43,7 +43,7 @@ B2_SECRET_ACCESS_KEY=<your_b2_application_key>
 
 1. **Private Bucket**:
    - Bucket Name: `skillSwap-storage-test`
-   - Privacy: **Private** (never set to Public; all access is authenticated and authorized by PeerLume or short-lived `<= 300s` presigned URLs).
+   - Privacy: **Private** (never set to Public; all access is authenticated and authorized by SkillSwap or short-lived `<= 300s` presigned URLs).
    - Default Encryption: **Enabled** (SSE-B2).
    - Object Lock: **Disabled**.
 2. **Restricted Application Key**:

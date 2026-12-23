@@ -1,7 +1,7 @@
 {
-  "short_name": "PeerLume",
-  "name": "PeerLume — Learn together. Grow together.",
-  "description": "Student-driven peer-to-peer learning platform. Learn with friends, schedule study sessions, collaborate on code, and study in interactive rooms.",
+  "short_name": "SkillSwap",
+  "name": "SkillSwap — Learn together. Grow together.",
+  "description": "SkillSwap is a collaborative peer-to-peer learning platform where learners exchange skills, share knowledge, collaborate on code, and grow together.",
   "icons": [
     {
       "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2L2 7l10 5 10-5-10-5z'/><path d='M2 17l10 5 10-5'/><path d='M2 12l10 5 10-5'/></svg>",

@@ -8,7 +8,7 @@ async function main() {
   const dryRun = !isExecute;
 
   console.log('===============================================================');
-  console.log(`PeerLume Cloudflare R2 Storage Migration Tool`);
+  console.log(`SkillSwap Cloud Storage Migration Tool`);
   console.log(`Mode: ${dryRun ? 'DRY-RUN (Safe Read-Only)' : 'LIVE EXECUTION'}`);
   console.log('===============================================================\n');
 

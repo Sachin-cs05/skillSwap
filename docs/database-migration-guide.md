@@ -1,4 +1,4 @@
-# PeerLume Database Migration Guide
+# SkillSwap Database Migration Guide
 
 ## 1. Root Cause of Historical Migration Failures
 

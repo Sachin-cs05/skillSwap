@@ -54,7 +54,7 @@ export function createApp(): Express {
   app.get('/', (_req, res) => {
     res.json({
       success: true,
-      name: 'PeerLume API',
+      name: 'SkillSwap API',
       status: 'online',
       health: '/api/health',
     });

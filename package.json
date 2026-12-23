@@ -2,7 +2,7 @@
   "name": "skillswap-monorepo",
   "version": "1.0.0-rc.2",
   "private": true,
-  "description": "PeerLume — A peer-to-peer learning and academic collaboration platform for students. Learn together. Grow together.",
+  "description": "SkillSwap — A peer-to-peer learning and academic collaboration platform for students. Learn together. Grow together.",
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=10.0.0"

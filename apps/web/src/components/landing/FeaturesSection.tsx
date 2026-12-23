@@ -66,7 +66,7 @@ export const FeaturesSection: React.FC = () => {
             Tools built for focused academic work
           </h2>
           <p className="text-sm sm:text-base text-foreground-secondary leading-relaxed">
-            Every feature connects directly to your PeerLume account and permissions—no clutter or simulated activity.
+            Every feature connects directly to your SkillSwap account and permissions—no clutter or simulated activity.
           </p>
         </div>
 

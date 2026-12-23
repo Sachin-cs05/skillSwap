@@ -28,7 +28,7 @@ export const AuthLayout: React.FC = () => {
               <Layers className="w-4 h-4" aria-hidden="true" />
             </div>
             <span className="text-base sm:text-lg font-bold tracking-tight text-foreground">
-              Peer<span className="text-primary font-semibold">Lume</span>
+              Skill<span className="text-primary font-semibold">Swap</span>
             </span>
           </Link>
 

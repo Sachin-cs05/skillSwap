@@ -82,7 +82,7 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({
         </div>
 
         <p className="text-[11px] text-foreground-muted truncate">
-          {participant.college || 'PeerLume Partner'}
+          {participant.college || 'SkillSwap Partner'}
         </p>
 
         <div className="flex items-center justify-between mt-1">

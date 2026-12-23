@@ -1,4 +1,4 @@
-# PeerLume Design System
+# SkillSwap Design System
 
 **Version:** Phase 4.1  
 **Applies to:** `@skillswap/web` (`apps/web/src/index.css`, `apps/web/tailwind.config.js`, `apps/web/src/context/ThemeContext.tsx`)
@@ -7,7 +7,7 @@
 
 ## 1. Visual Identity & Design Principles
 
-**PeerLume** is a peer-to-peer academic learning and student collaboration platform. Its visual system is built for daily university study sessions, long reading/coding blocks, and focused partner collaboration:
+**SkillSwap** is a peer-to-peer academic learning and student collaboration platform. Its visual system is built for daily university study sessions, long reading/coding blocks, and focused partner collaboration:
 
 - **Content-first clarity:** Calm neutral surfaces (`#F7F8FA` light canvas, `#101318` dark canvas) keep code editors, whiteboards, schedules, and messages legible.
 - **Single coherent accent:** Academic Indigo (`#4F46E5` in light mode, `#818CF8` in dark mode) highlights primary actions and active navigation state without neon glows or competing gradients.
@@ -126,7 +126,7 @@ Standardized `4px / 8px` rhythm:
 ## 7. Icons & Motion
 
 - **Icons:** Exclusively `lucide-react` at standard stroke width (`2`), sized `14px`–`16px` inside controls and `18px`–`20px` in sidebar/navigation and empty states. Decorative icons use `aria-hidden="true"`.
-- **Motion:** Functional transitions use `150ms–200ms`. Both OS `@media (prefers-reduced-motion: reduce)` and PeerLume's in-app `reduce-motion` preference disable animations and transitions globally.
+- **Motion:** Functional transitions use `150ms–200ms`. Both OS `@media (prefers-reduced-motion: reduce)` and SkillSwap's in-app `reduce-motion` preference disable animations and transitions globally.
 
 ---
 

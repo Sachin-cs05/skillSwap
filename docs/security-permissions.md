@@ -1,6 +1,6 @@
-# PeerLume Security & Permissions Specification
+# SkillSwap Security & Permissions Specification
 
-This document defines the authentication, email verification, session lifecycle, role-based access control (RBAC), and real-time communication policies enforced across PeerLume after Phase 2 hardening.
+This document defines the authentication, email verification, session lifecycle, role-based access control (RBAC), and real-time communication policies enforced across SkillSwap after Phase 2 hardening.
 
 ---
 
@@ -22,7 +22,7 @@ This document defines the authentication, email verification, session lifecycle,
 
 ## 2. Email Verification Requirements
 
-PeerLume enforces `requireVerifiedEmail` (`apps/api/src/middleware/auth.ts`) across social and collaborative API routers, paired with fresh database verification checks inside real-time Socket.IO handlers and `ProtectedRoute` (`requireVerified`) guards in `apps/web/src/routes/index.tsx`.
+SkillSwap enforces `requireVerifiedEmail` (`apps/api/src/middleware/auth.ts`) across social and collaborative API routers, paired with fresh database verification checks inside real-time Socket.IO handlers and `ProtectedRoute` (`requireVerified`) guards in `apps/web/src/routes/index.tsx`.
 
 **Unverified accounts MAY:**
 - Sign in (`POST /api/auth/login`), register (`POST /api/auth/register`), sign out (`POST /api/auth/logout`), and refresh tokens (`POST /api/auth/refresh`)
@@ -135,7 +135,7 @@ Enforced consistently across `apps/api/src/services/resource.service.ts`, `resou
 ## 9. Known Security Assumptions and Limitations
 
 - **Group Calling:** Multi-party room call orchestration remains deferred to Phase 6; Phase 2 secures 1:1 call signaling and `study-room:signal` participant validation.
-- **Institutional Identity:** PeerLume verifies user email ownership via tokenized email links, not `.edu` / university SSO identity claims.
+- **Institutional Identity:** SkillSwap verifies user email ownership via tokenized email links, not `.edu` / university SSO identity claims.
 - **Ephemeral vs. Persistent Storage in Dev/Test:** Unit and integration tests validate R2 provider interactions with mocked S3 clients and exercise local filesystem validation (`LocalStorageProvider`); live Cloudflare R2 integration requires R2 environment credentials (`tests/storage_r2_phase2_1.test.ts` remains skipped in CI/local environments without R2 credentials).
 - **Rate Limiter Storage:** HTTP and Socket.IO rate limiters are process-local in-memory structures (`MemoryStore` / `SocketRateLimiter`), which assume a single Node.js instance unless paired with a shared Redis adapter in multi-instance deployments.
 - **Browser E2E & PostgreSQL Integration:** Local Vitest suites validate backend services, Supertest HTTP routes, and Socket.IO client-server events against mocked Prisma delegates because neither Chrome remote debugging nor a local PostgreSQL service was active in this environment.

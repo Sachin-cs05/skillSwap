@@ -240,7 +240,7 @@ describe('Phase 4 Design System & Reusable UI Components', () => {
         </ThemeProvider>
       </MemoryRouter>
     );
-    expect(loginHtml).toContain('Sign in to PeerLume');
+    expect(loginHtml).toContain('Sign in to SkillSwap');
     expect(loginHtml).toContain('Forgot password?');
     expect(loginHtml).not.toContain('Google');
 
@@ -269,7 +269,7 @@ describe('Phase 4 Design System & Reusable UI Components', () => {
       </MemoryRouter>
     );
     expect(notFoundHtml).toContain('Page Not Found');
-    expect(notFoundHtml).toContain('Return to PeerLume');
+    expect(notFoundHtml).toContain('Return to SkillSwap');
     expect(notFoundHtml).not.toContain('<button');
   });
 });

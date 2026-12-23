@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* Light Theme — PeerLume Academic Collaboration System */
+    /* Light Theme — SkillSwap Academic Collaboration System */
     --color-bg: 247 248 250;                 /* #F7F8FA - Application canvas */
     --color-bg-secondary: 241 243 246;       /* #F1F3F6 - Secondary canvas */
     --color-surface: 255 255 255;            /* #FFFFFF - Surface & inputs */
@@ -41,7 +41,7 @@
   }
 
   .dark {
-    /* Dark Theme — PeerLume Academic Collaboration System */
+    /* Dark Theme — SkillSwap Academic Collaboration System */
     --color-bg: 16 19 24;                    /* #101318 - Application canvas */
     --color-bg-secondary: 20 24 31;          /* #14181F - Secondary canvas */
     --color-surface: 24 29 37;               /* #181D25 - Surface & inputs */

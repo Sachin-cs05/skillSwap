@@ -1,8 +1,8 @@
-# PeerLume Phase 7 — Advanced Academic Collaboration Features
+# SkillSwap Phase 7 — Advanced Academic Collaboration Features
 
 ## 1. Structured Skill Exchange Architecture
 
-PeerLume's structured skill exchange system builds directly on the existing `Skill`, `Friendship`, `LearningSession`, and `Notification` models:
+SkillSwap's structured skill exchange system builds directly on the existing `Skill`, `Friendship`, `LearningSession`, and `Notification` models:
 - A connected, email-verified student (`proposer`) proposes exchanging an offered `Skill` for a requested `Skill` with a connected partner (`recipient`), specifying learning objectives, a future `proposedStartTime`, and `durationMinutes`.
 - Accepting an exchange executes an atomic `prisma.$transaction(..., { maxWait: 10000, timeout: 15000 })` that revalidates scheduling conflicts for both participants, creates a `LearningSession` (`status: 'ACCEPTED'`) with both participants pre-accepted, and links `SkillExchange.linkedSessionId`.
 - Completing the linked `LearningSession` (`completeSession()`) automatically transitions the linked `SkillExchange` to `COMPLETED`.

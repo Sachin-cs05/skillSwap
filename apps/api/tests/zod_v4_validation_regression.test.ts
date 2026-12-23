@@ -69,12 +69,12 @@ describe('Zod v4 Migration & Security Validation Regression', () => {
   describe('2. Environment boolean string and production validation', () => {
     const baseProdEnv = {
       NODE_ENV: 'production',
-      DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/peerlume',
+      DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/skillswap',
       JWT_ACCESS_SECRET: 'a'.repeat(40),
       JWT_REFRESH_SECRET: 'b'.repeat(40),
       COOKIE_SECRET: 'c'.repeat(40),
-      WEB_ORIGIN: 'https://peerlume.example.com',
-      APP_BASE_URL: 'https://peerlume.example.com',
+      WEB_ORIGIN: 'https://skillswap.example.com',
+      APP_BASE_URL: 'https://skillswap.example.com',
       ALLOW_LOCAL_HTTP_PRODUCTION: 'false',
       STORAGE_RECONCILIATION_ENABLED: 'false',
     };

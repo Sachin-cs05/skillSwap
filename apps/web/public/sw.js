@@ -1,5 +1,5 @@
 /* eslint-disable */
-// PeerLume Progressive Web App Service Worker
+// SkillSwap Progressive Web App Service Worker
 // "Learn together. Grow together."
 
 const CACHE_NAME = 'peerlume-static-v1';

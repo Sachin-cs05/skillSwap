@@ -29,7 +29,7 @@ export const ProductShowcase: React.FC = () => {
               </Badge>
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-              Inside the PeerLume workspace
+              Inside the SkillSwap workspace
             </h2>
             <p className="text-sm sm:text-base text-foreground-secondary leading-relaxed">
               Preview the layout of key workflows using synthetic demonstration examples. Live data appears once you sign in.
@@ -46,7 +46,7 @@ export const ProductShowcase: React.FC = () => {
 
         <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
           <div className="px-4 py-2.5 border-b border-border bg-surface-muted flex items-center justify-between text-xs text-foreground-muted">
-            <span>PeerLume Workspace Preview</span>
+            <span>SkillSwap Workspace Preview</span>
             <span>Synthetic demonstration content</span>
           </div>
 

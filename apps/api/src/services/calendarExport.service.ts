@@ -54,19 +54,19 @@ export async function generateSessionIcs(userId: string, sessionId: string): Pro
   let ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//PeerLume//PeerLume Learning Platform//EN',
+    'PRODID:-//SkillSwap//SkillSwap Learning Platform//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:peerlume-session-${session.id}@peerlume.local`,
+    `UID:skillswap-session-${session.id}@skillswap.local`,
     `DTSTAMP:${nowStr}`,
     `DTSTART:${startStr}`,
     `DTEND:${endStr}`,
     `SUMMARY:${escapeIcsText(session.title)}`,
     `DESCRIPTION:${escapeIcsText(
-      `Topic: ${session.topic}\\n${session.description || ''}\\nOrganized by ${session.organizer.fullName} on PeerLume`
+      `Topic: ${session.topic}\\n${session.description || ''}\\nOrganized by ${session.organizer.fullName} on SkillSwap`
     )}`,
-    session.location ? `LOCATION:${escapeIcsText(session.location)}` : session.meetingUrl ? `LOCATION:${escapeIcsText(session.meetingUrl)}` : 'LOCATION:PeerLume Virtual Study Room',
+    session.location ? `LOCATION:${escapeIcsText(session.location)}` : session.meetingUrl ? `LOCATION:${escapeIcsText(session.meetingUrl)}` : 'LOCATION:SkillSwap Virtual Study Room',
     `ORGANIZER;CN=${escapeIcsText(session.organizer.fullName)}:mailto:${session.organizer.email}`,
     `STATUS:${session.status === 'CANCELLED' ? 'CANCELLED' : 'CONFIRMED'}`,
     'END:VEVENT',
@@ -76,7 +76,7 @@ export async function generateSessionIcs(userId: string, sessionId: string): Pro
   const safeTitle = session.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30);
   return {
     ics,
-    filename: `peerlume-session-${safeTitle || session.id}.ics`,
+    filename: `skillswap-session-${safeTitle || session.id}.ics`,
   };
 }
 
@@ -101,13 +101,13 @@ export async function generateUserCalendarIcs(userId: string): Promise<{ ics: st
 
     eventLines.push(
       'BEGIN:VEVENT',
-      `UID:peerlume-session-${session.id}@peerlume.local`,
+      `UID:skillswap-session-${session.id}@skillswap.local`,
       `DTSTAMP:${nowStr}`,
       `DTSTART:${startStr}`,
       `DTEND:${endStr}`,
       `SUMMARY:${escapeIcsText(session.title)}`,
       `DESCRIPTION:${escapeIcsText(`Topic: ${session.topic}\\n${session.description || ''}`)}`,
-      session.location ? `LOCATION:${escapeIcsText(session.location)}` : 'LOCATION:PeerLume Study Room',
+      session.location ? `LOCATION:${escapeIcsText(session.location)}` : 'LOCATION:SkillSwap Study Room',
       `ORGANIZER;CN=${escapeIcsText(session.organizer.fullName)}:mailto:${session.organizer.email}`,
       'STATUS:CONFIRMED',
       'END:VEVENT'
@@ -117,16 +117,16 @@ export async function generateUserCalendarIcs(userId: string): Promise<{ ics: st
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//PeerLume//PeerLume Learning Platform//EN',
+    'PRODID:-//SkillSwap//SkillSwap Learning Platform//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:PeerLume Study Calendar',
+    'X-WR-CALNAME:SkillSwap Study Calendar',
     ...eventLines,
     'END:VCALENDAR',
   ].join('\r\n');
 
   return {
     ics,
-    filename: 'peerlume-calendar.ics',
+    filename: 'skillswap-calendar.ics',
   };
 }

@@ -217,7 +217,7 @@ export const RegisterPage: React.FC = () => {
                 name="acceptedTerms"
                 checked={form.acceptedTerms}
                 onChange={handleChange}
-                label="I agree to treat fellow learners with academic integrity and follow PeerLume terms."
+                label="I agree to treat fellow learners with academic integrity and follow SkillSwap terms."
               />
             </div>
 

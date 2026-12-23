@@ -523,7 +523,7 @@ export const ChatPage: React.FC = () => {
                     ) : (
                       'Offline'
                     )}{' '}
-                    · {activeConversation.participant.college || 'PeerLume Student'}
+                    · {activeConversation.participant.college || 'SkillSwap Student'}
                   </p>
                 </div>
               </div>

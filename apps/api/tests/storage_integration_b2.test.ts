@@ -42,7 +42,7 @@ describe('Task 4.4.5 — Live Backblaze B2 Integration Tests (Gated)', () => {
   });
 
   const testKey = `test-b2-synthetic-${crypto.randomUUID()}.txt`;
-  const syntheticContent = `PeerLume Live B2 Test Payload - ${new Date().toISOString()} - ${crypto.randomBytes(32).toString('hex')}`;
+  const syntheticContent = `SkillSwap Live B2 Test Payload - ${new Date().toISOString()} - ${crypto.randomBytes(32).toString('hex')}`;
   const syntheticBuffer = Buffer.from(syntheticContent, 'utf-8');
   const expectedHash = crypto.createHash('sha256').update(syntheticBuffer).digest('hex');
 

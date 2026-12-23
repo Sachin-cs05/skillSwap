@@ -33,7 +33,7 @@ export const LandingFooter: React.FC = () => {
                   <Layers className="w-3.5 h-3.5" aria-hidden="true" />
                 </div>
                 <span className="text-base font-bold text-foreground tracking-tight">
-                  Peer<span className="text-primary font-semibold">Lume</span>
+                  Skill<span className="text-primary font-semibold">Swap</span>
                 </span>
               </a>
               <p className="text-xs sm:text-sm text-foreground-secondary leading-relaxed">
@@ -95,7 +95,7 @@ export const LandingFooter: React.FC = () => {
                     onClick={() =>
                       setLegalModal({
                         title: 'Privacy Policy',
-                        body: 'PeerLume stores only the account, profile, session, and workspace data required to operate student collaboration. Passwords are hashed using Argon2id, session cookies are HttpOnly, and private resources and workspaces enforce server-side participant authorization.',
+                        body: 'SkillSwap stores only the account, profile, session, and workspace data required to operate student collaboration. Passwords are hashed using Argon2id, session cookies are HttpOnly, and private resources and workspaces enforce server-side participant authorization.',
                       })
                     }
                     className="hover:text-foreground cursor-pointer text-left"
@@ -109,7 +109,7 @@ export const LandingFooter: React.FC = () => {
                     onClick={() =>
                       setLegalModal({
                         title: 'Terms & Honor Code',
-                        body: 'Use PeerLume respectfully for genuine collaborative learning, peer review, and study coordination. Harassment, spam, unauthorized access attempts, or use of the platform to violate academic integrity rules may result in account suspension.',
+                        body: 'Use SkillSwap respectfully for genuine collaborative learning, peer review, and study coordination. Harassment, spam, unauthorized access attempts, or use of the platform to violate academic integrity rules may result in account suspension.',
                       })
                     }
                     className="hover:text-foreground cursor-pointer text-left"
@@ -122,7 +122,7 @@ export const LandingFooter: React.FC = () => {
           </div>
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-foreground-muted gap-2">
-            <p>© {new Date().getFullYear()} PeerLume. Built for student academic collaboration.</p>
+            <p>© {new Date().getFullYear()} SkillSwap. Built for student academic collaboration.</p>
             <p>Learn together. Grow together.</p>
           </div>
         </div>

@@ -1,4 +1,4 @@
-export const APP_NAME = 'PeerLume';
+export const APP_NAME = 'SkillSwap';
 export const APP_TAGLINE = 'Learn together. Grow together.';
 export const APP_VERSION = '1.0.0-rc.2';
 
@@ -190,7 +190,7 @@ export const SUPPORTED_LANGUAGES = [
 ] as const;
 
 export const STARTER_TEMPLATES: Record<string, string> = {
-  typescript: `// PeerLume Collaborative TypeScript Workspace
+  typescript: `// SkillSwap Collaborative TypeScript Workspace
 // Learn together. Grow together.
 
 interface Student {
@@ -200,7 +200,7 @@ interface Student {
 }
 
 function greetStudent(student: Student): string {
-  return \`Welcome to PeerLume, \${student.name}! Ready to master \${student.goals.join(', ')}?\`;
+  return \`Welcome to SkillSwap, \${student.name}! Ready to master \${student.goals.join(', ')}?\`;
 }
 
 const learner: Student = {
@@ -211,7 +211,7 @@ const learner: Student = {
 
 console.log(greetStudent(learner));
 `,
-  javascript: `// PeerLume Collaborative JavaScript Workspace
+  javascript: `// SkillSwap Collaborative JavaScript Workspace
 // Learn together. Grow together.
 
 function calculatePeerSynergy(peerA, peerB) {
@@ -227,7 +227,7 @@ const bob = { name: "Bob", skills: ["Python", "JavaScript", "React"] };
 
 console.log("Synergy:", calculatePeerSynergy(alice, bob));
 `,
-  python: `# PeerLume Collaborative Python Workspace
+  python: `# SkillSwap Collaborative Python Workspace
 # Learn together. Grow together.
 
 class LearningSession:
@@ -244,18 +244,18 @@ session = LearningSession("Algorithms & Data Structures", 60)
 session.add_peer("Alex")
 session.add_peer("Sam")
 `,
-  java: `// PeerLume Collaborative Java Workspace
+  java: `// SkillSwap Collaborative Java Workspace
 // Learn together. Grow together.
 
 public class Main {
     public static void main(String[] args) {
-        String greeting = "Welcome to PeerLume!";
+        String greeting = "Welcome to SkillSwap!";
         System.out.println(greeting);
         System.out.println("Learn together. Grow together.");
     }
 }
 `,
-  cpp: `// PeerLume Collaborative C++ Workspace
+  cpp: `// SkillSwap Collaborative C++ Workspace
 // Learn together. Grow together.
 
 #include <iostream>
@@ -263,7 +263,7 @@ public class Main {
 #include <string>
 
 int main() {
-    std::cout << "PeerLume C++ Collaborative Workspace" << std::endl;
+    std::cout << "SkillSwap C++ Collaborative Workspace" << std::endl;
     std::cout << "Learn together. Grow together." << std::endl;
     return 0;
 }
@@ -272,19 +272,19 @@ int main() {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>PeerLume Collaborative Page</title>
+  <title>SkillSwap Collaborative Page</title>
   <style>
     body { font-family: sans-serif; background: #0f172a; color: #f8fafc; padding: 2rem; }
     h1 { color: #6366f1; }
   </style>
 </head>
 <body>
-  <h1>PeerLume</h1>
+  <h1>SkillSwap</h1>
   <p>Learn together. Grow together.</p>
 </body>
 </html>
 `,
-  css: `/* PeerLume Collaborative CSS Workspace */
+  css: `/* SkillSwap Collaborative CSS Workspace */
 
 :root {
   --primary-color: #6366f1;
@@ -301,7 +301,7 @@ body {
 }
 `,
   json: `{
-  "platform": "PeerLume",
+  "platform": "SkillSwap",
   "tagline": "Learn together. Grow together.",
   "module": "Collaborative Code Editor",
   "features": [
@@ -313,7 +313,7 @@ body {
   ]
 }
 `,
-  sql: `-- PeerLume Collaborative SQL Workspace
+  sql: `-- SkillSwap Collaborative SQL Workspace
 -- Learn together. Grow together.
 
 SELECT 

@@ -1,4 +1,4 @@
-# PeerLume Release Checklist (`1.0.0-rc.2`)
+# SkillSwap Release Checklist (`1.0.0-rc.2`)
 
 ## Gate 1 — Dependency Security
 - [x] `npm audit --omit=dev` and `npm audit` inspected in Phase 11

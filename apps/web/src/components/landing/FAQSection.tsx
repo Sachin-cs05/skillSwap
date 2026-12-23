@@ -10,9 +10,9 @@ interface FAQItem {
 const FAQS: FAQItem[] = [
   {
     id: 'faq-1',
-    question: 'Who is PeerLume designed for?',
+    question: 'Who is SkillSwap designed for?',
     answer:
-      'PeerLume is built for university and college students who want structured peer learning—connecting study partners by complementary teaching skills, learning goals, and academic context.',
+      'SkillSwap is built for university and college students who want structured peer learning—connecting study partners by complementary teaching skills, learning goals, and academic context.',
   },
   {
     id: 'faq-2',

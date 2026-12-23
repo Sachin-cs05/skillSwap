@@ -75,7 +75,7 @@ const envSchema = z.object({
 
   EMAIL_FROM: z
     .string()
-    .default('PeerLume <noreply@peerlume.local>'),
+    .default('SkillSwap <noreply@skillswap.local>'),
 
   // WebRTC STUN/TURN Configuration
   STUN_SERVERS: z

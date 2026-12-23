@@ -19,7 +19,7 @@ export const NotFoundPage: React.FC = () => {
         </div>
         <div className="pt-2">
           <ButtonLink to="/" variant="primary" leftIcon={<ArrowLeft className="w-4 h-4" />}>
-            Return to PeerLume
+            Return to SkillSwap
           </ButtonLink>
         </div>
       </Card>

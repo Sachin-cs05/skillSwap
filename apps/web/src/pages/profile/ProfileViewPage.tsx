@@ -89,7 +89,7 @@ export const ProfileViewPage: React.FC = () => {
         title={previewPublic ? 'Peer Public Preview' : 'Academic Profile'}
         description={
           previewPublic
-            ? 'Preview of fields visible to other PeerLume students according to your visibility setting.'
+            ? 'Preview of fields visible to other SkillSwap students according to your visibility setting.'
             : 'Your academic identity, subjects you teach, and learning goals.'
         }
         actions={

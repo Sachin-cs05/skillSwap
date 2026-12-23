@@ -16,7 +16,7 @@ const DEV_SAMPLE_SKILLS = [
 
 const DEV_SAMPLE_STUDENTS = [
   {
-    email: 'alex.demo@peerlume.local',
+    email: 'alex.demo@skillswap.local',
     fullName: 'Alex Demo (Sample Student)',
     college: 'Sample Institute of Technology',
     degree: 'B.Tech',
@@ -27,7 +27,7 @@ const DEV_SAMPLE_STUDENTS = [
     learningGoals: ['System Design', 'PostgreSQL'],
   },
   {
-    email: 'priya.demo@peerlume.local',
+    email: 'priya.demo@skillswap.local',
     fullName: 'Priya Demo (Sample Student)',
     college: 'Sample Institute of Technology',
     degree: 'B.Tech',
@@ -44,7 +44,7 @@ async function runDevelopmentSeed(): Promise<void> {
     throw new Error('Refusing to run development seed script when NODE_ENV=production');
   }
 
-  logger.info('[SEED] Running repeatable development-only seed for PeerLume...');
+  logger.info('[SEED] Running repeatable development-only seed for SkillSwap...');
 
   // 1. Ensure baseline skills exist
   const skillMap = new Map<string, string>();
@@ -58,7 +58,7 @@ async function runDevelopmentSeed(): Promise<void> {
   }
 
   // 2. Upsert clearly labeled sample development student accounts
-  const devSamplePasswordHash = await hashPassword('PeerLumeDev2026!');
+  const devSamplePasswordHash = await hashPassword('SkillSwapDev2026!');
 
   for (const student of DEV_SAMPLE_STUDENTS) {
     const user = await prisma.user.upsert({

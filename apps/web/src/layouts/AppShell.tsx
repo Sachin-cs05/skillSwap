@@ -83,7 +83,7 @@ function getRouteMeta(pathname: string): { section: string; title: string } {
   if (pathname.startsWith('/study-rooms')) return { section: 'Collaboration', title: 'Study Rooms' };
   if (pathname.startsWith('/profile/edit')) return { section: 'Account', title: 'Edit Profile' };
   if (pathname.startsWith('/profile')) return { section: 'Account', title: 'Profile' };
-  return { section: 'PeerLume', title: 'Workspace' };
+  return { section: 'SkillSwap', title: 'Workspace' };
 }
 
 function isRouteActive(pathname: string, item: NavLinkItem): boolean {
@@ -245,7 +245,7 @@ export const AppShell: React.FC = () => {
           </div>
           {!collapsed && (
             <span className="text-base font-bold tracking-tight text-foreground truncate">
-              Peer<span className="text-primary font-semibold">Lume</span>
+              Skill<span className="text-primary font-semibold">Swap</span>
             </span>
           )}
         </Link>
@@ -381,7 +381,7 @@ export const AppShell: React.FC = () => {
               type="button"
               onClick={() => setSearchModalOpen(true)}
               className="inline-flex items-center gap-2 h-9 px-2.5 sm:px-3 text-xs font-medium text-foreground-secondary hover:text-foreground bg-surface-muted hover:bg-surface-hover border border-border rounded-lg transition-colors cursor-pointer"
-              title="Search PeerLume (Ctrl+K)"
+              title="Search SkillSwap (Ctrl+K)"
               aria-label="Open global search"
             >
               <Search className="w-4 h-4 text-foreground-muted" aria-hidden="true" />

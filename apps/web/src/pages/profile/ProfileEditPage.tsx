@@ -439,7 +439,7 @@ export const ProfileEditPage: React.FC = () => {
                 markDirty();
               }}
               options={[
-                { value: 'PUBLIC', label: 'Public (All PeerLume Students)' },
+                { value: 'PUBLIC', label: 'Public (All SkillSwap Students)' },
                 { value: 'CAMPUS_ONLY', label: 'Campus Only (Same College)' },
                 { value: 'CONNECTIONS_ONLY', label: 'Connections Only' },
               ]}

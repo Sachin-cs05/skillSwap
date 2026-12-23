@@ -288,7 +288,7 @@ export const calendarExportApi = {
     );
     const safeName = title
       ? `${title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}.ics`
-      : `peerlume_session_${sessionId}.ics`;
+      : `skillswap_session_${sessionId}.ics`;
     triggerBlobDownload(blob, safeName);
   },
 
@@ -297,6 +297,6 @@ export const calendarExportApi = {
       '/sessions/calendar/export.ics',
       'Failed to export calendar (.ics)'
     );
-    triggerBlobDownload(blob, 'peerlume_schedule.ics');
+    triggerBlobDownload(blob, 'skillswap_schedule.ics');
   },
 };

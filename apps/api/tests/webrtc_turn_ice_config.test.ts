@@ -7,9 +7,9 @@ import { generateAccessToken } from '../src/utils/jwt.js';
 import { getIceServers } from '../src/services/call.service.js';
 
 describe('WebRTC TURN & ICE Configuration Security Regression', () => {
-  const verifiedUser = { userId: 'turn-user-1', email: 'turn1@peerlume.edu' };
-  const unverifiedUser = { userId: 'turn-user-unverified', email: 'unverified@peerlume.edu' };
-  const outsiderUser = { userId: 'turn-outsider-3', email: 'outsider@peerlume.edu' };
+  const verifiedUser = { userId: 'turn-user-1', email: 'turn1@skillswap.edu' };
+  const unverifiedUser = { userId: 'turn-user-unverified', email: 'unverified@skillswap.edu' };
+  const outsiderUser = { userId: 'turn-outsider-3', email: 'outsider@skillswap.edu' };
 
   const verifiedToken = generateAccessToken(verifiedUser);
   const unverifiedToken = generateAccessToken(unverifiedUser);

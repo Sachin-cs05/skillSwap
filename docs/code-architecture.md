@@ -1,4 +1,4 @@
-# PeerLume Code Architecture (Phase 8)
+# SkillSwap Code Architecture (Phase 8)
 
 This document summarizes the refactored frontend and backend module architecture established during Phase 8 without altering product behavior, REST endpoints, or Socket.IO event contracts.
 

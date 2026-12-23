@@ -1,8 +1,8 @@
-# PeerLume Deployment Guide
+# SkillSwap Deployment Guide
 
 ## 1. Supported Deployment Architecture
 
-PeerLume runs as three coordinated services (configured in `docker-compose.yml`):
+SkillSwap runs as three coordinated services (configured in `docker-compose.yml`):
 
 1. **PostgreSQL 14+ (`postgres:16-alpine`)**: Primary relational database via Prisma ORM.
 2. **Backend API (`Dockerfile.api`, Node.js 20 Alpine)**: Express REST API, Socket.IO real-time server, Yjs/Whiteboard sync, and background reminder/storage reconciliation workers on port `5000` (non-root `USER node`, `dumb-init`).

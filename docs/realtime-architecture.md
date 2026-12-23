@@ -1,8 +1,8 @@
-# PeerLume Real-Time Collaboration Architecture
+# SkillSwap Real-Time Collaboration Architecture
 
 ## 1. Architecture Overview
 
-PeerLume's real-time collaboration layer is built on **Socket.IO**, **WebRTC**, and **Yjs CRDT**, backed by **PostgreSQL** via **Prisma ORM**. All real-time channels share a single authenticated Socket.IO transport initialized alongside the Express HTTP server (`apps/api/src/socket/index.ts`), with server-authoritative persistence and deny-by-default authorization.
+SkillSwap's real-time collaboration layer is built on **Socket.IO**, **WebRTC**, and **Yjs CRDT**, backed by **PostgreSQL** via **Prisma ORM**. All real-time channels share a single authenticated Socket.IO transport initialized alongside the Express HTTP server (`apps/api/src/socket/index.ts`), with server-authoritative persistence and deny-by-default authorization.
 
 ## 2. Socket.IO Authentication & Lifecycle
 

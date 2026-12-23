@@ -1,4 +1,4 @@
-# PeerLume Performance Report (Phase 11)
+# SkillSwap Performance Report (Phase 11)
 
 ## 1. Benchmark Environment & Caveat
 

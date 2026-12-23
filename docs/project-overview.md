@@ -1,8 +1,8 @@
-# PeerLume Project Overview
+# SkillSwap Project Overview
 
 ## 1. Problem Statement & Solution
 
-University and self-directed students often struggle to find compatible study partners who share complementary skills, compatible schedules, and focused collaboration tools. **PeerLume** solves this by combining skill-and-availability-based partner matching with structured skill exchanges, scheduled study sessions, real-time messaging, WebRTC audio/video calling, Yjs collaborative code editing, and persistent whiteboards in one unified web application.
+University and self-directed students often struggle to find compatible study partners who share complementary skills, compatible schedules, and focused collaboration tools. **SkillSwap** solves this by combining skill-and-availability-based partner matching with structured skill exchanges, scheduled study sessions, real-time messaging, WebRTC audio/video calling, Yjs collaborative code editing, and persistent whiteboards in one unified web application.
 
 ## 2. Technical Architecture
 
@@ -27,4 +27,4 @@ University and self-directed students often struggle to find compatible study pa
 
 ## 5. Interview-Ready Summary
 
-> "PeerLume is a full-stack peer-to-peer academic collaboration platform built with React, TypeScript, Express, PostgreSQL/Prisma, Socket.IO, Yjs, and WebRTC. I architected deny-by-default RBAC across REST and Socket.IO handlers, eliminated N+1 discovery and messaging queries using batched `findMany` and `groupBy` aggregations, modularized the frontend API client and Socket.IO handlers, and verified multi-user CRDT convergence, idempotent chat, and security invariants with 386 automated tests."
+> "SkillSwap is a full-stack peer-to-peer academic collaboration platform built with React, TypeScript, Express, PostgreSQL/Prisma, Socket.IO, Yjs, and WebRTC. I architected deny-by-default RBAC across REST and Socket.IO handlers, eliminated N+1 discovery and messaging queries using batched `findMany` and `groupBy` aggregations, modularized the frontend API client and Socket.IO handlers, and verified multi-user CRDT convergence, idempotent chat, and security invariants with 386 automated tests."

@@ -46,7 +46,7 @@ export const LoginPage: React.FC = () => {
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-1.5">
           <h1 className="text-2xl sm:text-[28px] font-bold text-foreground tracking-tight">
-            Sign in to PeerLume
+            Sign in to SkillSwap
           </h1>
           <p className="text-sm text-foreground-secondary">
             Access your study partners, sessions, and shared workspaces.
@@ -118,7 +118,7 @@ export const LoginPage: React.FC = () => {
           </form>
 
           <div className="pt-4 border-t border-border text-center text-xs sm:text-sm text-foreground-secondary">
-            New to PeerLume?{' '}
+            New to SkillSwap?{' '}
             <Link to="/register" className="font-semibold text-primary hover:text-primary-hover hover:underline">
               Create a student account
             </Link>

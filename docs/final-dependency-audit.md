@@ -1,4 +1,4 @@
-# PeerLume Final Dependency Security Audit & Runtime Review
+# SkillSwap Final Dependency Security Audit & Runtime Review
 
 **Final Classification:** **REMEDIATED WITH DOCUMENTED RESIDUAL RISKS**
 
@@ -52,7 +52,7 @@
   - `GHSA-hrxw-jjj6-2g2j` (High, `dompurify <3.5.0` — `SAFE_FOR_TEMPLATES` bypass via nested `<form>`)
   - `monaco-editor >=0.54.0-dev` (Moderate — transitive `dompurify` dependency flag)
 - **Exposure**: Browser client (`apps/web` static bundle), lazy-loaded only on `/code/:id` and `/workspace` (`vendor-editor`). Not present in the API server runtime.
-- **Reachability Assessment**: PeerLume does not import or call `dompurify` directly anywhere in `apps/web/src`. Monaco Editor invokes DOMPurify internally for editor markdown/hover sanitization rather than `SAFE_FOR_TEMPLATES` template-reparse workflows.
+- **Reachability Assessment**: SkillSwap does not import or call `dompurify` directly anywhere in `apps/web/src`. Monaco Editor invokes DOMPurify internally for editor markdown/hover sanitization rather than `SAFE_FOR_TEMPLATES` template-reparse workflows.
 - **Upstream Blocker**: Both `monaco-editor@0.58.0` (`latest`) and `monaco-editor@0.59.0-dev-20261222` (`next`) pin exact `"dompurify": "3.4.17"`. `npm audit fix --force` proposes downgrading to `monaco-editor@0.53.0`, which is an incompatible breaking downgrade.
 - **Recommended Review Date**: Re-check `monaco-editor` releases monthly (next review: **2027-01-22**) and upgrade once upstream bumps `dompurify >= 3.5.0`.
 
@@ -83,7 +83,7 @@
   - `runner` (default `api` runtime image): runs `npm ci --omit=dev --workspace=@skillswap/api --workspace=@skillswap/shared --include-workspace-root` and copies only `/app/node_modules/.prisma`, `packages/shared/dist`, and `apps/api/dist`, stripping `prisma`, `@prisma/config`, `deepmerge-ts`, `effect`, `vitest`, `tinypool`, `monaco-editor`, and `dompurify` from the production API container.
 - Updated [docker-compose.yml](file:///d:/Sachin%20Drive/Projects/SkillSwap/docker-compose.yml) so the `migrate` service explicitly targets `target: migrator`, while `api` uses the default `runner` stage.
 - Updated [.github/workflows/docker-verification.yml](file:///d:/Sachin%20Drive/Projects/SkillSwap/.github/workflows/docker-verification.yml) so the `Verify API runtime Prisma Client & stripped dev/migration dependencies` step explicitly asserts inside `peerlume_api` that `@prisma/client` and `.prisma/client` are present while `prisma`, `@prisma/config`, `deepmerge-ts`, `effect`, `vitest`, `@vitest/mocker`, `tinypool`, `monaco-editor`, and `dompurify` are absent.
-- **Required Follow-Up**: Because `Dockerfile.api`, `docker-compose.yml`, and `.github/workflows/docker-verification.yml` were modified and Docker CLI is not installed on this Windows host, trigger a fresh **PeerLume Docker Verification** (`workflow_dispatch`) run on GitHub Actions after committing and pushing these changes.
+- **Required Follow-Up**: Because `Dockerfile.api`, `docker-compose.yml`, and `.github/workflows/docker-verification.yml` were modified and Docker CLI is not installed on this Windows host, trigger a fresh **SkillSwap Docker Verification** (`workflow_dispatch`) run on GitHub Actions after committing and pushing these changes.
 
 ---
 
@@ -100,7 +100,7 @@
 - `npm run build`: **PASSED** (`@skillswap/shared`, `@skillswap/api`, `@skillswap/web`)
 - `npm audit --omit=dev`: **6 vulnerabilities** (`0` critical, `5` high, `1` moderate, `0` low)
 - `npm audit`: **9 vulnerabilities** (`2` critical dev-only, `5` high, `2` moderate)
-- **Live Docker Verification**: **Pending re-run** on GitHub Actions (`PeerLume Docker Verification`) after committing `Dockerfile.api` and `docker-compose.yml` changes.
+- **Live Docker Verification**: **Pending re-run** on GitHub Actions (`SkillSwap Docker Verification`) after committing `Dockerfile.api` and `docker-compose.yml` changes.
 
 ---
 
@@ -110,4 +110,4 @@
 - **Operator Acceptance Items**:
   1. Accept the documented upstream `monaco-editor@0.58.0` → `dompurify@3.4.17` pin (`GHSA-qm7q-q8h9-jg8q`, `GHSA-hrxw-jjj6-2g2j`) with lazy loading and no direct `SAFE_FOR_TEMPLATES` usage until upstream Monaco releases a patched `dompurify` pin (review by **2027-01-22**).
   2. Accept the CLI/dev-only `prisma@6.19.3` (`deepmerge-ts`, `effect`) and `vitest@3.2.7` (`tinypool`, `@vitest/mocker`) findings, which are excluded from the `Dockerfile.api` `runner` runtime image and unreachable from production request handlers.
-  3. Commit/push and run the **PeerLume Docker Verification** GitHub Actions workflow to confirm the updated `migrator` / `runner` container separation passes end-to-end.
+  3. Commit/push and run the **SkillSwap Docker Verification** GitHub Actions workflow to confirm the updated `migrator` / `runner` container separation passes end-to-end.

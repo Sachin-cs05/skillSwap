@@ -1,8 +1,8 @@
-# PeerLume
+# SkillSwap
 
 **Learn together. Grow together.**
 
-PeerLume is a peer-to-peer learning and academic collaboration platform built for students. It helps learners discover compatible study partners, build academic connections, coordinate study sessions, message and call in real time, share study resources, and collaborate on code and whiteboards in unified study spaces.
+SkillSwap is a peer-to-peer learning and academic collaboration platform built for students. It helps learners discover compatible study partners, build academic connections, coordinate study sessions, message and call in real time, share study resources, and collaborate on code and whiteboards in unified study spaces.
 
 ---
 
@@ -62,7 +62,7 @@ PeerLume is a peer-to-peer learning and academic collaboration platform built fo
 └── nginx.conf               # Reverse proxy (/api and /socket.io) & SPA routing
 ```
 
-> **Note on Internal Identifiers:** The user-facing product name is **PeerLume**. Existing internal workspace package names (`@skillswap/shared`, `@skillswap/api`, `@skillswap/web`), cookie names, database schema/tables, and `localStorage` keys are intentionally preserved for backward compatibility.
+> **Note on Internal Identifiers:** The user-facing product name is **SkillSwap**. Existing internal workspace package names (`@skillswap/shared`, `@skillswap/api`, `@skillswap/web`), cookie names, database schema/tables, and `localStorage` keys are intentionally preserved for backward compatibility.
 
 ---
 

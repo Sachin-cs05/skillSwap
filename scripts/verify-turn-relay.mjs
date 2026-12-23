@@ -113,12 +113,12 @@ function createCdpClient(wsUrl) {
 async function main() {
   const iceServers = buildIceServersFromEnv();
   const chromeBin = findChromeBinary();
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'peerlume-turn-verify-'));
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'skillswap-turn-verify-'));
   const cdpPort = 9333 + Math.floor(Math.random() * 500);
 
   const server = http.createServer((_req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end('<!doctype html><html><head><title>PeerLume TURN Verify</title></head><body>OK</body></html>');
+    res.end('<!doctype html><html><head><title>SkillSwap TURN Verify</title></head><body>OK</body></html>');
   });
 
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
