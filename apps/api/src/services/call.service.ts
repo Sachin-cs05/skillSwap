@@ -257,13 +257,19 @@ export function getIceServers(): IceServerConfig[] {
     });
   }
 
-  // Optional TURN server
+  // Optional TURN server(s)
   if (env.TURN_SERVER) {
-    servers.push({
-      urls: env.TURN_SERVER,
-      username: env.TURN_USERNAME,
-      credential: env.TURN_CREDENTIAL,
-    });
+    const turnUrls = env.TURN_SERVER.split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (turnUrls.length > 0) {
+      servers.push({
+        urls: turnUrls.length === 1 ? turnUrls[0] : turnUrls,
+        username: env.TURN_USERNAME,
+        credential: env.TURN_CREDENTIAL,
+      });
+    }
   }
 
   return servers;
