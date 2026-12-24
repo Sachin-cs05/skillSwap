@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useCallback } from 'react';
 import {
   Mic,
   MicOff,
@@ -47,6 +47,9 @@ const ActiveCallModal: React.FC<ActiveCallModalProps> = ({
 
   const isCaller = activeCall.callerId === currentUserId;
   const partnerName = isCaller ? activeCall.receiverName : activeCall.callerName;
+  const handleCallEnded = useCallback(() => {
+    void endCall(activeCall.id);
+  }, [endCall, activeCall.id]);
 
   const {
     localStream,
@@ -62,22 +65,22 @@ const ActiveCallModal: React.FC<ActiveCallModalProps> = ({
   } = useWebRTC({
     callSession: activeCall,
     isCaller,
-    onCallEnded: () => endCall(activeCall.id),
+    onCallEnded: handleCallEnded,
   });
 
-  // Attach local media stream
+  // Attach local media stream whenever stream or video visibility changes
   useEffect(() => {
-    if (localVideoRef.current && localStream) {
-      localVideoRef.current.srcObject = localStream;
+    if (localVideoRef.current) {
+      localVideoRef.current.srcObject = localStream && !isVideoDisabled ? localStream : null;
     }
-  }, [localStream]);
+  }, [localStream, isVideoDisabled]);
 
   // Attach remote media stream
   useEffect(() => {
-    if (remoteVideoRef.current && remoteStream) {
-      remoteVideoRef.current.srcObject = remoteStream;
+    if (remoteVideoRef.current) {
+      remoteVideoRef.current.srcObject = remoteStream ?? null;
     }
-  }, [remoteStream]);
+  }, [remoteStream, activeCall.type]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-xs animate-fade-in">
@@ -138,7 +141,15 @@ const ActiveCallModal: React.FC<ActiveCallModalProps> = ({
               <div>
                 <p className="text-white text-sm font-semibold">{partnerName}</p>
                 <p className="text-neutral-400 text-xs">
-                  {connectionState === 'connected' ? 'Connected' : 'Establishing peer connection...'}
+                  {connectionState === 'connected'
+                    ? 'Connected'
+                    : connectionState === 'failed'
+                      ? 'Connection failed'
+                      : connectionState === 'reconnecting'
+                        ? 'Reconnecting...'
+                        : activeCall.status === 'INITIATED' || activeCall.status === 'RINGING'
+                          ? 'Ringing...'
+                          : 'Establishing peer connection...'}
                 </p>
               </div>
             </div>

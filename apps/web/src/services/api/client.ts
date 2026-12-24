@@ -9,6 +9,7 @@ export interface ApiResult<T> {
   data: T | null;
   error: string | null;
   status: number;
+  retryAfterMs?: number;
 }
 
 let refreshPromise: Promise<boolean> | null = null;
@@ -80,10 +81,27 @@ export async function apiRequest<T>(
         errorBody?.error?.message ||
         `Request failed with status ${response.status} (${response.statusText})`;
 
+      let retryAfterMs: number | undefined;
+      if (response.status === 429) {
+        const retryHeader = response.headers.get('Retry-After');
+        if (retryHeader) {
+          const seconds = Number(retryHeader);
+          if (Number.isFinite(seconds) && seconds >= 0) {
+            retryAfterMs = Math.round(seconds * 1000);
+          } else {
+            const parsedDate = Date.parse(retryHeader);
+            if (!Number.isNaN(parsedDate)) {
+              retryAfterMs = Math.max(0, parsedDate - Date.now());
+            }
+          }
+        }
+      }
+
       return {
         data: null,
         error: errorMessage,
         status: response.status,
+        ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
       };
     }
 

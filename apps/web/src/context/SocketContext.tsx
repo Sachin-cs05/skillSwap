@@ -149,9 +149,6 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (res.data) {
       setActiveCall(res.data);
       setIncomingCall(null);
-      if (socketRef.current) {
-        socketRef.current.emit(SOCKET_EVENTS.CALL_ACCEPT, { callId });
-      }
     }
   }, []);
 

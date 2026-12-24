@@ -71,9 +71,83 @@ export const callsApi = {
   },
 
   async getIceConfig(): Promise<ApiResult<{ iceServers: IceServerConfig[] }>> {
-    return apiRequest<{ iceServers: IceServerConfig[] }>('/calls/config');
+    return fetchIceConfigSingleFlight();
   },
 };
+
+const ICE_CONFIG_CACHE_TTL_MS = 60_000;
+const ICE_CONFIG_MAX_429_RETRIES = 2;
+const ICE_CONFIG_MAX_RETRY_DELAY_MS = 10_000;
+
+let cachedIceConfig: {
+  data: { iceServers: IceServerConfig[] };
+  expiresAt: number;
+} | null = null;
+let inFlightIceConfigPromise: Promise<ApiResult<{ iceServers: IceServerConfig[] }>> | null = null;
+
+export function clearIceConfigCache(): void {
+  cachedIceConfig = null;
+  inFlightIceConfigPromise = null;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('peerlume:session-expired', clearIceConfigCache);
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchIceConfigWithBoundedRetry(): Promise<ApiResult<{ iceServers: IceServerConfig[] }>> {
+  let lastResult: ApiResult<{ iceServers: IceServerConfig[] }> = {
+    data: null,
+    error: 'Unable to fetch ICE configuration.',
+    status: 0,
+  };
+
+  for (let attempt = 0; attempt <= ICE_CONFIG_MAX_429_RETRIES; attempt++) {
+    const res = await apiRequest<{ iceServers: IceServerConfig[] }>('/calls/config');
+    if (res.data?.iceServers) {
+      cachedIceConfig = {
+        data: res.data,
+        expiresAt: Date.now() + ICE_CONFIG_CACHE_TTL_MS,
+      };
+      return res;
+    }
+
+    lastResult = res;
+    if (res.status !== 429 || attempt === ICE_CONFIG_MAX_429_RETRIES) {
+      break;
+    }
+
+    const baseDelay =
+      res.retryAfterMs !== undefined
+        ? Math.max(250, res.retryAfterMs)
+        : 1000 * Math.pow(2, attempt);
+    const boundedDelay = Math.min(baseDelay, ICE_CONFIG_MAX_RETRY_DELAY_MS);
+    await sleepMs(boundedDelay);
+  }
+
+  return lastResult;
+}
+
+async function fetchIceConfigSingleFlight(): Promise<ApiResult<{ iceServers: IceServerConfig[] }>> {
+  if (cachedIceConfig && cachedIceConfig.expiresAt > Date.now()) {
+    return {
+      data: cachedIceConfig.data,
+      error: null,
+      status: 200,
+    };
+  }
+
+  if (!inFlightIceConfigPromise) {
+    inFlightIceConfigPromise = fetchIceConfigWithBoundedRetry().finally(() => {
+      inFlightIceConfigPromise = null;
+    });
+  }
+
+  return inFlightIceConfigPromise;
+}
 
 export const notificationsApi = {
   async list(

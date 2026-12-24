@@ -10,6 +10,12 @@ interface UseWebRTCOptions {
   onCallEnded?: () => void;
 }
 
+function logWebRtc(event: string, meta?: Record<string, string | number | boolean>): void {
+  if (typeof console !== 'undefined' && typeof console.debug === 'function') {
+    console.debug(`[WebRTC] ${event}`, meta ?? {});
+  }
+}
+
 export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptions) {
   const { socket } = useSocket();
 
@@ -20,20 +26,33 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
   const [isScreenSharing, setIsScreenSharing] = useState<boolean>(false);
   const [connectionState, setConnectionState] = useState<string>('connecting');
   const [permissionError, setPermissionError] = useState<string | null>(null);
+  const [pcReady, setPcReady] = useState<boolean>(false);
 
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const screenTrackRef = useRef<MediaStreamTrack | null>(null);
   const iceCandidatesQueue = useRef<RTCIceCandidateInit[]>([]);
+  const pendingOfferRef = useRef<WebRtcSignalPayload | null>(null);
   const makingOfferRef = useRef<boolean>(false);
+  const hasSentInitialOfferRef = useRef<boolean>(false);
+
+  const socketRef = useRef(socket);
+  socketRef.current = socket;
+
+  const onCallEndedRef = useRef(onCallEnded);
+  onCallEndedRef.current = onCallEnded;
 
   const targetUserId = isCaller ? callSession.receiverId : callSession.callerId;
   const isPolite = !isCaller;
 
   // Cleanup media tracks and peer connection
   const cleanup = useCallback(() => {
+    logWebRtc('cleanup', { callId: callSession.id });
     iceCandidatesQueue.current = [];
+    pendingOfferRef.current = null;
     makingOfferRef.current = false;
+    hasSentInitialOfferRef.current = false;
+    setPcReady(false);
 
     if (screenTrackRef.current) {
       screenTrackRef.current.stop();
@@ -53,27 +72,89 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
     setLocalStream(null);
     setRemoteStream(null);
     setIsScreenSharing(false);
-  }, []);
+  }, [callSession.id]);
 
+  const applyRemoteOffer = useCallback(
+    async (pc: RTCPeerConnection, payload: WebRtcSignalPayload) => {
+      if (!payload.sdp) return;
+
+      const offerCollision = makingOfferRef.current || pc.signalingState !== 'stable';
+      if (offerCollision && !isPolite) {
+        logWebRtc('offer-collision-ignored', { callId: callSession.id });
+        return;
+      }
+
+      if (offerCollision && isPolite) {
+        await pc.setLocalDescription({ type: 'rollback' });
+      }
+      await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+      logWebRtc('remote-offer-applied', { callId: callSession.id });
+
+      while (iceCandidatesQueue.current.length > 0) {
+        const candidate = iceCandidatesQueue.current.shift();
+        if (candidate) {
+          try {
+            await pc.addIceCandidate(new RTCIceCandidate(candidate));
+          } catch {
+            // Ignore stale candidate
+          }
+        }
+      }
+
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+
+      if (socketRef.current) {
+        socketRef.current.emit(SOCKET_EVENTS.CALL_ANSWER, {
+          callId: callSession.id,
+          senderId: isCaller ? callSession.callerId : callSession.receiverId,
+          receiverId: targetUserId,
+          sdp: pc.localDescription ?? answer,
+        });
+        logWebRtc('answer-sent', { callId: callSession.id });
+      }
+    },
+    [callSession.id, callSession.callerId, callSession.receiverId, isCaller, isPolite, targetUserId]
+  );
+
+  // Initialize media + ICE config + RTCPeerConnection once per active call
   useEffect(() => {
     let isCancelled = false;
 
     async function initializeConnection() {
       try {
         setPermissionError(null);
+        setConnectionState('connecting');
+        logWebRtc('init-start', {
+          callId: callSession.id,
+          type: callSession.type,
+          role: isCaller ? 'caller' : 'callee',
+        });
 
-        // 1. Get ICE servers from backend
+        // 1. Get ICE servers from backend (single-flight + cached + bounded 429 retry)
         let iceServers: IceServerConfig[] = [{ urls: 'stun:stun.l.google.com:19302' }];
-        try {
-          const configRes = await apiService.calls.getIceConfig();
-          if (configRes.data?.iceServers && configRes.data.iceServers.length > 0) {
-            iceServers = configRes.data.iceServers;
-          }
-        } catch {
-          // Use default STUN fallback
-        }
-
+        const configRes = await apiService.calls.getIceConfig();
         if (isCancelled) return;
+
+        if (configRes.data?.iceServers && configRes.data.iceServers.length > 0) {
+          iceServers = configRes.data.iceServers;
+          logWebRtc('ice-config-ready', {
+            callId: callSession.id,
+            serverCount: iceServers.length,
+          });
+        } else if (configRes.status === 429) {
+          logWebRtc('ice-config-rate-limited', { callId: callSession.id, status: 429 });
+          setConnectionState('failed');
+          setPermissionError(
+            'Call server is temporarily busy (rate limit). Please wait a moment and try again.'
+          );
+          return;
+        } else {
+          logWebRtc('ice-config-fallback', {
+            callId: callSession.id,
+            status: configRes.status,
+          });
+        }
 
         // 2. Request user media (audio/video)
         let stream: MediaStream;
@@ -84,25 +165,38 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
           });
         } catch {
           if (callSession.type === 'VIDEO') {
-            // Fallback to audio only if video device is unavailable
             try {
               stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-              setIsVideoDisabled(true);
+              if (!isCancelled) {
+                setIsVideoDisabled(true);
+                setPermissionError('Camera permission denied or unavailable. Continuing with audio only.');
+              }
             } catch {
-              setPermissionError('Microphone permission denied or device unavailable.');
+              if (!isCancelled) {
+                setConnectionState('failed');
+                setPermissionError('Microphone permission denied or device unavailable.');
+              }
               return;
             }
           } else {
-            setPermissionError('Microphone permission denied or device unavailable.');
+            if (!isCancelled) {
+              setConnectionState('failed');
+              setPermissionError('Microphone permission denied or device unavailable.');
+            }
             return;
           }
         }
-
 
         if (isCancelled) {
           stream.getTracks().forEach((t) => t.stop());
           return;
         }
+
+        logWebRtc('media-acquired', {
+          callId: callSession.id,
+          audioTracks: stream.getAudioTracks().length,
+          videoTracks: stream.getVideoTracks().length,
+        });
 
         localStreamRef.current = stream;
         setLocalStream(stream);
@@ -112,14 +206,15 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
           iceServers: iceServers as RTCIceServer[],
         });
         peerConnectionRef.current = pc;
+        logWebRtc('pc-created', { callId: callSession.id });
 
-        // Add local tracks to peer connection
         stream.getTracks().forEach((track) => {
           pc.addTrack(track, stream);
         });
 
-        // Handle incoming remote tracks
         pc.ontrack = (event) => {
+          if (isCancelled) return;
+          logWebRtc('remote-track', { callId: callSession.id, kind: event.track.kind });
           if (event.streams && event.streams[0]) {
             setRemoteStream(event.streams[0]);
           } else {
@@ -129,8 +224,12 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
           }
         };
 
-        // Handle connection state changes including reconnecting / ICE restart
         pc.onconnectionstatechange = () => {
+          if (isCancelled) return;
+          logWebRtc('connection-state', {
+            callId: callSession.id,
+            state: pc.connectionState,
+          });
           if (pc.connectionState === 'disconnected') {
             setConnectionState('reconnecting');
             if (isCaller && typeof pc.restartIce === 'function') {
@@ -143,15 +242,16 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
             return;
           }
           setConnectionState(pc.connectionState);
-          if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
-            onCallEnded?.();
+          if (pc.connectionState === 'failed') {
+            setPermissionError('Peer connection failed. Please check your network and try again.');
+          } else if (pc.connectionState === 'closed') {
+            onCallEndedRef.current?.();
           }
         };
 
-        // Send local ICE candidates to remote peer via Socket.IO
         pc.onicecandidate = (event) => {
-          if (event.candidate && socket) {
-            socket.emit(SOCKET_EVENTS.CALL_ICE_CANDIDATE, {
+          if (event.candidate && socketRef.current) {
+            socketRef.current.emit(SOCKET_EVENTS.CALL_ICE_CANDIDATE, {
               callId: callSession.id,
               senderId: isCaller ? callSession.callerId : callSession.receiverId,
               receiverId: targetUserId,
@@ -160,32 +260,23 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
           }
         };
 
-        // If caller, create and send SDP offer
-        if (isCaller) {
-          makingOfferRef.current = true;
-          try {
-            const offer = await pc.createOffer({
-              offerToReceiveAudio: true,
-              offerToReceiveVideo: callSession.type === 'VIDEO',
-            });
-            await pc.setLocalDescription(offer);
+        // Process any SDP offer that arrived while media/ICE was initializing
+        if (pendingOfferRef.current) {
+          const queuedOffer = pendingOfferRef.current;
+          pendingOfferRef.current = null;
+          await applyRemoteOffer(pc, queuedOffer);
+        }
 
-            if (socket && pc.localDescription) {
-              socket.emit(SOCKET_EVENTS.CALL_OFFER, {
-                callId: callSession.id,
-                senderId: callSession.callerId,
-                receiverId: targetUserId,
-                sdp: pc.localDescription,
-              });
-            }
-          } finally {
-            makingOfferRef.current = false;
-          }
+        if (!isCancelled) {
+          setPcReady(true);
         }
       } catch (err: unknown) {
-        setPermissionError(
-          err instanceof Error ? err.message : 'Failed to initialize WebRTC call connection.'
-        );
+        if (!isCancelled) {
+          setConnectionState('failed');
+          setPermissionError(
+            err instanceof Error ? err.message : 'Failed to initialize WebRTC call connection.'
+          );
+        }
       }
     }
 
@@ -195,28 +286,94 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
       isCancelled = true;
       cleanup();
     };
-  }, [callSession.id, callSession.type, isCaller, targetUserId, socket, cleanup, onCallEnded]);
+  }, [callSession.id, callSession.type, callSession.callerId, callSession.receiverId, isCaller, targetUserId, cleanup, applyRemoteOffer]);
 
-  // Handle Socket Signaling Events (Answer, Offer, ICE Candidates)
+  // Caller sends initial SDP offer only after peer connection is ready AND call is accepted
+  useEffect(() => {
+    if (
+      !pcReady ||
+      !isCaller ||
+      callSession.status !== 'ACCEPTED' ||
+      hasSentInitialOfferRef.current ||
+      !peerConnectionRef.current
+    ) {
+      return;
+    }
+
+    const pc = peerConnectionRef.current;
+    let cancelled = false;
+
+    async function sendInitialOffer() {
+      hasSentInitialOfferRef.current = true;
+      makingOfferRef.current = true;
+      try {
+        const offer = await pc.createOffer({
+          offerToReceiveAudio: true,
+          offerToReceiveVideo: callSession.type === 'VIDEO',
+        });
+        if (cancelled) return;
+        await pc.setLocalDescription(offer);
+
+        if (socketRef.current && pc.localDescription) {
+          socketRef.current.emit(SOCKET_EVENTS.CALL_OFFER, {
+            callId: callSession.id,
+            senderId: callSession.callerId,
+            receiverId: targetUserId,
+            sdp: pc.localDescription,
+          });
+          logWebRtc('offer-sent', { callId: callSession.id });
+        }
+      } catch (err: unknown) {
+        if (!cancelled) {
+          hasSentInitialOfferRef.current = false;
+          setConnectionState('failed');
+          setPermissionError(
+            err instanceof Error ? err.message : 'Failed to create WebRTC call offer.'
+          );
+        }
+      } finally {
+        makingOfferRef.current = false;
+      }
+    }
+
+    sendInitialOffer();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pcReady, isCaller, callSession.status, callSession.id, callSession.type, callSession.callerId, targetUserId]);
+
+  // Handle Socket Signaling Events (Offer, Answer, ICE Candidates)
   useEffect(() => {
     if (!socket) return;
 
-    // Handle SDP Offer with polite-peer negotiation collision handling
     const handleRemoteOffer = async (payload: WebRtcSignalPayload) => {
-      if (payload.callId !== callSession.id || !peerConnectionRef.current || !payload.sdp) return;
+      if (payload.callId !== callSession.id || !payload.sdp) return;
 
       const pc = peerConnectionRef.current;
-      const offerCollision = makingOfferRef.current || pc.signalingState !== 'stable';
-      if (offerCollision && !isPolite) {
+      if (!pc) {
+        logWebRtc('offer-queued-before-pc', { callId: callSession.id });
+        pendingOfferRef.current = payload;
         return;
       }
 
-      if (offerCollision && isPolite) {
-        await pc.setLocalDescription({ type: 'rollback' });
+      try {
+        await applyRemoteOffer(pc, payload);
+      } catch (err: unknown) {
+        setConnectionState('failed');
+        setPermissionError(
+          err instanceof Error ? err.message : 'Failed to handle incoming call offer.'
+        );
       }
-      await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+    };
 
-      // Process any queued ICE candidates
+    const handleRemoteAnswer = async (payload: WebRtcSignalPayload) => {
+      if (payload.callId !== callSession.id || !peerConnectionRef.current || !payload.sdp) return;
+
+      const pc = peerConnectionRef.current;
+      await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+      logWebRtc('remote-answer-applied', { callId: callSession.id });
+
       while (iceCandidatesQueue.current.length > 0) {
         const candidate = iceCandidatesQueue.current.shift();
         if (candidate) {
@@ -227,35 +384,8 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
           }
         }
       }
-
-      // Create and send SDP Answer
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-
-      socket.emit(SOCKET_EVENTS.CALL_ANSWER, {
-        callId: callSession.id,
-        senderId: isCaller ? callSession.callerId : callSession.receiverId,
-        receiverId: targetUserId,
-        sdp: pc.localDescription ?? answer,
-      });
     };
 
-    // Handle SDP Answer (for caller)
-    const handleRemoteAnswer = async (payload: WebRtcSignalPayload) => {
-      if (payload.callId !== callSession.id || !peerConnectionRef.current || !payload.sdp) return;
-
-      const pc = peerConnectionRef.current;
-      await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-
-      while (iceCandidatesQueue.current.length > 0) {
-        const candidate = iceCandidatesQueue.current.shift();
-        if (candidate) {
-          await pc.addIceCandidate(new RTCIceCandidate(candidate));
-        }
-      }
-    };
-
-    // Handle Remote ICE Candidate
     const handleRemoteIceCandidate = async (payload: WebRtcSignalPayload) => {
       if (payload.callId !== callSession.id || !payload.candidate) return;
 
@@ -280,7 +410,7 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
       socket.off(SOCKET_EVENTS.CALL_ANSWER, handleRemoteAnswer);
       socket.off(SOCKET_EVENTS.CALL_ICE_CANDIDATE, handleRemoteIceCandidate);
     };
-  }, [socket, callSession.id, isCaller, isPolite, targetUserId]);
+  }, [socket, callSession.id, applyRemoteOffer]);
 
   // Audio Toggle
   const toggleAudio = useCallback(() => {
@@ -303,7 +433,6 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
       return;
     }
 
-    // No video track yet (e.g. started as audio-only): request camera on demand
     try {
       const camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       const newTrack = camStream.getVideoTracks()[0];
@@ -313,13 +442,13 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
       setIsVideoDisabled(false);
 
       const pc = peerConnectionRef.current;
-      if (pc && socket) {
+      if (pc && socketRef.current) {
         pc.addTrack(newTrack, localStreamRef.current);
         makingOfferRef.current = true;
         try {
           const offer = await pc.createOffer();
           await pc.setLocalDescription(offer);
-          socket.emit(SOCKET_EVENTS.CALL_OFFER, {
+          socketRef.current.emit(SOCKET_EVENTS.CALL_OFFER, {
             callId: callSession.id,
             senderId: isCaller ? callSession.callerId : callSession.receiverId,
             receiverId: targetUserId,
@@ -332,7 +461,7 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
     } catch {
       setPermissionError('Camera permission denied or device unavailable.');
     }
-  }, [socket, callSession.id, callSession.callerId, callSession.receiverId, isCaller, targetUserId]);
+  }, [callSession.id, callSession.callerId, callSession.receiverId, isCaller, targetUserId]);
 
   // Screen Share Toggle
   const toggleScreenShare = useCallback(async () => {
@@ -340,7 +469,6 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
     if (!pc) return;
 
     if (isScreenSharing) {
-      // Stop screen share and revert to camera track
       if (screenTrackRef.current) {
         screenTrackRef.current.stop();
         screenTrackRef.current = null;
@@ -355,7 +483,6 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
       }
       setIsScreenSharing(false);
     } else {
-      // Start screen share
       try {
         const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
         const screenTrack = screenStream.getVideoTracks()[0];
@@ -367,7 +494,6 @@ export function useWebRTC({ callSession, isCaller, onCallEnded }: UseWebRTCOptio
         }
 
         screenTrack.onended = () => {
-          // Revert when user clicks native "Stop sharing" bar
           if (localStreamRef.current) {
             const videoTrack = localStreamRef.current.getVideoTracks()[0];
             if (sender && videoTrack) {
