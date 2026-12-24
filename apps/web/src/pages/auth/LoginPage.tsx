@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Mail } from 'lucide-react';
-import { Alert, Button, Card, Input, PasswordInput } from '../../components/ui/index.js';
+import { Alert, Button, Input, PasswordInput } from '../../components/ui/index.js';
+import { AuthShowcaseShell } from '../../components/auth/AuthShowcaseShell.js';
 import { useAuth } from '../../context/AuthContext.js';
 
 export const LoginPage: React.FC = () => {
@@ -42,89 +43,81 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center p-4 py-10 sm:py-14 bg-background">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center space-y-1.5">
-          <h1 className="text-2xl sm:text-[28px] font-bold text-foreground tracking-tight">
-            Sign in to SkillSwap
-          </h1>
-          <p className="text-sm text-foreground-secondary">
-            Access your study partners, sessions, and shared workspaces.
-          </p>
-        </div>
+    <AuthShowcaseShell
+      headline="Welcome back to your study space."
+      subheadline="Access your study partners, scheduled sessions, shared notes, and live collaborative rooms."
+      formTitle="Sign in to SkillSwap"
+      formSubtitle="Enter your student email and password to continue."
+    >
+      {showSessionExpired && !error && (
+        <Alert variant="warning" onClose={clearSessionExpired}>
+          Your session has expired. Please sign in again.
+        </Alert>
+      )}
 
-        <Card className="p-6 sm:p-7 space-y-5">
-          {showSessionExpired && !error && (
-            <Alert variant="warning" onClose={clearSessionExpired}>
-              Your session has expired. Please sign in again.
-            </Alert>
-          )}
+      {error && (
+        <Alert variant="error" onClose={() => setError(null)}>
+          {error}
+        </Alert>
+      )}
 
-          {error && (
-            <Alert variant="error" onClose={() => setError(null)}>
-              {error}
-            </Alert>
-          )}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Input
+          id="login-email"
+          label="Student Email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@university.edu"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          leftIcon={<Mail className="w-4 h-4" />}
+          required
+          autoFocus
+        />
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Input
-              id="login-email"
-              label="Student Email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@university.edu"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              leftIcon={<Mail className="w-4 h-4" />}
-              required
-              autoFocus
-            />
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="login-password"
-                  className="block text-xs font-medium text-foreground-secondary"
-                >
-                  Password <span className="text-danger" aria-hidden="true">*</span>
-                </label>
-                <Link
-                  to="/forgot-password"
-                  className="text-xs font-medium text-primary hover:text-primary-hover hover:underline"
-                >
-                  Forgot password?
-                </Link>
-              </div>
-              <PasswordInput
-                id="login-password"
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              className="w-full"
-              isLoading={loading}
-              rightIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="login-password"
+              className="block text-xs font-medium text-foreground-secondary"
             >
-              Sign In
-            </Button>
-          </form>
-
-          <div className="pt-4 border-t border-border text-center text-xs sm:text-sm text-foreground-secondary">
-            New to SkillSwap?{' '}
-            <Link to="/register" className="font-semibold text-primary hover:text-primary-hover hover:underline">
-              Create a student account
+              Password <span className="text-danger" aria-hidden="true">*</span>
+            </label>
+            <Link
+              to="/forgot-password"
+              className="text-xs font-medium text-primary hover:text-primary-hover hover:underline"
+            >
+              Forgot password?
             </Link>
           </div>
-        </Card>
+          <PasswordInput
+            id="login-password"
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </div>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          className="w-full"
+          isLoading={loading}
+          rightIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+        >
+          Sign In
+        </Button>
+      </form>
+
+      <div className="pt-4 border-t border-border text-center text-xs sm:text-sm text-foreground-secondary">
+        New to SkillSwap?{' '}
+        <Link to="/register" className="font-semibold text-primary hover:text-primary-hover hover:underline">
+          Create a student account
+        </Link>
       </div>
-    </div>
+    </AuthShowcaseShell>
   );
 };

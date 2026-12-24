@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, GraduationCap, Mail, User } from 'lucide-react';
-import { Alert, Button, Card, Checkbox, Input, PasswordInput } from '../../components/ui/index.js';
+import { Alert, Button, Checkbox, Input, PasswordInput } from '../../components/ui/index.js';
+import { AuthShowcaseShell } from '../../components/auth/AuthShowcaseShell.js';
 import { useAuth } from '../../context/AuthContext.js';
 
 export const RegisterPage: React.FC = () => {
@@ -87,25 +88,20 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center p-4 py-10 sm:py-12 bg-background">
-      <div className="w-full max-w-xl space-y-6">
-        <div className="text-center space-y-1.5">
-          <h1 className="text-2xl sm:text-[28px] font-bold text-foreground tracking-tight">
-            Create Student Account
-          </h1>
-          <p className="text-sm text-foreground-secondary max-w-md mx-auto">
-            Set up your academic identity to discover compatible study peers and shared workspaces.
-          </p>
-        </div>
+    <AuthShowcaseShell
+      headline="Start exchanging skills with peers."
+      subheadline="Set up your academic profile to match with verified students, book study sessions, and collaborate live."
+      formTitle="Create Student Account"
+      formSubtitle="Join SkillSwap with your university details."
+      formMaxWidthClass="max-w-xl"
+    >
+      {error && (
+        <Alert variant="error" onClose={() => setError(null)}>
+          {error}
+        </Alert>
+      )}
 
-        <Card className="p-6 sm:p-7 space-y-5">
-          {error && (
-            <Alert variant="error" onClose={() => setError(null)}>
-              {error}
-            </Alert>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6">
             {/* Section 1: Account Credentials */}
             <div className="space-y-4">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">
@@ -239,8 +235,6 @@ export const RegisterPage: React.FC = () => {
               Sign in
             </Link>
           </div>
-        </Card>
-      </div>
-    </div>
+    </AuthShowcaseShell>
   );
 };
