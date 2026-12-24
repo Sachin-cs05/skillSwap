@@ -46,6 +46,7 @@ export const SessionDetailPage: React.FC = () => {
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
   const [isNoteEditorOpen, setIsNoteEditorOpen] = useState(false);
   const [isFileUploadOpen, setIsFileUploadOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   const fetchSessionData = async () => {
     if (!sessionId) return;
@@ -174,8 +175,6 @@ export const SessionDetailPage: React.FC = () => {
     setActionFeedback({ variant: 'success', message: 'Learning session cancelled.' });
     fetchSessionData();
   };
-
-  const [isExporting, setIsExporting] = useState(false);
 
   const handleExportIcs = async () => {
     if (!session) return;

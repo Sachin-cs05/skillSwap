@@ -13,16 +13,39 @@ import { useSocket } from '../../context/SocketContext.js';
 import { useAuth } from '../../context/AuthContext.js';
 import { useWebRTC } from '../../hooks/useWebRTC.js';
 
+type ActiveCallData = NonNullable<ReturnType<typeof useSocket>['activeCall']>;
+
+interface ActiveCallModalProps {
+  activeCall: ActiveCallData;
+  currentUserId?: string;
+  endCall: (callId: string) => void;
+}
+
 export const CallModal: React.FC = () => {
   const { user } = useAuth();
   const { activeCall, endCall } = useSocket();
 
+  if (!activeCall) return null;
+
+  return (
+    <ActiveCallModal
+      key={activeCall.id}
+      activeCall={activeCall}
+      currentUserId={user?.id}
+      endCall={endCall}
+    />
+  );
+};
+
+const ActiveCallModal: React.FC<ActiveCallModalProps> = ({
+  activeCall,
+  currentUserId,
+  endCall,
+}) => {
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
 
-  if (!activeCall) return null;
-
-  const isCaller = activeCall.callerId === user?.id;
+  const isCaller = activeCall.callerId === currentUserId;
   const partnerName = isCaller ? activeCall.receiverName : activeCall.callerName;
 
   const {

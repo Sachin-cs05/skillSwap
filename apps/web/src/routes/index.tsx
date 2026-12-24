@@ -13,6 +13,7 @@ import { VerifyEmailPage } from '../pages/auth/VerifyEmailPage.js';
 import { ProtectedRoute } from '../components/guards/ProtectedRoute.js';
 import { GuestRoute } from '../components/guards/GuestRoute.js';
 import { Spinner } from '../components/ui/Spinner.js';
+import { ErrorBoundary, RouteErrorFallback } from '../components/ui/ErrorBoundary.js';
 
 // Lazy-load heavier student workflow pages
 const DashboardPage = lazy(() => import('../pages/dashboard/DashboardPage.js').then((m) => ({ default: m.DashboardPage })));
@@ -30,21 +31,24 @@ const StudyRoomsPage = lazy(() => import('../pages/study-rooms/StudyRoomsPage.js
 const StudyRoomPage = lazy(() => import('../pages/study-rooms/StudyRoomPage.js').then((m) => ({ default: m.StudyRoomPage })));
 
 const PageSuspense: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <Suspense
-    fallback={
-      <div className="flex items-center justify-center min-h-[60vh] py-16" aria-busy="true" aria-label="Loading page content">
-        <Spinner size="lg" label="Loading..." />
-      </div>
-    }
-  >
-    {children}
-  </Suspense>
+  <ErrorBoundary>
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center min-h-[60vh] py-16" aria-busy="true" aria-label="Loading page content">
+          <Spinner size="lg" label="Loading..." />
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  </ErrorBoundary>
 );
 
 export const router = createBrowserRouter([
   {
     path: '/',
     element: <RootLayout />,
+    errorElement: <RouteErrorFallback />,
     children: [
       // 1. Public Landing Layout (single <main> inside LandingPage)
       {
