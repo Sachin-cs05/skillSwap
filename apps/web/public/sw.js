@@ -2,7 +2,7 @@
 // SkillSwap Progressive Web App Service Worker
 // "Learn together. Grow together."
 
-const CACHE_NAME = 'peerlume-static-v1';
+const CACHE_NAME = 'skillswap-static-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -53,22 +53,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Only cache same-origin GET requests for static assets; let other requests pass through to network
+  const isStaticAsset =
+    url.origin === self.location.origin &&
+    ['script', 'style', 'font', 'image', 'manifest'].includes(event.request.destination);
+
+  if (!isStaticAsset) {
+    return;
+  }
+
   // Cache-first with network fallback for static JS/CSS/Fonts/Assets
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
         return cachedResponse;
       }
-      return fetch(event.request).then((networkResponse) => {
-        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
+      return fetch(event.request)
+        .then((networkResponse) => {
+          if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
+            return networkResponse;
+          }
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache);
+          });
           return networkResponse;
-        }
-        const responseToCache = networkResponse.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseToCache);
-        });
-        return networkResponse;
-      });
+        })
+        .catch(() => new Response('', { status: 504, statusText: 'Gateway Timeout' }));
     })
   );
 });

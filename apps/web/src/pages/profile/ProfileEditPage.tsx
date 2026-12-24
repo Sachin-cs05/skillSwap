@@ -188,6 +188,13 @@ export const ProfileEditPage: React.FC = () => {
     markDirty();
   };
 
+  const handleUpdateTeachingSkillProficiency = (index: number, proficiency: SkillProficiency) => {
+    setTeachingSkills(
+      teachingSkills.map((skill, i) => (i === index ? { ...skill, proficiency } : skill))
+    );
+    markDirty();
+  };
+
   const handleAddLearningGoal = () => {
     const trimmed = newGoalName.trim();
     if (!trimmed) return;
@@ -214,6 +221,16 @@ export const ProfileEditPage: React.FC = () => {
     markDirty();
   };
 
+  const handleUpdateLearningGoal = (
+    index: number,
+    updates: Partial<{ priority: GoalPriority; targetDescription: string }>
+  ) => {
+    setLearningGoals(
+      learningGoals.map((goal, i) => (i === index ? { ...goal, ...updates } : goal))
+    );
+    markDirty();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
@@ -226,6 +243,41 @@ export const ProfileEditPage: React.FC = () => {
       return;
     }
 
+    // Commit any staged draft entries in the inputs so users don't lose typed skills/goals if they click Save directly
+    const pendingLang = newLanguage.trim();
+    const effectiveLanguages =
+      pendingLang && !languages.includes(pendingLang) ? [...languages, pendingLang] : languages;
+
+    const pendingSkill = newSkillName.trim();
+    let effectiveTeachingSkills = teachingSkills;
+    if (pendingSkill) {
+      if (teachingSkills.some((s) => s.name.toLowerCase() === pendingSkill.toLowerCase())) {
+        setError('You have already added this teaching skill.');
+        return;
+      }
+      effectiveTeachingSkills = [
+        ...teachingSkills,
+        { name: pendingSkill, proficiency: newSkillProficiency },
+      ];
+    }
+
+    const pendingGoal = newGoalName.trim();
+    let effectiveLearningGoals = learningGoals;
+    if (pendingGoal) {
+      if (learningGoals.some((g) => g.name.toLowerCase() === pendingGoal.toLowerCase())) {
+        setError('You have already added this learning goal.');
+        return;
+      }
+      effectiveLearningGoals = [
+        ...learningGoals,
+        {
+          name: pendingGoal,
+          targetDescription: newGoalDescription.trim() || undefined,
+          priority: newGoalPriority,
+        },
+      ];
+    }
+
     setSaving(true);
     try {
       const profileResult = await apiService.profile.updateMyProfile({
@@ -236,17 +288,25 @@ export const ProfileEditPage: React.FC = () => {
         branch: branch.trim(),
         semester: semester.trim(),
         bio: bio.trim() || null,
-        languages,
+        languages: effectiveLanguages,
         preferredLearningMode,
         visibility,
       });
       if (profileResult.error) throw new Error(profileResult.error);
 
-      const skillsResult = await apiService.profile.setTeachingSkills(teachingSkills);
+      const skillsResult = await apiService.profile.setTeachingSkills(effectiveTeachingSkills);
       if (skillsResult.error) throw new Error(skillsResult.error);
 
-      const goalsResult = await apiService.profile.setLearningGoals(learningGoals);
+      const goalsResult = await apiService.profile.setLearningGoals(effectiveLearningGoals);
       if (goalsResult.error) throw new Error(goalsResult.error);
+
+      setLanguages(effectiveLanguages);
+      setNewLanguage('');
+      setTeachingSkills(effectiveTeachingSkills);
+      setNewSkillName('');
+      setLearningGoals(effectiveLearningGoals);
+      setNewGoalName('');
+      setNewGoalDescription('');
 
       const availSave = await apiService.availability.updateMe({
         timezone: availabilityTimezone,
@@ -504,7 +564,16 @@ export const ProfileEditPage: React.FC = () => {
                 label="Skill Name"
                 placeholder="e.g. Data Structures, React, Linear Algebra"
                 value={newSkillName}
-                onChange={(e) => setNewSkillName(e.target.value)}
+                onChange={(e) => {
+                  setNewSkillName(e.target.value);
+                  markDirty();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddTeachingSkill();
+                  }
+                }}
               />
             </div>
             <div className="sm:col-span-3">
@@ -537,21 +606,34 @@ export const ProfileEditPage: React.FC = () => {
               {teachingSkills.map((skill, index) => (
                 <li
                   key={`${skill.name}-${index}`}
-                  className="p-3 rounded-lg bg-surface-muted border border-border-subtle flex items-center justify-between gap-2"
+                  className="p-3 rounded-lg bg-surface-muted border border-border-subtle flex flex-wrap sm:flex-nowrap items-center justify-between gap-2"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
                     <span className="font-medium text-sm text-foreground truncate">{skill.name}</span>
-                    <Badge variant="outline" size="sm">{skill.proficiency}</Badge>
                   </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleRemoveTeachingSkill(index)}
-                    aria-label={`Remove ${skill.name}`}
-                  >
-                    <Trash2 className="w-4 h-4 text-foreground-muted" />
-                  </Button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <select
+                      aria-label={`Proficiency for ${skill.name}`}
+                      value={skill.proficiency}
+                      onChange={(e) =>
+                        handleUpdateTeachingSkillProficiency(index, e.target.value as SkillProficiency)
+                      }
+                      className="h-8 rounded-md border border-border bg-surface px-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <option value="BEGINNER">Beginner</option>
+                      <option value="INTERMEDIATE">Intermediate</option>
+                      <option value="ADVANCED">Advanced</option>
+                    </select>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleRemoveTeachingSkill(index)}
+                      aria-label={`Remove ${skill.name}`}
+                    >
+                      <Trash2 className="w-4 h-4 text-foreground-muted" />
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -573,7 +655,16 @@ export const ProfileEditPage: React.FC = () => {
                   label="Topic or Course Goal"
                   placeholder="e.g. Operating Systems, System Design"
                   value={newGoalName}
-                  onChange={(e) => setNewGoalName(e.target.value)}
+                  onChange={(e) => {
+                    setNewGoalName(e.target.value);
+                    markDirty();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddLearningGoal();
+                    }
+                  }}
                 />
               </div>
               <div className="sm:col-span-4">
@@ -596,7 +687,16 @@ export const ProfileEditPage: React.FC = () => {
                   label="Goal Notes (Optional)"
                   placeholder="e.g. Preparing for midterm exams"
                   value={newGoalDescription}
-                  onChange={(e) => setNewGoalDescription(e.target.value)}
+                  onChange={(e) => {
+                    setNewGoalDescription(e.target.value);
+                    markDirty();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddLearningGoal();
+                    }
+                  }}
                 />
               </div>
               <Button
@@ -615,26 +715,44 @@ export const ProfileEditPage: React.FC = () => {
               {learningGoals.map((goal, index) => (
                 <li
                   key={`${goal.name}-${index}`}
-                  className="p-3 rounded-lg bg-surface-muted border border-border-subtle flex items-center justify-between gap-2"
+                  className="p-3 rounded-lg bg-surface-muted border border-border-subtle space-y-2"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-sm text-foreground truncate">{goal.name}</span>
-                      <Badge variant="outline" size="sm">{goal.priority}</Badge>
+                  <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
+                    <span className="font-medium text-sm text-foreground truncate flex-1">{goal.name}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <select
+                        aria-label={`Priority for ${goal.name}`}
+                        value={goal.priority}
+                        onChange={(e) =>
+                          handleUpdateLearningGoal(index, { priority: e.target.value as GoalPriority })
+                        }
+                        className="h-8 rounded-md border border-border bg-surface px-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <option value="LOW">Low Priority</option>
+                        <option value="MEDIUM">Medium Priority</option>
+                        <option value="HIGH">High Priority</option>
+                      </select>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleRemoveLearningGoal(index)}
+                        aria-label={`Remove ${goal.name}`}
+                      >
+                        <Trash2 className="w-4 h-4 text-foreground-muted" />
+                      </Button>
                     </div>
-                    {goal.targetDescription && (
-                      <p className="text-xs text-foreground-secondary mt-0.5">{goal.targetDescription}</p>
-                    )}
                   </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleRemoveLearningGoal(index)}
-                    aria-label={`Remove ${goal.name}`}
-                  >
-                    <Trash2 className="w-4 h-4 text-foreground-muted" />
-                  </Button>
+                  <input
+                    type="text"
+                    aria-label={`Notes for ${goal.name}`}
+                    placeholder="Optional notes..."
+                    value={goal.targetDescription || ''}
+                    onChange={(e) =>
+                      handleUpdateLearningGoal(index, { targetDescription: e.target.value })
+                    }
+                    className="w-full h-8 rounded-md border border-border bg-surface px-2.5 text-xs text-foreground placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
                 </li>
               ))}
             </ul>

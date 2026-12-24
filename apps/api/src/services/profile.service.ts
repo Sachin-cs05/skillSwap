@@ -200,13 +200,14 @@ export async function updateTeachingSkills(
       where: { profileId: profile.id },
     });
 
-    // 2. Find or create skills and connect
+    // 2. Find or create skills and connect (deduplicated case-insensitively)
+    const seenSkillIds = new Set<string>();
     for (const item of skillsInput) {
       const cleanName = item.name.trim();
       if (!cleanName) continue;
 
-      let skill = await tx.skill.findUnique({
-        where: { name: cleanName },
+      let skill = await tx.skill.findFirst({
+        where: { name: { equals: cleanName, mode: 'insensitive' } },
       });
 
       if (!skill) {
@@ -217,6 +218,9 @@ export async function updateTeachingSkills(
           },
         });
       }
+
+      if (seenSkillIds.has(skill.id)) continue;
+      seenSkillIds.add(skill.id);
 
       await tx.userTeachingSkill.create({
         data: {
@@ -249,13 +253,14 @@ export async function updateLearningGoals(
       where: { profileId: profile.id },
     });
 
-    // 2. Find or create skills and connect
+    // 2. Find or create skills and connect (deduplicated case-insensitively)
+    const seenSkillIds = new Set<string>();
     for (const item of goalsInput) {
       const cleanName = item.name.trim();
       if (!cleanName) continue;
 
-      let skill = await tx.skill.findUnique({
-        where: { name: cleanName },
+      let skill = await tx.skill.findFirst({
+        where: { name: { equals: cleanName, mode: 'insensitive' } },
       });
 
       if (!skill) {
@@ -266,6 +271,9 @@ export async function updateLearningGoals(
           },
         });
       }
+
+      if (seenSkillIds.has(skill.id)) continue;
+      seenSkillIds.add(skill.id);
 
       await tx.userLearningGoal.create({
         data: {
