@@ -220,6 +220,19 @@
     animation: rippleWave 1.8s ease-out infinite;
   }
 
+  .bg-hero-grid {
+    background-image:
+      linear-gradient(to right, rgb(var(--color-border) / 0.35) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--color-border) / 0.35) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  .glass-panel {
+    background-color: rgb(var(--color-surface-elevated) / 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
   /* Legacy decorative loop classes neutralized for calm UI */
   .animate-shimmer,
   .animate-float-subtle,

@@ -29,6 +29,7 @@ import { DropdownMenu } from '../components/ui/DropdownMenu.js';
 import { Tooltip } from '../components/ui/Tabs.js';
 import { NotificationDropdown } from '../components/notifications/NotificationDropdown.js';
 import { GlobalSearchModal } from '../components/search/GlobalSearchModal.js';
+import { PageTransition } from '../components/ui/MotionPrimitives.js';
 
 interface NavLinkItem {
   path: string;
@@ -473,7 +474,14 @@ export const AppShell: React.FC = () => {
             isFocusedWorkspace ? 'overflow-hidden' : ''
           }`}
         >
-          <Outlet />
+          <PageTransition
+            routeKey={location.pathname}
+            className={`flex-1 flex flex-col min-w-0 ${
+              isFocusedWorkspace ? 'overflow-hidden' : ''
+            }`}
+          >
+            <Outlet />
+          </PageTransition>
         </main>
       </div>
 

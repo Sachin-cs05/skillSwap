@@ -24,7 +24,7 @@ export const AuthLayout: React.FC = () => {
       <header className="w-full border-b border-border bg-surface/95 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto h-14 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg p-1 -ml-1">
-            <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
               <Layers className="w-4 h-4" aria-hidden="true" />
             </div>
             <span className="text-base sm:text-lg font-bold tracking-tight text-foreground">
@@ -59,8 +59,18 @@ export const AuthLayout: React.FC = () => {
         </div>
       </header>
 
-      <main id="main-content" className="flex-1 flex flex-col">
-        <Outlet />
+      <main id="main-content" className="relative flex-1 flex flex-col overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-hero-grid opacity-40"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[260px] rounded-full bg-primary/10 blur-3xl"
+        />
+        <div className="relative flex-1 flex flex-col">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

@@ -12,6 +12,7 @@ import {
 import { useSocket } from '../../context/SocketContext.js';
 import { useAuth } from '../../context/AuthContext.js';
 import { useWebRTC } from '../../hooks/useWebRTC.js';
+import { PulseRing } from '../ui/MotionPrimitives.js';
 
 type ActiveCallData = NonNullable<ReturnType<typeof useSocket>['activeCall']>;
 
@@ -135,8 +136,13 @@ const ActiveCallModal: React.FC<ActiveCallModalProps> = ({
           {/* Remote Avatar Placeholder (if audio call or video pending) */}
           {(!remoteStream || activeCall.type === 'AUDIO') && (
             <div className="flex flex-col items-center justify-center text-center p-6 space-y-3">
-              <div className="w-20 h-20 rounded-full bg-neutral-900 border border-neutral-700 flex items-center justify-center text-white text-2xl font-bold shadow-xl">
-                {partnerName.slice(0, 2).toUpperCase()}
+              <div className="relative">
+                {connectionState === 'connected' && (
+                  <PulseRing colorClass="border-emerald-400/40" />
+                )}
+                <div className="relative w-20 h-20 rounded-full bg-neutral-900 border border-neutral-700 flex items-center justify-center text-white text-2xl font-bold shadow-xl">
+                  {partnerName.slice(0, 2).toUpperCase()}
+                </div>
               </div>
               <div>
                 <p className="text-white text-sm font-semibold">{partnerName}</p>

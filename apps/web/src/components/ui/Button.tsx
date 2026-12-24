@@ -30,7 +30,7 @@ export function buttonVariants({
   const isIconSize = size === 'icon' || iconOnly;
 
   const baseStyles =
-    'inline-flex items-center justify-center font-medium rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer';
+    'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer';
 
   const sizeStyles: Record<ButtonSize, string> = {
     sm: isIconSize ? 'h-8 w-8 p-0 text-xs' : 'h-8 px-3 text-xs gap-1.5',

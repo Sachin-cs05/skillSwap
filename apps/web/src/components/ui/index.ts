@@ -17,6 +17,14 @@ export { Dialog, ConfirmDialog, type DialogProps, type ConfirmDialogProps } from
 export { DropdownMenu, type DropdownMenuItem, type DropdownMenuProps } from './DropdownMenu.js';
 export { EmptyState, type EmptyStateProps } from './EmptyState.js';
 export { ErrorBoundary, RouteErrorFallback } from './ErrorBoundary.js';
+export {
+  MotionProvider,
+  PageTransition,
+  RevealOnScroll,
+  Tilt3DCard,
+  AnimatedCounter,
+  PulseRing,
+} from './MotionPrimitives.js';
 export { FormLabel, FormError, FormHelperText, type FormLabelProps, type FormErrorProps, type FormHelperTextProps } from './FormField.js';
 export { Input, PasswordInput, type InputProps, type PasswordInputProps } from './Input.js';
 export { Divider, PageHeader, SectionHeader, Skeleton, type DividerProps, type PageHeaderProps, type SectionHeaderProps, type SkeletonProps } from './PageHeader.js';

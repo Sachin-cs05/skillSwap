@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowRight, Code2, Users, CheckCircle2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ArrowRight, Code2, Users, CheckCircle2, ArrowLeftRight } from 'lucide-react';
 import { Button, ButtonLink } from '../ui/Button.js';
+import { Tilt3DCard } from '../ui/MotionPrimitives.js';
 import { useAuth } from '../../context/AuthContext.js';
 
 export const HeroSection: React.FC = () => {
@@ -16,11 +18,24 @@ export const HeroSection: React.FC = () => {
   };
 
   return (
-    <section id="hero" className="py-12 sm:py-16 lg:py-20 border-b border-border bg-background">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="hero" className="relative py-12 sm:py-16 lg:py-20 border-b border-border bg-background overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-hero-grid opacity-45"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-32 right-0 w-[520px] h-[520px] rounded-full bg-primary/10 blur-3xl"
+      />
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left column: clear student value proposition */}
-          <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-6 space-y-6 text-center lg:text-left"
+          >
             <p className="text-xs font-semibold uppercase tracking-wider text-primary">
               Peer-to-Peer Academic Collaboration
             </p>
@@ -69,11 +84,17 @@ export const HeroSection: React.FC = () => {
                 <span>1:1 WebRTC audio &amp; video</span>
               </li>
             </ul>
-          </div>
+          </motion.div>
 
-          {/* Right column: grounded academic product visual */}
-          <div className="lg:col-span-6">
-            <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
+          {/* Right column: grounded 3D-tilt academic product visual */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-6 relative"
+          >
+            <Tilt3DCard maxTilt={4}>
+              <div className="rounded-2xl border border-border bg-card shadow-lg overflow-hidden">
               <div className="px-4 py-2.5 border-b border-border bg-surface-muted flex items-center justify-between gap-3 flex-wrap">
                 <div role="tablist" aria-label="Hero preview mode" className="inline-flex gap-1">
                   <button
@@ -166,8 +187,29 @@ export const HeroSection: React.FC = () => {
                   </p>
                 </div>
               )}
-            </div>
-          </div>
+              </div>
+            </Tilt3DCard>
+
+            {/* Floating glassmorphic skill-exchange pill */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.45, delay: 0.25 }}
+              className="hidden sm:flex items-center gap-2.5 glass-panel border border-border rounded-xl px-3.5 py-2 shadow-md absolute -bottom-4 -left-4"
+            >
+              <div className="w-7 h-7 rounded-lg bg-primary/15 text-primary flex items-center justify-center">
+                <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </div>
+              <div className="text-left">
+                <p className="text-[11px] font-semibold text-foreground leading-tight">
+                  Skill Exchange
+                </p>
+                <p className="text-[10px] text-foreground-muted leading-tight">
+                  React ↔ DSA • Live Rooms
+                </p>
+              </div>
+            </motion.div>
+          </motion.div>
         </div>
       </div>
     </section>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { UserCheck, Compass, CalendarCheck, Presentation } from 'lucide-react';
+import { RevealOnScroll } from '../ui/MotionPrimitives.js';
 
 interface StepItem {
   step: string;
@@ -55,26 +56,25 @@ export const HowItWorksSection: React.FC = () => {
         </div>
 
         <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {STEPS.map((item) => {
+          {STEPS.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <li
-                key={item.step}
-                className="flex flex-col gap-3 pt-4 border-t-2 border-border"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="w-9 h-9 rounded-lg bg-surface border border-border flex items-center justify-center text-primary">
-                    <Icon className="w-4 h-4" />
+              <RevealOnScroll key={item.step} delay={idx * 0.08}>
+                <li className="flex flex-col gap-3 pt-4 border-t-2 border-border hover:border-primary/60 transition-colors group">
+                  <div className="flex items-center justify-between">
+                    <div className="w-9 h-9 rounded-lg bg-surface border border-border flex items-center justify-center text-primary group-hover:scale-105 group-hover:border-primary/40 transition-transform">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-foreground-muted">
+                      Step {item.step}
+                    </span>
                   </div>
-                  <span className="font-mono text-xs font-semibold text-foreground-muted">
-                    Step {item.step}
-                  </span>
-                </div>
-                <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
-                <p className="text-sm text-foreground-secondary leading-relaxed">
-                  {item.description}
-                </p>
-              </li>
+                  <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
+                  <p className="text-sm text-foreground-secondary leading-relaxed">
+                    {item.description}
+                  </p>
+                </li>
+              </RevealOnScroll>
             );
           })}
         </ol>

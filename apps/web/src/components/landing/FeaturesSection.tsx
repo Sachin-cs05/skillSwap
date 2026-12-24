@@ -8,6 +8,7 @@ import {
   Presentation,
 } from 'lucide-react';
 import { Card } from '../ui/Card.js';
+import { RevealOnScroll, Tilt3DCard } from '../ui/MotionPrimitives.js';
 
 interface CapabilityItem {
   icon: React.FC<{ className?: string }>;
@@ -71,18 +72,22 @@ export const FeaturesSection: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {CAPABILITIES.map((cap) => {
+          {CAPABILITIES.map((cap, idx) => {
             const Icon = cap.icon;
             return (
-              <Card key={cap.title} className="p-5 sm:p-6 space-y-3">
-                <div className="w-9 h-9 rounded-lg bg-accent-subtle text-accent-foreground border border-accent-border flex items-center justify-center">
-                  <Icon className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-semibold text-foreground">{cap.title}</h3>
-                <p className="text-sm text-foreground-secondary leading-relaxed">
-                  {cap.description}
-                </p>
-              </Card>
+              <RevealOnScroll key={cap.title} delay={idx * 0.06}>
+                <Tilt3DCard maxTilt={4}>
+                  <Card className="h-full p-5 sm:p-6 space-y-3 hover:border-primary/40 hover:shadow-md transition-all">
+                    <div className="w-9 h-9 rounded-lg bg-accent-subtle text-accent-foreground border border-accent-border flex items-center justify-center">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <h3 className="text-base font-semibold text-foreground">{cap.title}</h3>
+                    <p className="text-sm text-foreground-secondary leading-relaxed">
+                      {cap.description}
+                    </p>
+                  </Card>
+                </Tilt3DCard>
+              </RevealOnScroll>
             );
           })}
         </div>

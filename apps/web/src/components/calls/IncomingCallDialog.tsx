@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Phone, PhoneOff, Video } from 'lucide-react';
 import { useSocket } from '../../context/SocketContext.js';
+import { PulseRing } from '../ui/MotionPrimitives.js';
 
 export const IncomingCallDialog: React.FC = () => {
   const { incomingCall, acceptCall, rejectCall } = useSocket();
@@ -76,7 +77,8 @@ export const IncomingCallDialog: React.FC = () => {
       <div className="bg-card text-foreground rounded-xl shadow-2xl max-w-sm w-full p-6 text-center border border-border flex flex-col items-center">
         {/* Avatar */}
         <div className="relative mb-4">
-          <div className="w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center text-foreground text-xl font-bold overflow-hidden shadow-xs">
+          <PulseRing colorClass="border-primary/50" />
+          <div className="relative w-16 h-16 rounded-full bg-surface-hover border border-border flex items-center justify-center text-foreground text-xl font-bold overflow-hidden shadow-xs">
             {incomingCall.callerAvatar ? (
               <img
                 src={incomingCall.callerAvatar}
