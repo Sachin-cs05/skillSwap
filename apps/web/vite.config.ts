@@ -24,19 +24,21 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('monaco-editor') || id.includes('yjs') || id.includes('y-monaco') || id.includes('y-protocols') || id.includes('lib0')) {
+            if (
+              id.includes('monaco-editor') ||
+              id.includes('yjs') ||
+              id.includes('y-monaco') ||
+              id.includes('y-protocols') ||
+              id.includes('lib0')
+            ) {
               return 'vendor-editor';
             }
             if (id.includes('lucide-react')) {
               return 'vendor-icons';
             }
-            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
-              return 'vendor-react';
-            }
-            if (id.includes('socket.io-client')) {
+            if (id.includes('socket.io-client') || id.includes('engine.io-client')) {
               return 'vendor-socket';
             }
-            return 'vendor-misc';
           }
         },
       },

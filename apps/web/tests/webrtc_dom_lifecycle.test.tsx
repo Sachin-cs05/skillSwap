@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React, { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { SOCKET_EVENTS, type CallSessionDto, type WebRtcSignalPayload } from '@skillswap/shared';
+import { type CallSessionDto, type WebRtcSignalPayload } from '@skillswap/shared';
 import { callsApi, clearIceConfigCache } from '../src/services/api/realtime.api.js';
 import { CallModal } from '../src/components/calls/CallModal.js';
 
